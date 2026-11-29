@@ -618,8 +618,12 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                         <div style="font-weight: 700; font-size: 9.5px; margin-bottom: 42px;">Disetujui Oleh,<br>Ketua Tim Auditor (Lead Auditor)</div>
                         <div style="font-weight: 700; font-size: 9.5px; text-decoration: underline;">
                             <?php
-                            $leadTim = $sesi->rencana?->tims?->firstWhere('peran', 'lead_auditor');
-                            echo e($leadTim?->nama ?? ($sesi->laporan?->penanggung_jawab_nama ?? '..................................................'));
+                            $timKet = app(\App\Services\LaporanDataResolver::class)->timAuditor($sesi);
+                            $leadNama = collect($timKet)->firstWhere('label_jabatan', 'Lead Auditor')['nama']
+                                ?? $sesi->tahapAwal?->ketua_tim_audit
+                                ?? $sesi->laporan?->penanggung_jawab_nama
+                                ?? '..................................................';
+                            echo e($leadNama);
                             ?>
                         </div>
                         <div style="font-size: 8.5px; color: #334155;">Tanggal: ............................</div>

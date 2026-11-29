@@ -8,9 +8,9 @@ use App\Models\AuditDaftarHadirPeserta;
 use App\Models\AuditLaporan;
 use App\Models\AuditLaporanIujp;
 use App\Models\AuditLog;
-use App\Models\AuditRencana;
 use App\Models\AuditResponManajemen;
 use App\Models\AuditSesi;
+use App\Services\LaporanDataResolver;
 use App\Models\MasterTemplateLaporan;
 use App\Services\LaporanAuditWorkflowService;
 use App\Services\LaporanTemplateRenderer;
@@ -230,7 +230,7 @@ class AuditLampiranLaporanController extends Controller
     }
 
     /**
-     * Prefill peserta Daftar Hadir dari Tim Audit & Pengesahan pada Rencana Audit sesi.
+     * Prefill peserta Daftar Hadir dari Tim Auditor pada Dokumen Tahap Awal sesi.
      */
     public function prefillDaftarHadir(int|string $id, string $jenis): RedirectResponse
     {
@@ -238,12 +238,12 @@ class AuditLampiranLaporanController extends Controller
             abort(404, 'Jenis daftar hadir tidak dikenali.');
         }
 
-        $sesi = AuditSesi::with('perusahaan')->findOrFail($id);
-        $rencana = AuditRencana::where('audit_sesi_id', $sesi->id)->with(['tims', 'pengesahans'])->first();
+        $sesi = AuditSesi::with(['perusahaan', 'tahapAwal'])->findOrFail($id);
+        $timList = app(LaporanDataResolver::class)->timAuditor($sesi);
 
-        if (! $rencana || ($rencana->tims->isEmpty() && $rencana->pengesahans->isEmpty())) {
+        if (empty($timList)) {
             return redirect()->route('admin.audit-sesi.laporan.lampiran', $sesi->id)
-                ->with('error', 'Data Tim Audit dan Pengesahan pada Rencana Audit belum diisi.');
+                ->with('error', 'Data Tim Auditor pada Dokumen Tahap Awal belum diisi.');
         }
 
         $dh = AuditDaftarHadir::firstOrCreate(
@@ -255,36 +255,17 @@ class AuditLampiranLaporanController extends Controller
         $urutan = ((int) $dh->pesertas()->max('urutan')) + 1;
         $added = 0;
 
-        foreach ($rencana->tims as $tim) {
-            $nama = trim((string) $tim->nama);
+        foreach ($timList as $tim) {
+            $nama = trim((string) ($tim['nama'] ?? ''));
             if ($nama === '' || in_array(strtolower($nama), $existingNames, true)) {
                 continue;
             }
-            $peran = $tim->peran === 'pemandu' ? 'pemandu' : ($tim->peran === 'pengamat' ? 'tamu' : 'auditor');
             AuditDaftarHadirPeserta::create([
                 'audit_daftar_hadir_id' => $dh->id,
                 'nama'                  => $nama,
-                'jabatan'               => $tim->jabatan,
+                'jabatan'               => (string) ($tim['label_jabatan'] ?? 'Auditor'),
                 'unit_instansi'         => 'Tim Audit Internal',
-                'peran'                 => $peran,
-                'hadir'                 => true,
-                'urutan'                => $urutan++,
-            ]);
-            $existingNames[] = strtolower($nama);
-            $added++;
-        }
-
-        foreach ($rencana->pengesahans as $peng) {
-            $nama = trim((string) ($peng->nama ?? ''));
-            if ($nama === '' || in_array(strtolower($nama), $existingNames, true)) {
-                continue;
-            }
-            AuditDaftarHadirPeserta::create([
-                'audit_daftar_hadir_id' => $dh->id,
-                'nama'                  => $nama,
-                'jabatan'               => $peng->jabatan,
-                'unit_instansi'         => $sesi->perusahaan?->nama_perusahaan ?? $sesi->area_audit,
-                'peran'                 => 'auditi',
+                'peran'                 => 'auditor',
                 'hadir'                 => true,
                 'urutan'                => $urutan++,
             ]);
@@ -295,14 +276,14 @@ class AuditLampiranLaporanController extends Controller
         AuditLog::create([
             'user_id'         => auth()->id(),
             'modul'           => 'Lampiran Daftar Hadir',
-            'tindakan'        => "Prefill {$added} peserta Daftar Hadir {$jenis} dari Rencana Audit sesi #{$sesi->id}",
+            'tindakan'        => "Prefill {$added} peserta Daftar Hadir {$jenis} dari Tim Tahap Awal sesi #{$sesi->id}",
             'data_lama'       => null,
             'data_baru'       => ['added' => $added],
             'waktu_perubahan' => now(),
         ]);
 
         return redirect()->route('admin.audit-sesi.laporan.lampiran', $sesi->id)
-            ->with('success', "Berhasil menambahkan {$added} peserta dari Rencana Audit ke Daftar Hadir " . ucfirst($jenis) . '.');
+            ->with('success', "Berhasil menambahkan {$added} peserta dari Tim Tahap Awal ke Daftar Hadir " . ucfirst($jenis) . '.');
     }
 
     /**

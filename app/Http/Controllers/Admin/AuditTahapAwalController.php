@@ -184,7 +184,6 @@ class AuditTahapAwalController extends Controller
         $indikatorKelayakan = AuditTahapAwal::getDaftarIndikatorKelayakan();
         $elemenDokumentasi = AuditTahapAwal::getDaftarElemenDokumentasi();
         $saranKelasRisiko = $perusahaan ? $perusahaan->kelasRisikoDefault() : null;
-        $rencanaAudit = \App\Models\AuditRencana::where('audit_sesi_id', $sesi->id)->first();
         $allowedRoles = (array) config('laporan.role_penandatangan', ['admin', 'auditor_smkp']);
         $penandatanganUsers = User::where('is_active', true)
             ->whereIn('role', $allowedRoles)
@@ -202,7 +201,6 @@ class AuditTahapAwalController extends Controller
             'isKontraktor',
             'pemegangIupList',
             'saranKelasRisiko',
-            'rencanaAudit',
             'penandatanganUsers'
         ));
     }

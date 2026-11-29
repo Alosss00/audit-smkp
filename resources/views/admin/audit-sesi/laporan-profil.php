@@ -14,7 +14,6 @@ $profil = $laporan->profil;
 $peralatanList = $laporan->peralatans->isNotEmpty()
     ? $laporan->peralatans
     : collect([(object) ['kelompok' => '', 'jenis' => '', 'tipe' => '', 'kapasitas' => '', 'jumlah' => 0]]);
-$areas = $rencana ? $rencana->areas : collect();
 ?>
 
 <!-- Top Header -->
@@ -140,31 +139,6 @@ $areas = $rencana ? $rencana->areas : collect();
             </div>
         </div>
     </div>
-</div>
-
-<!-- Section 2: Daftar Area Lingkup Audit (Read-Only dari Rencana Audit) -->
-<div class="card card-custom p-4 mb-4">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">
-        <h5 class="fw-bold text-slate-800 mb-0">
-            <i class="bi bi-geo-alt text-primary me-2"></i>3. Daftar Area Lingkup Audit (dari Rencana Audit)
-        </h5>
-        <?php if (! $isAuditorRole): ?>
-            <a href="<?php echo e(route('admin.audit-sesi.rencana.edit', $sesi->id)); ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                <i class="bi bi-pencil me-1"></i> Ubah di Rencana Audit
-            </a>
-        <?php endif; ?>
-    </div>
-    <?php if ($areas->isNotEmpty()): ?>
-        <div class="d-flex flex-wrap gap-2">
-            <?php foreach ($areas as $idx => $a): ?>
-                <span class="badge bg-light text-dark border rounded-pill px-3 py-2 fw-semibold">
-                    <?php echo e(($idx + 1) . '. ' . $a->nama_area); ?>
-                </span>
-            <?php endforeach; ?>
-        </div>
-    <?php else: ?>
-        <p class="text-muted small mb-0">Belum ada area lingkup audit terstruktur yang dicatat pada Rencana Audit sesi ini.</p>
-    <?php endif; ?>
 </div>
 
 <!-- Editable Form: Bab 2.2 & 2.3 -->

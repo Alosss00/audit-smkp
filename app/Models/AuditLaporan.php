@@ -163,12 +163,9 @@ class AuditLaporan extends Model
     {
         $laporan = self::where('audit_sesi_id', $sesi->id)->first();
         if (! $laporan) {
-            $leadName = null;
-            $rencana = AuditRencana::where('audit_sesi_id', $sesi->id)->with('tims')->first();
-            if ($rencana) {
-                $lead = $rencana->tims->firstWhere('peran', 'lead_auditor');
-                $leadName = $lead?->nama;
-            }
+            $tim = app(\App\Services\LaporanDataResolver::class)->timAuditor($sesi);
+            $leadName = collect($tim)->firstWhere('label_jabatan', 'Lead Auditor')['nama']
+                ?? $sesi->tahapAwal?->ketua_tim_audit;
 
             $batasWaktu = self::hitungBatasWaktuUntukPeriode($sesi->tahun_periode);
             $periodeMulai = $sesi->tahun_periode ? Carbon::create((int) $sesi->tahun_periode, 1, 1)->toDateString() : null;
@@ -292,29 +289,12 @@ class AuditLaporan extends Model
      */
     public function auditDinyatakanSelesai(): array
     {
-        $this->loadMissing('auditSesi.rencana.jadwals');
+        $this->loadMissing('auditSesi');
         $sesi = $this->auditSesi;
         $alasan = [];
 
         if (! $sesi) {
             return ['selesai' => false, 'alasan' => ['Sesi audit tidak ditemukan.']];
-        }
-
-        $rencana = $sesi->rencana;
-        if (! $rencana || $rencana->jadwals->isEmpty()) {
-            $alasan[] = 'Jadwal pelaksanaan pada Rencana Audit belum diisi.';
-        } else {
-            $hasPenutupan = $rencana->jadwals->contains(fn ($j) => $j->jenis_kegiatan === 'rapat_penutupan');
-            if (! $hasPenutupan) {
-                $alasan[] = 'Jadwal Rencana Audit belum mencantumkan kegiatan Rapat Penutupan.';
-            }
-
-            $belumSelesai = $rencana->jadwals->filter(
-                fn ($j) => ! in_array($j->status_pelaksanaan, ['terlaksana', 'dibatalkan'], true)
-            );
-            if ($belumSelesai->isNotEmpty()) {
-                $alasan[] = 'Masih terdapat ' . $belumSelesai->count() . ' kegiatan pada jadwal audit yang belum berstatus terlaksana/dibatalkan.';
-            }
         }
 
         $progress = $sesi->hitungProgressPenilaian();

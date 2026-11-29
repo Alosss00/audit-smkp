@@ -671,35 +671,6 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                                 </tbody>
                             </table>
 
-                            <!-- 5.1.3 Rekomendasi dan Peluang untuk Perbaikan (OFI) -->
-                            <?php if (! empty($ofis)): ?>
-                                <div class="mt-3 mb-2">5.1.3. Rekomendasi dan Peluang untuk Perbaikan</div>
-                                <?php foreach ($ofis as $ofi): ?>
-                                    <table class="ofi-card-table">
-                                        <tbody>
-                                            <tr>
-                                                <td class="ofi-card-label">Elemen</td>
-                                                <td><?php echo e(trim(($ofi['elemen_kode'] ?? '') . ' ' . ($ofi['elemen_nama'] ?? '')) ?: '-'); ?></td>
-                                            </tr>
-                                            <tr>
-                                                <td class="ofi-card-label">Sub Elemen</td>
-                                                <td><?php echo e(trim(($ofi['sub_elemen_kode'] ?? '') . ' ' . ($ofi['sub_elemen_nama'] ?? '')) ?: '-'); ?></td>
-                                            </tr>
-                                            <?php if (! empty($ofi['kriteria_kode'])): ?>
-                                                <tr>
-                                                    <td class="ofi-card-label">Sub Sub Elemen</td>
-                                                    <td><?php echo e(trim(($ofi['kriteria_kode'] ?? '') . ' ' . ($ofi['kriteria_deskripsi'] ?? ''))); ?></td>
-                                                </tr>
-                                            <?php endif; ?>
-                                            <tr>
-                                                <td class="ofi-card-label">Rekomendasi dan Peluang untuk Perbaikan</td>
-                                                <td class="body-p"><?php echo e(trim(implode(' — ', array_filter([$ofi['deskripsi'] ?? '', $ofi['rekomendasi'] ?? ''])))); ?></td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-
                             <!-- 5.2 Tingkat Pencapaian Penerapan SMKP Minerba -->
                             <?php
                             $sumBobot  = 0.0;

@@ -46,14 +46,15 @@ class LaporanAuditWorkflowService
     {
         $laporan->loadMissing([
             'auditSesi.perusahaan',
-            'auditSesi.rencana.tims',
+            'auditSesi.tahapAwal',
         ]);
         $sesi = $laporan->auditSesi;
         $perusahaan = $sesi?->perusahaan;
-        $rencana = $sesi?->rencana;
 
-        $leadAuditor = $rencana?->tims?->firstWhere('peran', 'lead_auditor')?->nama
-            ?: ($laporan->penanggung_jawab_nama ?: '-');
+        $timResolved = $sesi ? app(LaporanDataResolver::class)->timAuditor($sesi) : [];
+        $leadFromTim = collect($timResolved)->firstWhere('label_jabatan', 'Lead Auditor')['nama'] ?? null;
+        $leadAuditor = $leadFromTim
+            ?: ($sesi?->tahapAwal?->ketua_tim_audit ?: ($laporan->penanggung_jawab_nama ?: '-'));
 
         $temuan = $sesi ? $sesi->getTemuanPerKategori() : [
             'kritikal_count' => 0,
@@ -114,11 +115,7 @@ class LaporanAuditWorkflowService
     {
         $laporan->load([
             'auditSesi.perusahaan.legalitas',
-            'auditSesi.rencana.tims',
-            'auditSesi.rencana.areas',
-            'auditSesi.rencana.jadwals.elemen',
-            'auditSesi.ofis.subElemen.elemen',
-            'auditSesi.ofis.kriteria',
+            'auditSesi.tahapAwal',
             'auditSesi.daftarHadirs.pesertas',
             'auditSesi.responManajemen',
             'profil',
@@ -130,7 +127,6 @@ class LaporanAuditWorkflowService
         $sesi = $laporan->auditSesi;
         $perusahaan = $sesi->perusahaan;
         $legalitas = $perusahaan?->legalitas;
-        $rencana = $sesi->rencana;
 
         $rekapElemen = $sesi->getRekapPerElemen();
         $skorAkhir = round((float) array_sum(array_column($rekapElemen, 'skor_elemen')), 2);
@@ -290,13 +286,9 @@ class LaporanAuditWorkflowService
                 'nama_elemen' => $ne->elemen?->nama_elemen,
                 'narasi'      => $ne->narasi,
             ])->values()->all(),
-            'lingkup_areas' => $rencana ? $rencana->areas->pluck('nama_area')->values()->all() : [],
-            'ruang_lingkup_teks' => $rencana?->ruang_lingkup,
-            'tim_audit' => $rencana ? $rencana->tims->map(fn ($t) => [
-                'nama'    => $t->nama,
-                'jabatan' => $t->jabatan,
-                'peran'   => $t->peran,
-            ])->values()->all() : [],
+            'lingkup_areas' => [],
+            'ruang_lingkup_teks' => null,
+            'tim_audit' => [],
             'dasar_hukum'    => $dasarHukum,
             'narasi_template'=> $renderedTemplates,
             'pencapaian' => [
@@ -314,17 +306,6 @@ class LaporanAuditWorkflowService
                 'mayor'          => $mapPica($temuan['mayor'] ?? [], 'mayor'),
                 'minor'          => $mapPica($temuan['minor'] ?? [], 'minor'),
             ],
-            'ofis' => $sesi->ofis->map(fn ($o) => [
-                'nomor_urut'         => $o->nomor_urut,
-                'elemen_kode'        => $o->subElemen?->elemen?->kode_elemen,
-                'elemen_nama'        => $o->subElemen?->elemen?->nama_elemen,
-                'sub_elemen_kode'    => $o->subElemen?->kode_sub,
-                'sub_elemen_nama'    => $o->subElemen?->nama_sub,
-                'kriteria_kode'      => $o->kriteria?->kode_kriteria,
-                'kriteria_deskripsi' => $o->kriteria?->deskripsi,
-                'deskripsi'          => $o->deskripsi,
-                'rekomendasi'        => $o->rekomendasi,
-            ])->values()->all(),
             'lampiran' => [
                 'daftar_hadir_pembukaan' => ($dhP = $sesi->daftarHadirs->firstWhere('jenis', 'pembukaan')) ? [
                     'tanggal'        => $dhP->tanggal ? $dhP->tanggal->format('Y-m-d') : null,

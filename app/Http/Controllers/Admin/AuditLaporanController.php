@@ -8,8 +8,6 @@ use App\Models\AuditLaporan;
 use App\Models\AuditLaporanDistribusi;
 use App\Models\AuditLaporanTandaTangan;
 use App\Models\AuditLog;
-use App\Models\AuditRencana;
-use App\Models\AuditRencanaJadwal;
 use App\Models\AuditSesi;
 use App\Services\LaporanAuditWorkflowService;
 use App\Services\LaporanDataResolver;
@@ -35,7 +33,7 @@ class AuditLaporanController extends Controller
      */
     public function show(int|string $id): View
     {
-        $sesi = AuditSesi::with(['perusahaan', 'user', 'rencana.jadwals', 'rencana.areas', 'dokumenAcuans.pengunggah'])->findOrFail($id);
+        $sesi = AuditSesi::with(['perusahaan', 'user', 'dokumenAcuans.pengunggah'])->findOrFail($id);
         $laporan = AuditLaporan::getOrCreateForSesi($sesi);
         $laporan->load(['pengaju', 'peninjau', 'pengesah', 'snapshots.pembuat', 'distribusis.pencatat']);
 
@@ -53,7 +51,6 @@ class AuditLaporanController extends Controller
             ? $this->workflow->computeDraftContentHash($laporan)
             : null;
         $sampul = $this->resolver->sampul($laporan);
-        $rencanaAreaList = $sesi->rencana?->areas?->pluck('nama_area')->filter()->values()->all() ?? [];
         $isReadOnly = false;
 
         return view('admin.audit-sesi.laporan', compact(
@@ -68,7 +65,6 @@ class AuditLaporanController extends Controller
             'tandaTanganAktif',
             'draftContentHash',
             'sampul',
-            'rencanaAreaList',
             'isReadOnly'
         ));
     }
@@ -83,7 +79,7 @@ class AuditLaporanController extends Controller
             abort(403, 'Akun Anda belum ditugaskan ke area kerja manapun. Hubungi Administrator.');
         }
 
-        $sesi = AuditSesi::with(['perusahaan', 'user', 'rencana.jadwals', 'dokumenAcuans.pengunggah'])
+        $sesi = AuditSesi::with(['perusahaan', 'user', 'dokumenAcuans.pengunggah'])
             ->forUserArea($userArea)
             ->findOrFail($id);
 
@@ -587,48 +583,6 @@ class AuditLaporanController extends Controller
             return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
                 ->with('error', $e->getMessage());
         }
-    }
-
-    /**
-     * Perbarui status_pelaksanaan tiap baris jadwal pada Rencana Audit sesi.
-     */
-    public function updateJadwalStatus(Request $request, int|string $id): RedirectResponse
-    {
-        $sesi = AuditSesi::findOrFail($id);
-        $rencana = AuditRencana::where('audit_sesi_id', $sesi->id)->first();
-
-        if (! $rencana) {
-            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
-                ->with('error', 'Rencana Audit belum disusun untuk sesi ini.');
-        }
-
-        $validated = $request->validate([
-            'statuses'   => 'required|array',
-            'statuses.*' => ['required', Rule::in(array_keys(AuditRencanaJadwal::STATUS_PELAKSANAAN_OPTIONS))],
-        ]);
-
-        $updatedCount = 0;
-        foreach ($validated['statuses'] as $jadwalId => $newStatus) {
-            $jadwal = AuditRencanaJadwal::where('audit_rencana_id', $rencana->id)->find((int) $jadwalId);
-            if ($jadwal && $jadwal->status_pelaksanaan !== $newStatus) {
-                $jadwal->update(['status_pelaksanaan' => $newStatus]);
-                $updatedCount++;
-            }
-        }
-
-        if ($updatedCount > 0) {
-            AuditLog::create([
-                'user_id'         => auth()->id(),
-                'modul'           => 'Laporan Audit',
-                'tindakan'        => "Memperbarui status pelaksanaan {$updatedCount} kegiatan jadwal pada sesi #{$sesi->id}",
-                'data_lama'       => null,
-                'data_baru'       => $validated['statuses'],
-                'waktu_perubahan' => now(),
-            ]);
-        }
-
-        return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
-            ->with('success', "Status pelaksanaan jadwal ({$updatedCount} perubahan) berhasil disimpan.");
     }
 
     /**

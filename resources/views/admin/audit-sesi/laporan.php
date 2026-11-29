@@ -374,11 +374,6 @@ $canEditBab = (! $isReadOnly && $laporan->status === 'draft');
                 </label>
                 <?php if ($canEditBab): ?>
                     <div class="d-flex gap-2">
-                        <?php if (! empty($rencanaAreaList)): ?>
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnCopyRencanaLingkup" data-areas="<?php echo e(json_encode($rencanaAreaList, JSON_UNESCAPED_UNICODE)); ?>">
-                                <i class="bi bi-copy me-1"></i>Salin dari Rencana Audit
-                            </button>
-                        <?php endif; ?>
                         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnAddLingkup">
                             <i class="bi bi-plus-circle me-1"></i>Tambah Poin Bab III
                         </button>
@@ -387,7 +382,7 @@ $canEditBab = (! $isReadOnly && $laporan->status === 'draft');
             </div>
             <div id="lingkupContainer" class="d-flex flex-column gap-2">
                 <?php if (empty($lkItems)): ?>
-                    <div class="text-muted small fst-italic js-lk-empty">Belum ada poin Lingkup Audit manual (cetakan akan menggunakan daftar area dari Rencana Audit jika tersedia).</div>
+                    <div class="text-muted small fst-italic js-lk-empty">Belum ada poin Lingkup Audit manual. Klik "Tambah Poin Bab III" untuk menambahkan.</div>
                 <?php else: ?>
                     <?php foreach ($lkItems as $li => $lk): ?>
                         <div class="input-group input-group-sm js-lk-row">
@@ -807,7 +802,7 @@ foreach ($penandatanganList as $pItem) {
             <h5 class="fw-bold text-slate-800 mb-0">
                 <i class="bi bi-folder-check text-primary me-2"></i>Checklist Kelengkapan Dokumen Wajib Audit (Slide 17)
             </h5>
-            <small class="text-muted">RKAB, SOP Audit, Manual SMKP, Rencana Audit, dan Formulir Audit.</small>
+            <small class="text-muted">RKAB, SOP Audit, Manual SMKP, dan Formulir Audit.</small>
         </div>
         <?php if (! $isReadOnly): ?>
             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalAddDokumenAcuan">
@@ -923,56 +918,6 @@ foreach ($penandatanganList as $pItem) {
             </form>
         </div>
     </div>
-</div>
-<?php endif; ?>
-
-<!-- Status Pelaksanaan Jadwal Audit -->
-<?php if ($sesi->rencana && $sesi->rencana->jadwals->isNotEmpty()): ?>
-<div class="card card-custom p-4 mb-4">
-    <h5 class="fw-bold text-slate-800 mb-3 border-bottom pb-2">
-        <i class="bi bi-calendar2-check text-primary me-2"></i>Status Pelaksanaan Jadwal Audit
-    </h5>
-    <?php if (! $isReadOnly): ?>
-        <form action="<?php echo e(route('admin.audit-sesi.laporan.jadwal-status', $sesi->id)); ?>" method="POST">
-            <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
-            <input type="hidden" name="_method" value="PATCH">
-    <?php endif; ?>
-    <div class="table-responsive">
-        <table class="table table-bordered align-middle mb-0 small">
-            <thead class="table-light">
-                <tr>
-                    <th style="width: 80px;">Hari</th>
-                    <th style="width: 110px;">Tanggal</th>
-                    <th>Kegiatan</th>
-                    <th style="width: 190px;">Status Pelaksanaan</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($sesi->rencana->jadwals as $j): ?>
-                    <tr>
-                        <td class="text-center">Hari <?php echo e($j->hari_ke); ?></td>
-                        <td><?php echo e($j->tanggal ? $j->tanggal->format('d/m/Y') : '-'); ?></td>
-                        <td><?php echo e($j->kegiatan); ?></td>
-                        <td>
-                            <select name="statuses[<?php echo e($j->id); ?>]" class="form-select form-select-sm" <?php echo $isReadOnly ? 'disabled' : ''; ?>>
-                                <?php foreach (\App\Models\AuditRencanaJadwal::STATUS_PELAKSANAAN_OPTIONS as $stKey => $stLabel): ?>
-                                    <option value="<?php echo e($stKey); ?>" <?php echo ($j->status_pelaksanaan ?? 'direncanakan') === $stKey ? 'selected' : ''; ?>><?php echo e($stLabel); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-    <?php if (! $isReadOnly): ?>
-        <div class="text-end mt-3">
-            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-semibold">
-                <i class="bi bi-save me-1"></i> Simpan Status Jadwal
-            </button>
-        </div>
-        </form>
-    <?php endif; ?>
 </div>
 <?php endif; ?>
 

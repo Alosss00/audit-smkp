@@ -8,7 +8,6 @@ use App\Models\AuditLaporanNarasiElemen;
 use App\Models\AuditLaporanPeralatan;
 use App\Models\AuditLaporanProfil;
 use App\Models\AuditLog;
-use App\Models\AuditRencana;
 use App\Models\AuditSesi;
 use App\Models\AuditTahapAwal;
 use App\Models\Elemen;
@@ -31,7 +30,6 @@ class AuditLaporanProfilController extends Controller
 
         $elemens = Elemen::orderBy('kode_elemen')->get();
         $narasiMap = $laporan->narasiElemens->keyBy('elemen_id');
-        $rencana = AuditRencana::where('audit_sesi_id', $sesi->id)->with('areas')->first();
         $tahapAwal = AuditTahapAwal::where('audit_sesi_id', $sesi->id)->first();
         $prevSesi = $this->findPreviousPeriodSesi($sesi);
 
@@ -44,7 +42,6 @@ class AuditLaporanProfilController extends Controller
             'laporan',
             'elemens',
             'narasiMap',
-            'rencana',
             'tahapAwal',
             'prevSesi',
             'isReadOnly',
@@ -77,7 +74,6 @@ class AuditLaporanProfilController extends Controller
 
         $elemens = Elemen::orderBy('kode_elemen')->get();
         $narasiMap = $laporan->narasiElemens->keyBy('elemen_id');
-        $rencana = AuditRencana::where('audit_sesi_id', $sesi->id)->with('areas')->first();
         $tahapAwal = AuditTahapAwal::where('audit_sesi_id', $sesi->id)->first();
         $prevSesi = null;
 
@@ -90,7 +86,6 @@ class AuditLaporanProfilController extends Controller
             'laporan',
             'elemens',
             'narasiMap',
-            'rencana',
             'tahapAwal',
             'prevSesi',
             'isReadOnly',
