@@ -77,7 +77,7 @@ class FaseL2LaporanWorkflowTest extends TestCase
         $countAturan = MasterAturanPelaporan::count();
 
         $this->assertGreaterThanOrEqual(4, $countDH);
-        $this->assertEquals(4, $countTpl);
+        $this->assertGreaterThanOrEqual(4, $countTpl);
         $this->assertEquals(1, $countAturan);
 
         $this->assertEquals(0, MasterDasarHukum::where('is_verified', true)->count());

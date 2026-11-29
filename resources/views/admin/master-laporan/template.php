@@ -7,7 +7,17 @@ ob_start();
     <h4 class="fw-bold text-slate-800 mb-1">
         <i class="bi bi-file-earmark-richtext me-2 text-primary"></i>Master Template Narasi Laporan Audit
     </h4>
-    <p class="text-muted mb-0 small">Kelola template teks bawaan untuk Latar Belakang, Tujuan Audit, Penutup, dan Respon Manajemen. Hanya placeholder pada daftar putih di bawah ini yang diproses.</p>
+    <p class="text-muted mb-0 small">Kelola template teks bawaan untuk seluruh bagian Laporan Audit Internal SMKP. Teks template tidak dapat diubah per laporan; hanya placeholder pada daftar putih di bawah ini yang diproses.</p>
+</div>
+
+<div class="alert alert-warning border-0 shadow-sm mb-4" role="alert">
+    <div class="d-flex align-items-start gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-5 mt-1"></i>
+        <div class="small">
+            <div class="fw-bold mb-1">Peringatan Verifikasi Rujukan Regulasi (<code>latar_belakang_1</code>)</div>
+            Nomor Kepdirjen pada teks bawaan <code>latar_belakang_1</code> tertulis <strong>185.K/30/DJB/2019</strong>, yang berbeda dari nomor yang dikutip di dokumen materi/regulasi lain (<strong>185.K/37.04/DJB/2019</strong>). Administrator wajib memverifikasi kebenaran nomor regulasi tersebut sebelum menyetujui/memakai template.
+        </div>
+    </div>
 </div>
 
 <div class="card card-custom p-3 mb-4 bg-light border">
@@ -42,6 +52,14 @@ ob_start();
                             <?php echo $item->is_verified ? 'Batalkan Verifikasi' : 'Verifikasi Template'; ?>
                         </button>
                     </form>
+                    <?php if (in_array($item->bagian, $defaultBagianKeys ?? [], true)): ?>
+                        <form action="<?php echo e(route('admin.master-template-laporan.reset', $item->id)); ?>" method="POST" class="d-inline js-confirm-reset" data-confirm="Kembalikan template '<?php echo e($item->bagian); ?>' ke teks bawaan materi? Status verifikasi akan disetel ulang.">
+                            <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset ke bawaan
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -73,6 +91,19 @@ ob_start();
         </div>
     <?php endforeach; ?>
 </div>
+
+<script nonce="<?php echo e($cspNonce ?? ''); ?>">
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('form.js-confirm-reset').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            var msg = form.getAttribute('data-confirm') || 'Reset template ke teks bawaan?';
+            if (!window.confirm(msg)) {
+                e.preventDefault();
+            }
+        });
+    });
+});
+</script>
 
 <?php
 $content = ob_get_clean();

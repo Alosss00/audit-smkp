@@ -192,6 +192,7 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
 
                 Route::put('/master-template-laporan/{id}', [MasterTemplateLaporanController::class, 'update'])->name('master-template-laporan.update');
                 Route::patch('/master-template-laporan/{id}/toggle-verify', [MasterTemplateLaporanController::class, 'toggleVerify'])->name('master-template-laporan.toggle-verify');
+                Route::post('/master-template-laporan/{id}/reset', [MasterTemplateLaporanController::class, 'reset'])->name('master-template-laporan.reset');
 
                 Route::post('/master-aturan-pelaporan', [MasterAturanPelaporanController::class, 'store'])->name('master-aturan-pelaporan.store');
                 Route::put('/master-aturan-pelaporan/{id}', [MasterAturanPelaporanController::class, 'update'])->name('master-aturan-pelaporan.update');

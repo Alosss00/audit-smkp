@@ -251,45 +251,19 @@ $hariTersisa = $laporan->getHariTersisa();
     </div>
 </div>
 
-<!-- Penyesuaian Narasi (teks_override — khusus Draft) -->
+<!-- Informasi Template Narasi (teks_override dinonaktifkan sejak Revisi M2) -->
 <?php if (! $isReadOnly): ?>
-<?php $override = is_array($laporan->teks_override) ? $laporan->teks_override : []; ?>
-<div class="card card-custom p-4 mb-4">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 border-bottom pb-2">
-        <div>
-            <h5 class="fw-bold text-slate-800 mb-0">
-                <i class="bi bi-pencil-square text-primary me-2"></i>Penyesuaian Narasi Laporan (Opsional)
-            </h5>
-            <small class="text-muted">Kosongkan untuk menggunakan template otomatis dari Master Template Laporan. Hanya dapat diubah saat status Draft.</small>
-        </div>
+<div class="alert alert-light border small d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+        <i class="bi bi-lock-fill text-primary me-1"></i>
+        <strong>Teks Template Narasi Terkunci Per Laporan:</strong>
+        Seluruh teks template bab (Sampul, Latar Belakang, Pengantar Gambaran Umum, Lingkup, Pelaksanaan, Hasil Audit, Tingkat Pencapaian, dan Penutup) diisi otomatis dari <em>Master Template Laporan</em> dan hanya dapat diubah oleh Administrator.
     </div>
-    <form action="<?php echo e(route('admin.audit-sesi.laporan.teks-override', $sesi->id)); ?>" method="POST">
-        <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
-        <input type="hidden" name="_method" value="PUT">
-        <fieldset <?php echo $laporan->status !== 'draft' ? 'disabled' : ''; ?>>
-            <div class="row g-3">
-                <div class="col-12">
-                    <label class="form-label small fw-bold">Override Bab 1 — Latar Belakang</label>
-                    <textarea name="teks_override[latar_belakang]" class="form-control" rows="3" placeholder="Biarkan kosong untuk menggunakan template otomatis..."><?php echo e($override['latar_belakang'] ?? ''); ?></textarea>
-                </div>
-                <div class="col-12">
-                    <label class="form-label small fw-bold">Override Tujuan Audit</label>
-                    <textarea name="teks_override[tujuan_audit]" class="form-control" rows="2" placeholder="Biarkan kosong untuk menggunakan template otomatis..."><?php echo e($override['tujuan_audit'] ?? ''); ?></textarea>
-                </div>
-                <div class="col-12">
-                    <label class="form-label small fw-bold">Override Bab 6 — Penutup</label>
-                    <textarea name="teks_override[penutup]" class="form-control" rows="3" placeholder="Biarkan kosong untuk menggunakan template otomatis..."><?php echo e($override['penutup'] ?? ''); ?></textarea>
-                </div>
-            </div>
-        </fieldset>
-        <?php if ($laporan->status === 'draft'): ?>
-            <div class="text-end mt-3">
-                <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-semibold">
-                    <i class="bi bi-save me-1"></i> Simpan Penyesuaian Narasi
-                </button>
-            </div>
-        <?php endif; ?>
-    </form>
+    <?php if (auth()->user()?->role === 'admin'): ?>
+        <a href="<?php echo e(route('admin.master-template-laporan.index')); ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+            <i class="bi bi-sliders me-1"></i>Kelola Master Template
+        </a>
+    <?php endif; ?>
 </div>
 <?php endif; ?>
 

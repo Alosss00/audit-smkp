@@ -138,18 +138,19 @@ class FaseL3CetakLaporanTest extends TestCase
         $pica->nomor_urut = 1;
         $pica->save();
 
-        // Set teks_override while draft
+        // Attempt teks_override while draft -> ditolak (Revisi M2 menonaktifkan override per laporan)
         $this->actingAs($auditorSmkp)->put(route('admin.audit-sesi.laporan.teks-override', $sesi->id), [
             'teks_override' => [
                 'latar_belakang' => 'NARASI KHUSUS OVERRIDE DRAFT',
             ],
-        ])->assertRedirect(route('admin.audit-sesi.laporan.show', $sesi->id));
+        ])->assertRedirect(route('admin.audit-sesi.laporan.show', $sesi->id))
+            ->assertSessionHas('error');
 
-        // Cetak while draft -> watermark DRAFT, live data, teks_override, kode NC-MYR-001, SVG radar
+        // Cetak while draft -> watermark DRAFT, live data, tanpa override per laporan, kode NC-MYR-001, SVG radar
         $draftRes = $this->actingAs($auditorSmkp)->get(route('admin.audit-sesi.laporan.cetak', $sesi->id));
         $draftRes->assertStatus(200);
         $draftRes->assertSee('DRAFT — BELUM DISAHKAN');
-        $draftRes->assertSee('NARASI KHUSUS OVERRIDE DRAFT');
+        $draftRes->assertDontSee('NARASI KHUSUS OVERRIDE DRAFT');
         $draftRes->assertSee('NC-MYR-001');
         $draftRes->assertSee('<svg ', false);
 

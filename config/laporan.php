@@ -15,6 +15,13 @@ return [
     'font_size_isi'     => env('LAPORAN_FONT_SIZE_ISI', '12pt'),
     'margin_halaman'    => env('LAPORAN_MARGIN_HALAMAN', '20mm 18mm'),
 
+    // Kunci gaya cetak kanonik (Revisi M2)
+    'font'              => env('LAPORAN_FONT', 'Arial, "Liberation Sans", Helvetica, sans-serif'),
+    'ukuran_judul'      => (int) env('LAPORAN_UKURAN_JUDUL', 18),
+    'ukuran_sampul'     => (int) env('LAPORAN_UKURAN_SAMPUL', 14),
+    'ukuran_isi'        => (int) env('LAPORAN_UKURAN_ISI', 12),
+    'rata_isi'          => env('LAPORAN_RATA_ISI', 'justify'),
+
     /*
     |--------------------------------------------------------------------------
     | Skema Kode Temuan Tunggal untuk Seluruh Kategori

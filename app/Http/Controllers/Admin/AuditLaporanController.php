@@ -359,47 +359,15 @@ class AuditLaporanController extends Controller
     }
 
     /**
-     * Simpan penyesuaian teks narasi (teks_override) — hanya diperbolehkan saat status Draft.
+     * Penyuntingan teks template per laporan (teks_override) dinonaktifkan (Revisi M2).
+     * Teks template hanya boleh diubah oleh Administrator melalui Master Template Laporan.
      */
     public function updateTeksOverride(Request $request, int|string $id): RedirectResponse
     {
         $sesi = AuditSesi::findOrFail($id);
-        $laporan = AuditLaporan::getOrCreateForSesi($sesi);
-
-        if ($laporan->status !== 'draft') {
-            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
-                ->with('error', 'Penyesuaian narasi hanya dapat diubah saat laporan berstatus Draft.');
-        }
-
-        $validated = $request->validate([
-            'teks_override'                => 'nullable|array',
-            'teks_override.latar_belakang' => 'nullable|string|max:20000',
-            'teks_override.tujuan_audit'   => 'nullable|string|max:20000',
-            'teks_override.penutup'        => 'nullable|string|max:20000',
-        ]);
-
-        $old = $laporan->teks_override;
-        $cleaned = [];
-        foreach (['latar_belakang', 'tujuan_audit', 'penutup'] as $key) {
-            $val = trim((string) ($validated['teks_override'][$key] ?? ''));
-            if ($val !== '') {
-                $cleaned[$key] = $val;
-            }
-        }
-
-        $laporan->update(['teks_override' => ! empty($cleaned) ? $cleaned : null]);
-
-        AuditLog::create([
-            'user_id'         => auth()->id(),
-            'modul'           => 'Laporan Audit',
-            'tindakan'        => "Memperbarui penyesuaian narasi (teks_override) Laporan Audit #{$laporan->id}",
-            'data_lama'       => $old,
-            'data_baru'       => $cleaned,
-            'waktu_perubahan' => now(),
-        ]);
 
         return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
-            ->with('success', 'Penyesuaian narasi laporan berhasil disimpan.');
+            ->with('error', 'Penyuntingan teks template per laporan telah dinonaktifkan. Perubahan teks template hanya dapat dilakukan oleh Administrator melalui Master Template Laporan.');
     }
 
     /**

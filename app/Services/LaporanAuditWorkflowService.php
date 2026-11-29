@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\MasterDasarHukum;
 use App\Models\MasterTemplateLaporan;
 use App\Models\User;
+use App\Support\TanggalIndonesia;
 use App\Support\Terbilang;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -70,23 +71,36 @@ class LaporanAuditWorkflowService
             ->map(fn ($dh, $idx) => ($idx + 1) . '. ' . $dh->nomor_peraturan . ' tentang ' . $dh->judul)
             ->implode("\n");
 
+        $namaPerusahaan = (string) ($perusahaan?->nama_perusahaan ?? $sesi?->area_audit ?? '-');
+        $persenFormatted = number_format($skorAkhir, 2, ',', '.');
+        $persenTerbilang = Terbilang::decimal($skorAkhir, 2, true);
+        $jenisAudit = (string) config('laporan.jenis_audit', 'internal');
+
         return [
-            'nama_perusahaan'        => (string) ($perusahaan?->nama_perusahaan ?? $sesi?->area_audit ?? '-'),
-            'tahun_periode'          => (string) ($sesi?->tahun_periode ?? '-'),
-            'tanggal_mulai'          => $sesi?->tanggal_mulai ? $sesi->tanggal_mulai->format('d/m/Y') : '-',
-            'tanggal_selesai'        => $sesi?->tanggal_selesai ? $sesi->tanggal_selesai->format('d/m/Y') : '-',
-            'nomor_laporan'          => (string) ($laporan->nomor_laporan ?: '-'),
-            'tanggal_laporan'        => $laporan->tanggal_laporan ? $laporan->tanggal_laporan->format('d/m/Y') : '-',
-            'tempat_penerbitan'      => (string) ($laporan->tempat_penerbitan ?: '-'),
-            'nama_ktt'               => (string) ($perusahaan?->nama_ktt_default ?: '-'),
-            'jenis_komoditas'        => (string) ($perusahaan?->jenis_komoditas ?: '-'),
-            'skor_akhir'             => number_format($skorAkhir, 2, ',', '.'),
-            'jumlah_temuan_kritikal' => (string) ($temuan['kritikal_count'] ?? 0),
-            'jumlah_temuan_mayor'    => (string) ($temuan['mayor_count'] ?? 0),
-            'jumlah_temuan_minor'    => (string) ($temuan['minor_count'] ?? 0),
-            'total_temuan'           => (string) ($temuan['total_temuan'] ?? 0),
-            'daftar_dasar_hukum'     => $dasarHukumList !== '' ? $dasarHukumList : '-',
-            'nama_lead_auditor'      => (string) $leadAuditor,
+            'nama_perusahaan'             => $namaPerusahaan,
+            'nama_perusahaan_kapital'     => mb_strtoupper($namaPerusahaan, 'UTF-8'),
+            'periode_diaudit_mulai'       => $laporan->periode_diaudit_mulai ? TanggalIndonesia::panjang($laporan->periode_diaudit_mulai) : '-',
+            'periode_diaudit_selesai'     => $laporan->periode_diaudit_selesai ? TanggalIndonesia::panjang($laporan->periode_diaudit_selesai) : '-',
+            'tanggal_pelaksanaan_mulai'   => $sesi?->tanggal_mulai ? TanggalIndonesia::panjang($sesi->tanggal_mulai) : '-',
+            'tanggal_pelaksanaan_selesai' => $sesi?->tanggal_selesai ? TanggalIndonesia::panjang($sesi->tanggal_selesai) : '-',
+            'jenis_audit'                 => $jenisAudit,
+            'persen_pencapaian'           => $persenFormatted,
+            'persen_pencapaian_terbilang' => $persenTerbilang,
+            'tahun_periode'               => (string) ($sesi?->tahun_periode ?? '-'),
+            'tanggal_mulai'               => $sesi?->tanggal_mulai ? $sesi->tanggal_mulai->format('d/m/Y') : '-',
+            'tanggal_selesai'             => $sesi?->tanggal_selesai ? $sesi->tanggal_selesai->format('d/m/Y') : '-',
+            'nomor_laporan'               => (string) ($laporan->nomor_laporan ?: '-'),
+            'tanggal_laporan'             => $laporan->tanggal_laporan ? $laporan->tanggal_laporan->format('d/m/Y') : '-',
+            'tempat_penerbitan'           => (string) ($laporan->tempat_penerbitan ?: '-'),
+            'nama_ktt'                    => (string) ($perusahaan?->nama_ktt_default ?: '-'),
+            'jenis_komoditas'             => (string) ($perusahaan?->jenis_komoditas ?: '-'),
+            'skor_akhir'                  => $persenFormatted,
+            'jumlah_temuan_kritikal'      => (string) ($temuan['kritikal_count'] ?? 0),
+            'jumlah_temuan_mayor'         => (string) ($temuan['mayor_count'] ?? 0),
+            'jumlah_temuan_minor'         => (string) ($temuan['minor_count'] ?? 0),
+            'total_temuan'                => (string) ($temuan['total_temuan'] ?? 0),
+            'daftar_dasar_hukum'          => $dasarHukumList !== '' ? $dasarHukumList : '-',
+            'nama_lead_auditor'           => (string) $leadAuditor,
         ];
     }
 
@@ -155,13 +169,11 @@ class LaporanAuditWorkflowService
 
         $context = $this->buildTemplateContext($laporan);
         $templates = MasterTemplateLaporan::where('is_active', true)->get()->keyBy('bagian');
-        $override = is_array($laporan->teks_override) ? $laporan->teks_override : [];
 
+        // Revisi M2: teks template hanya dikelola melalui master_template_laporan (teks_override dinonaktifkan)
         $renderedTemplates = [];
         foreach (array_keys(MasterTemplateLaporan::BAGIAN_OPTIONS) as $bagian) {
-            if (! empty($override[$bagian])) {
-                $renderedTemplates[$bagian] = (string) $override[$bagian];
-            } elseif (isset($templates[$bagian])) {
+            if (isset($templates[$bagian])) {
                 $renderedTemplates[$bagian] = $this->renderer->renderPlain($templates[$bagian]->isi_template, $context);
             } else {
                 $renderedTemplates[$bagian] = '';
