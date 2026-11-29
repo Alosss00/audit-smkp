@@ -584,7 +584,7 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                         <div class="subbab-indent">
                             <div class="mb-2">5.1. Hasil Audit</div>
                             <p class="body-p">
-                                Hasil Audit SMKP Minerba yang dilaksanakan terhadap <?php echo e($namaPerusahaan); ?> adalah audit internal untuk periode tahun <?php echo e($tahunPeriode); ?>, dengan memperoleh informasi sebagai berikut:
+                                <?php echo nl2br(e((string) (! empty($narasiTpl['hasil_audit_pengantar']) ? $narasiTpl['hasil_audit_pengantar'] : ('Hasil Audit SMKP Minerba yang dilaksanakan terhadap ' . $namaPerusahaan . ' adalah audit internal untuk periode tahun ' . $tahunPeriode . ', dengan memperoleh informasi sebagai berikut:')))); ?>
                             </p>
 
                             <!-- 5.1.1 Informasi Praktek Terbaik -->
@@ -702,9 +702,13 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                             ?>
                             <div class="mt-3 mb-2">5.2. Tingkat Pencapaian Penerapan SMKP Minerba</div>
                             <p class="body-p">
-                                Selanjutnya, berdasarkan Pedoman Teknis SMKP sebagaimana dimaksud, maka tingkat Pencapaian Penerapan SMKP di <?php echo e($namaPerusahaan); ?> adalah
-                                <strong><?php echo e(number_format($skorAkhirVal, 2, '.', '')); ?> %</strong>
-                                (<?php echo e($skorTerbilangTitle); ?> Persen).
+                                <?php if (! empty($narasiTpl['tingkat_pencapaian'])): ?>
+                                    <?php echo nl2br(e((string) $narasiTpl['tingkat_pencapaian'])); ?>
+                                <?php else: ?>
+                                    Selanjutnya, berdasarkan Pedoman Teknis SMKP sebagaimana dimaksud, maka tingkat Pencapaian Penerapan SMKP di <?php echo e($namaPerusahaan); ?> adalah
+                                    <strong><?php echo e(number_format($skorAkhirVal, 2, ',', '.')); ?> %</strong>
+                                    (<?php echo e($skorTerbilangTitle); ?> Persen).
+                                <?php endif; ?>
                             </p>
 
                             <table class="formal-table score-table">
@@ -751,43 +755,65 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                             </div>
                         </div>
 
-                        <!-- VI. LAMPIRAN – LAMPIRAN -->
+                        <!-- VI. LAMPIRAN – LAMPIRAN (Checklist 5 Butir — Revisi M5) -->
+                        <?php $lampiranChecklist = is_array($payload['lampiran_checklist'] ?? null) ? $payload['lampiran_checklist'] : []; ?>
                         <div class="bab-heading page-break">VI. &nbsp;&nbsp;Lampiran – Lampiran</div>
                         <div class="subbab-indent">
-                            <ol class="mt-2">
-                                <li class="mb-2">
-                                    Formulir Kriteria Audit
-                                    <a href="<?php echo e($routeKriteria); ?>" target="_blank" class="d-print-none small ms-1">[Buka]</a>
-                                </li>
-                                <li class="mb-2">
-                                    Tindak Lanjut Hasil Audit
-                                    <a href="<?php echo e($routeRtl); ?>" target="_blank" class="d-print-none small ms-1">[Buka]</a>
-                                </li>
-                                <li class="mb-2">
-                                    Daftar Hadir Peserta Pertemuan Pembukaan Audit
-                                    <a href="<?php echo e($routeDhOpen); ?>" target="_blank" class="d-print-none small ms-1">[Cetak]</a>
-                                </li>
-                                <li class="mb-2">
-                                    Daftar Hadir Peserta Pertemuan Penutupan Audit
-                                    <a href="<?php echo e($routeDhClose); ?>" target="_blank" class="d-print-none small ms-1">[Cetak]</a>
-                                </li>
-                                <li class="mb-2">Respon Perusahaan Terhadap Pelaksanaan Audit</li>
-                                <?php if ($iujpEligible): ?>
-                                    <li class="mb-2">Hasil Audit Internal Perusahaan Jasa Pertambangan (IUJP)</li>
-                                <?php endif; ?>
-                            </ol>
+                            <table class="formal-table mt-2">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 48px;">No.</th>
+                                        <th>Dokumen Lampiran</th>
+                                        <th style="width: 110px;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php $lNo = 1; ?>
+                                    <?php foreach (\App\Models\AuditLaporan::LAMPIRAN_CHECKLIST_ITEMS as $lKey => $lLabel): ?>
+                                        <?php $ada = in_array($lKey, $lampiranChecklist, true); ?>
+                                        <tr>
+                                            <td class="text-center"><?php echo e($lNo++); ?>.</td>
+                                            <td><?php echo e($lLabel); ?></td>
+                                            <td class="text-center"><?php echo $ada ? '&#9745; Ada' : '&#9744; Tidak'; ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
                         </div>
 
-                        <!-- VII. HALAMAN PENUTUP -->
+                        <!-- VII. HALAMAN PENUTUP (Tempat & Tanggal Manual, Tim Otomatis — Revisi M5) -->
+                        <?php
+                        $penutupData = is_array($payload['penutup'] ?? null) ? $payload['penutup'] : [];
+                        $penutupTempat = trim((string) ($penutupData['tempat'] ?? '')) !== '' ? (string) $penutupData['tempat'] : $tempatTerbit;
+                        $penutupTanggal = trim((string) ($penutupData['tanggal_panjang'] ?? '')) !== '' ? (string) $penutupData['tanggal_panjang'] : $tanggalLaporanIndo;
+                        $penutupTim = is_array($penutupData['tim'] ?? null) && ! empty($penutupData['tim'])
+                            ? $penutupData['tim']
+                            : $timTahapAwal;
+                        $penutupPengantarRaw = ! empty($narasiTpl['penutup_pengantar'])
+                            ? (string) $narasiTpl['penutup_pengantar']
+                            : ('TIM ' . config('laporan.jenis_audit', 'internal') . ' AUDITOR ' . mb_strtoupper($namaPerusahaan, 'UTF-8') . ':');
+                        $penutupPengantarKapital = mb_strtoupper($penutupPengantarRaw, 'UTF-8');
+                        ?>
                         <div class="closing-section">
                             <div class="bab-heading">VII. &nbsp;&nbsp;Halaman Penutup</div>
-                            <p class="mt-3"><em><?php echo e($tempatTerbit); ?></em>, <?php echo e($tanggalLaporanIndo); ?></p>
-                            <p class="mb-1">Dibuat oleh,</p>
-                            <p class="mb-4">Tim Internal Auditor</p>
+                            <p class="mt-3"><?php echo e($penutupTempat); ?>, <?php echo e($penutupTanggal); ?></p>
+                            <p class="mb-4 fw-bold"><?php echo e($penutupPengantarKapital); ?></p>
 
                             <table class="ttd-table">
                                 <tbody>
-                                    <?php if (! empty($timAudit)): ?>
+                                    <?php if (! empty($penutupTim)): ?>
+                                        <?php foreach ($penutupTim as $t): ?>
+                                            <tr>
+                                                <td style="width: 22%;"><?php echo e((string) ($t['label_jabatan'] ?? 'Auditor')); ?></td>
+                                                <td style="width: 38%;">
+                                                    <div><?php echo e((string) ($t['nama'] ?? '-')); ?></div>
+                                                    <span class="ttd-dotted"></span>
+                                                </td>
+                                                <td style="width: 18%; text-align: center;">Tanda Tangan</td>
+                                                <td style="width: 22%;"><span class="ttd-dotted"></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php elseif (! empty($timAudit)): ?>
                                         <?php foreach ($timAudit as $t): ?>
                                             <tr>
                                                 <td style="width: 22%;"><?php echo e($peranShort[$t['peran'] ?? ''] ?? ($t['peran'] ?? 'Auditor')); ?></td>

@@ -234,6 +234,68 @@ class AuditLaporanController extends Controller
     }
 
     /**
+     * Simpan Checklist 5 Butir Lampiran (Bab VI) dan Tempat/Tanggal Penutup (Bab VII).
+     * Hanya diperbolehkan saat status Draft.
+     */
+    public function updatePenutupLampiran(Request $request, int|string $id): RedirectResponse
+    {
+        $sesi = AuditSesi::findOrFail($id);
+        $laporan = AuditLaporan::getOrCreateForSesi($sesi);
+
+        if ($laporan->status !== 'draft') {
+            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                ->with('error', 'Checklist lampiran dan data halaman penutup hanya dapat diubah saat status Draft.');
+        }
+
+        $validChecklistKeys = array_keys(AuditLaporan::LAMPIRAN_CHECKLIST_ITEMS);
+
+        $validated = $request->validate([
+            'lampiran_checklist'   => 'nullable|array',
+            'lampiran_checklist.*' => ['string', Rule::in($validChecklistKeys)],
+            'tempat_penutup'       => 'nullable|string|max:100',
+            'tanggal_penutup'      => 'nullable|date',
+        ], [
+            'lampiran_checklist.*.in' => 'Butir checklist lampiran tidak valid.',
+            'tempat_penutup.max'      => 'Nama tempat penutup maksimal 100 karakter.',
+            'tanggal_penutup.date'    => 'Format tanggal penutup tidak valid.',
+        ]);
+
+        $checklist = array_values(array_unique((array) ($validated['lampiran_checklist'] ?? [])));
+        $tempat = isset($validated['tempat_penutup']) && trim((string) $validated['tempat_penutup']) !== ''
+            ? trim((string) $validated['tempat_penutup'])
+            : null;
+        $tanggal = $validated['tanggal_penutup'] ?? null;
+
+        $old = [
+            'lampiran_checklist' => $laporan->lampiran_checklist,
+            'tempat_penutup'     => $laporan->tempat_penutup,
+            'tanggal_penutup'    => $laporan->tanggal_penutup?->format('Y-m-d'),
+        ];
+
+        $laporan->update([
+            'lampiran_checklist' => $checklist,
+            'tempat_penutup'     => $tempat,
+            'tanggal_penutup'    => $tanggal,
+        ]);
+
+        AuditLog::create([
+            'user_id'         => auth()->id(),
+            'modul'           => 'Laporan Audit',
+            'tindakan'        => "Memperbarui checklist lampiran & halaman penutup Laporan Audit #{$laporan->id} (sesi #{$sesi->id})",
+            'data_lama'       => $old,
+            'data_baru'       => [
+                'lampiran_checklist' => $checklist,
+                'tempat_penutup'     => $tempat,
+                'tanggal_penutup'    => $tanggal,
+            ],
+            'waktu_perubahan' => now(),
+        ]);
+
+        return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+            ->with('success', 'Checklist lampiran (Bab VI) dan data halaman penutup (Bab VII) berhasil disimpan.');
+    }
+
+    /**
      * Ajukan tinjauan (draft -> ditinjau).
      */
     public function submitReview(int|string $id): RedirectResponse

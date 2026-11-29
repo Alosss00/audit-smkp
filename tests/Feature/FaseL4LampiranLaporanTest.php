@@ -218,7 +218,7 @@ class FaseL4LampiranLaporanTest extends TestCase
             ->assertSee('Ketua Tim Auditor (Lead Auditor)')
             ->assertSee('Perwakilan Auditi (KTT / PJO / Penanggung Jawab)');
 
-        // Laporan print includes Lampiran VI (1..6 sesuai format dokumen perusahaan)
+        // Laporan print includes Lampiran VI (checklist 5 butir sesuai Revisi M5)
         $this->actingAs($auditorSmkp)
             ->get(route('admin.audit-sesi.laporan.cetak', $sesiA->id))
             ->assertStatus(200)
@@ -226,8 +226,7 @@ class FaseL4LampiranLaporanTest extends TestCase
             ->assertSee('Tindak Lanjut Hasil Audit')
             ->assertSee('Daftar Hadir Peserta Pertemuan Pembukaan Audit')
             ->assertSee('Daftar Hadir Peserta Pertemuan Penutupan Audit')
-            ->assertSee('Respon Perusahaan Terhadap Pelaksanaan Audit')
-            ->assertSee('Hasil Audit Internal Perusahaan Jasa Pertambangan (IUJP)');
+            ->assertSee('Respon Perusahaan Terhadap Pelaksanaan Audit');
 
         // Auditor area scoping
         $this->flushSession();

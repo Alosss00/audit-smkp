@@ -118,6 +118,7 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::middleware('throttle:30,1')->group(function () {
             Route::put('/audit-sesi/{id}/laporan/metadata', [AuditLaporanController::class, 'updateMetadata'])->name('audit-sesi.laporan.metadata');
             Route::put('/audit-sesi/{id}/laporan/konten-bab', [AuditLaporanController::class, 'updateKontenBab'])->name('audit-sesi.laporan.konten-bab');
+            Route::put('/audit-sesi/{id}/laporan/penutup-lampiran', [AuditLaporanController::class, 'updatePenutupLampiran'])->name('audit-sesi.laporan.penutup-lampiran');
             Route::put('/audit-sesi/{id}/laporan/teks-override', [AuditLaporanController::class, 'updateTeksOverride'])->name('audit-sesi.laporan.teks-override');
             Route::post('/audit-sesi/{id}/laporan/verifikasi-hash', [AuditLaporanController::class, 'verifyHash'])->name('audit-sesi.laporan.verify-hash');
             Route::post('/audit-sesi/{id}/laporan/ajukan-tinjauan', [AuditLaporanController::class, 'submitReview'])->name('audit-sesi.laporan.submit-review');

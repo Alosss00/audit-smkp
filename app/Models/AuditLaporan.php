@@ -24,6 +24,19 @@ class AuditLaporan extends Model
         'dilaporkan'      => 'Dilaporkan',
     ];
 
+    /**
+     * Daftar 5 butir checklist Lampiran (Revisi M5).
+     *
+     * @var array<string, string>
+     */
+    public const LAMPIRAN_CHECKLIST_ITEMS = [
+        'formulir_kriteria'       => 'Formulir Kriteria Audit',
+        'tindak_lanjut'           => 'Tindak Lanjut Hasil Audit',
+        'daftar_hadir_pembukaan'  => 'Daftar Hadir Peserta Pertemuan Pembukaan Audit',
+        'daftar_hadir_penutupan'  => 'Daftar Hadir Peserta Pertemuan Penutupan Audit',
+        'respon_manajemen'        => 'Respon Perusahaan Terhadap Pelaksanaan Audit',
+    ];
+
     protected $fillable = [
         'audit_sesi_id',
         'nomor_laporan',
@@ -36,6 +49,7 @@ class AuditLaporan extends Model
         'penutup_tim_snapshot',
         'gambaran_umum_items',
         'lingkup_items',
+        'lampiran_checklist',
         'status',
         'diajukan_oleh',
         'tanggal_diajukan',
@@ -59,6 +73,7 @@ class AuditLaporan extends Model
         'penutup_tim_snapshot'    => 'array',
         'gambaran_umum_items'     => 'array',
         'lingkup_items'           => 'array',
+        'lampiran_checklist'      => 'array',
         'tanggal_diajukan'        => 'datetime',
         'tanggal_ditinjau'        => 'datetime',
         'tanggal_pengesahan'      => 'datetime',

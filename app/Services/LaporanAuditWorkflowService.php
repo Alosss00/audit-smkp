@@ -186,11 +186,21 @@ class LaporanAuditWorkflowService
             ->get(['kode', 'nomor_peraturan', 'judul', 'ringkasan', 'is_verified'])
             ->toArray();
 
+        $resolver = app(LaporanDataResolver::class);
+        $timTahapAwal = $resolver->timAuditor($sesi);
+
         $payload = [
-            'sampul'                 => app(LaporanDataResolver::class)->sampul($laporan),
+            'sampul'                 => $resolver->sampul($laporan),
             'gambaran_umum_items'    => is_array($laporan->gambaran_umum_items) ? array_values($laporan->gambaran_umum_items) : [],
             'lingkup_items'          => is_array($laporan->lingkup_items) ? array_values($laporan->lingkup_items) : [],
-            'tim_auditor_tahap_awal' => app(LaporanDataResolver::class)->timAuditor($sesi),
+            'lampiran_checklist'     => is_array($laporan->lampiran_checklist) ? array_values($laporan->lampiran_checklist) : [],
+            'tim_auditor_tahap_awal' => $timTahapAwal,
+            'penutup'                => [
+                'tempat'          => $laporan->tempat_penutup,
+                'tanggal'         => $laporan->tanggal_penutup ? $laporan->tanggal_penutup->format('Y-m-d') : null,
+                'tanggal_panjang' => $laporan->tanggal_penutup ? TanggalIndonesia::panjang($laporan->tanggal_penutup) : null,
+                'tim'             => $timTahapAwal,
+            ],
             'meta' => [
                 'laporan_id'            => $laporan->id,
                 'audit_sesi_id'         => $sesi->id,

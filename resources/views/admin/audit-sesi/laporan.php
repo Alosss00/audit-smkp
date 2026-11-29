@@ -557,6 +557,71 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <?php endif; ?>
 
+<!-- Bab VI (Checklist 5 Butir Lampiran) & Bab VII (Halaman Penutup) -->
+<?php
+$checkedLampiran = is_array($laporan->lampiran_checklist) ? $laporan->lampiran_checklist : [];
+?>
+<div class="card card-custom p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">
+        <div>
+            <h5 class="fw-bold text-slate-800 mb-0">
+                <i class="bi bi-check2-square text-primary me-2"></i>Bab VI (Checklist Lampiran) &amp; Bab VII (Halaman Penutup)
+            </h5>
+            <small class="text-muted">Pilih 5 butir lampiran yang disertakan pada laporan serta lengkapi tempat dan tanggal penandatanganan penutup (khusus status Draft).</small>
+        </div>
+    </div>
+
+    <?php if ($canEditBab): ?>
+        <form action="<?php echo e(route('admin.audit-sesi.laporan.penutup-lampiran', $sesi->id)); ?>" method="POST">
+            <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
+            <input type="hidden" name="_method" value="PUT">
+    <?php endif; ?>
+
+    <fieldset <?php echo $canEditBab ? '' : 'disabled'; ?>>
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <label class="form-label fw-bold text-slate-800 mb-2">
+                    <i class="bi bi-paperclip text-primary me-1"></i>Bab VI — Checklist 5 Butir Lampiran
+                </label>
+                <div class="d-flex flex-column gap-2">
+                    <?php foreach (\App\Models\AuditLaporan::LAMPIRAN_CHECKLIST_ITEMS as $lKey => $lLabel): ?>
+                        <?php $isChecked = in_array($lKey, $checkedLampiran, true); ?>
+                        <div class="form-check border rounded-3 px-4 py-2 bg-light">
+                            <input class="form-check-input" type="checkbox" name="lampiran_checklist[]" value="<?php echo e($lKey); ?>" id="chkLampiran_<?php echo e($lKey); ?>" <?php echo $isChecked ? 'checked' : ''; ?>>
+                            <label class="form-check-label small fw-semibold text-slate-800" for="chkLampiran_<?php echo e($lKey); ?>">
+                                <?php echo e($lLabel); ?>
+                            </label>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <label class="form-label fw-bold text-slate-800 mb-2">
+                    <i class="bi bi-pen text-primary me-1"></i>Bab VII — Tempat &amp; Tanggal Penutup
+                </label>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tempat Penandatanganan</label>
+                    <input type="text" name="tempat_penutup" class="form-control" maxlength="100" value="<?php echo e($laporan->tempat_penutup ?? ''); ?>" placeholder="Contoh: Site Tambang / Jakarta">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Tanggal Penutup</label>
+                    <input type="date" name="tanggal_penutup" class="form-control" value="<?php echo e($laporan->tanggal_penutup ? $laporan->tanggal_penutup->format('Y-m-d') : ''); ?>">
+                </div>
+                <small class="text-muted">Daftar tim penandatangan pada Halaman Penutup diambil otomatis dari Tim Auditor Tahap Awal.</small>
+            </div>
+        </div>
+    </fieldset>
+
+    <?php if ($canEditBab): ?>
+        <div class="text-end mt-3">
+            <button type="submit" class="btn btn-primary rounded-pill px-4 btn-sm fw-semibold">
+                <i class="bi bi-save me-1"></i>Simpan Lampiran &amp; Penutup
+            </button>
+        </div>
+        </form>
+    <?php endif; ?>
+</div>
+
 <!-- Informasi Template Narasi (teks_override dinonaktifkan sejak Revisi M2) -->
 <?php if (! $isReadOnly): ?>
 <div class="alert alert-light border small d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
