@@ -394,6 +394,17 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
             <?php endif; ?>
         </div>
         <div class="d-flex gap-2">
+            <?php
+            $tanpaTtdFlag = ! empty($tanpaTtd);
+            $routeCetakSelf = $isAuditorRole
+                ? route('auditor.audit-sesi.laporan.cetak', $sesi->id)
+                : route('admin.audit-sesi.laporan.cetak', $sesi->id);
+            ?>
+            <?php if ($tanpaTtdFlag): ?>
+                <a href="<?php echo e($routeCetakSelf); ?>" class="btn btn-sm btn-outline-info">Tampilkan Tanda Tangan</a>
+            <?php else: ?>
+                <a href="<?php echo e($routeCetakSelf . '?tanpa_ttd=1'); ?>" class="btn btn-sm btn-outline-warning">Cetak Tanpa Tanda Tangan (TTD Basah)</a>
+            <?php endif; ?>
             <button type="button" id="btnPrintLaporan" class="btn btn-sm btn-primary fw-semibold">Cetak / Simpan PDF</button>
             <button type="button" id="btnCloseWindow" class="btn btn-sm btn-outline-light">Tutup</button>
         </div>
@@ -793,6 +804,12 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                             ? (string) $narasiTpl['penutup_pengantar']
                             : ('TIM ' . config('laporan.jenis_audit', 'internal') . ' AUDITOR ' . mb_strtoupper($namaPerusahaan, 'UTF-8') . ':');
                         $penutupPengantarKapital = mb_strtoupper($penutupPengantarRaw, 'UTF-8');
+                        $penutupTtdByUser = [];
+                        foreach ((array) ($penutupData['tanda_tangans'] ?? []) as $ttdRow) {
+                            if (! empty($ttdRow['user_id']) && ! empty($ttdRow['id'])) {
+                                $penutupTtdByUser[(int) $ttdRow['user_id']] = $ttdRow;
+                            }
+                        }
                         ?>
                         <div class="closing-section">
                             <div class="bab-heading">VII. &nbsp;&nbsp;Halaman Penutup</div>
@@ -803,6 +820,10 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                                 <tbody>
                                     <?php if (! empty($penutupTim)): ?>
                                         <?php foreach ($penutupTim as $t): ?>
+                                            <?php
+                                            $tUid = ! empty($t['user_id']) ? (int) $t['user_id'] : null;
+                                            $ttdEntry = ($tUid && isset($penutupTtdByUser[$tUid])) ? $penutupTtdByUser[$tUid] : null;
+                                            ?>
                                             <tr>
                                                 <td style="width: 22%;"><?php echo e((string) ($t['label_jabatan'] ?? 'Auditor')); ?></td>
                                                 <td style="width: 38%;">
@@ -810,7 +831,12 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                                                     <span class="ttd-dotted"></span>
                                                 </td>
                                                 <td style="width: 18%; text-align: center;">Tanda Tangan</td>
-                                                <td style="width: 22%;"><span class="ttd-dotted"></span></td>
+                                                <td style="width: 22%; text-align: center;">
+                                                    <?php if ($ttdEntry && empty($tanpaTtd)): ?>
+                                                        <img src="<?php echo e(route('attachments.show', ['type' => 'tanda_tangan_laporan', 'id' => $ttdEntry['id']])); ?>" alt="Tanda Tangan <?php echo e((string) ($t['nama'] ?? '')); ?>" style="max-height: 54px; max-width: 130px; object-fit: contain; display: block; margin: 0 auto 2px auto;">
+                                                    <?php endif; ?>
+                                                    <span class="ttd-dotted"></span>
+                                                </td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php elseif (! empty($timAudit)): ?>

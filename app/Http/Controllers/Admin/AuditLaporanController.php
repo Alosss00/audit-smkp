@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditDokumenAcuan;
 use App\Models\AuditLaporan;
 use App\Models\AuditLaporanDistribusi;
+use App\Models\AuditLaporanTandaTangan;
 use App\Models\AuditLog;
 use App\Models\AuditRencana;
 use App\Models\AuditRencanaJadwal;
@@ -16,6 +17,7 @@ use App\Services\RadarChartSvg;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -42,6 +44,14 @@ class AuditLaporanController extends Controller
         $kelengkapanDokumen = $sesi->getKelengkapanDokumenWajib();
         $resolverPeringatan = $this->resolver->peringatan($laporan);
         $resolverTim = $this->resolver->timAuditor($sesi);
+        $penandatanganList = $this->resolver->penandatangan($sesi);
+        $tandaTanganAktif = AuditLaporanTandaTangan::where('audit_laporan_id', $laporan->id)
+            ->aktif()
+            ->get()
+            ->keyBy('user_id');
+        $draftContentHash = $laporan->status === 'draft'
+            ? $this->workflow->computeDraftContentHash($laporan)
+            : null;
         $sampul = $this->resolver->sampul($laporan);
         $rencanaAreaList = $sesi->rencana?->areas?->pluck('nama_area')->filter()->values()->all() ?? [];
         $isReadOnly = false;
@@ -54,6 +64,9 @@ class AuditLaporanController extends Controller
             'kelengkapanDokumen',
             'resolverPeringatan',
             'resolverTim',
+            'penandatanganList',
+            'tandaTanganAktif',
+            'draftContentHash',
             'sampul',
             'rencanaAreaList',
             'isReadOnly'
@@ -144,6 +157,8 @@ class AuditLaporanController extends Controller
             'waktu_perubahan' => now(),
         ]);
 
+        $this->workflow->batalkanTandaTanganDraft($laporan, 'Perubahan metadata laporan');
+
         return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
             ->with('success', 'Metadata laporan berhasil disimpan.');
     }
@@ -229,6 +244,8 @@ class AuditLaporanController extends Controller
             'waktu_perubahan' => now(),
         ]);
 
+        $this->workflow->batalkanTandaTanganDraft($laporan, 'Perubahan isian manual Bab II/III');
+
         return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
             ->with('success', 'Isian manual Bab II (Gambaran Umum) & Bab III (Lingkup Audit) berhasil disimpan.');
     }
@@ -291,8 +308,87 @@ class AuditLaporanController extends Controller
             'waktu_perubahan' => now(),
         ]);
 
+        $this->workflow->batalkanTandaTanganDraft($laporan, 'Perubahan checklist lampiran/penutup');
+
         return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
             ->with('success', 'Checklist lampiran (Bab VI) dan data halaman penutup (Bab VII) berhasil disimpan.');
+    }
+
+    /**
+     * Tanda tangani laporan dengan verifikasi ulang password akun & pengikatan hash SHA-256 isi draft (Fase M6).
+     */
+    public function signPenutup(Request $request, int|string $id): RedirectResponse
+    {
+        $sesi = AuditSesi::findOrFail($id);
+        $laporan = AuditLaporan::getOrCreateForSesi($sesi);
+
+        if ($laporan->status !== 'draft') {
+            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                ->with('error', 'Penandatanganan laporan hanya dapat dilakukan saat status Draft.');
+        }
+
+        $request->validate([
+            'password' => 'required|string',
+        ], [
+            'password.required' => 'Password akun wajib diisi untuk verifikasi penandatanganan.',
+        ]);
+
+        $user = auth()->user();
+        if (! Hash::check((string) $request->input('password'), (string) $user->password)) {
+            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                ->with('error', 'Verifikasi gagal: password akun yang Anda masukkan tidak sesuai.');
+        }
+
+        $penandatangan = $this->resolver->penandatangan($sesi);
+        $matchedSigner = null;
+        foreach ($penandatangan as $p) {
+            if ((int) ($p['user_id'] ?? 0) === (int) $user->id) {
+                $matchedSigner = $p;
+                break;
+            }
+        }
+
+        if (! $matchedSigner) {
+            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                ->with('error', 'Akun Anda tidak terdaftar sebagai penandatangan tertaut pada Tim Auditor sesi ini.');
+        }
+
+        if (empty($user->tanda_tangan_path) || ! Storage::disk('attachments')->exists($user->tanda_tangan_path)) {
+            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                ->with('error', 'Anda belum mengunggah foto tanda tangan pada halaman Profil Akun.');
+        }
+
+        $contentHash = $this->workflow->computeDraftContentHash($laporan);
+
+        // Nonaktifkan tanda tangan lama milik user ini pada laporan yang sama sebelum menyimpan yang baru
+        AuditLaporanTandaTangan::where('audit_laporan_id', $laporan->id)
+            ->where('user_id', $user->id)
+            ->aktif()
+            ->update(['revoked_at' => now()]);
+
+        $ttd = AuditLaporanTandaTangan::create([
+            'audit_laporan_id'    => $laporan->id,
+            'user_id'             => $user->id,
+            'jabatan'             => (string) ($matchedSigner['label_jabatan'] ?? 'Auditor'),
+            'nama_penandatangan'  => (string) $user->name,
+            'tanda_tangan_path'   => (string) $user->tanda_tangan_path,
+            'content_hash_sha256' => $contentHash,
+            'ip_address'          => $request->ip(),
+            'user_agent'          => substr((string) $request->userAgent(), 0, 255),
+            'signed_at'           => now(),
+        ]);
+
+        AuditLog::create([
+            'user_id'         => $user->id,
+            'modul'           => 'Tanda Tangan Laporan',
+            'tindakan'        => "Menandatangani Laporan Audit #{$laporan->id} sebagai {$ttd->jabatan} (hash " . substr($contentHash, 0, 12) . '...)',
+            'data_lama'       => null,
+            'data_baru'       => $ttd->toArray(),
+            'waktu_perubahan' => now(),
+        ]);
+
+        return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+            ->with('success', 'Laporan berhasil ditandatangani dengan verifikasi password dan terikat pada hash isi saat ini.');
     }
 
     /**
@@ -306,6 +402,30 @@ class AuditLaporanController extends Controller
         if (! $laporan->periode_diaudit_mulai || ! $laporan->periode_diaudit_selesai) {
             return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
                 ->with('error', 'Periode yang diaudit (tanggal mulai dan selesai) wajib diisi sebelum mengajukan tinjauan.');
+        }
+
+        // Revisi M6: jika terdapat penandatangan tertaut akun, seluruhnya wajib menandatangani isi terbaru sebelum ditinjau
+        $penandatangan = $this->resolver->penandatangan($sesi);
+        if (! empty($penandatangan)) {
+            $currentHash = $this->workflow->computeDraftContentHash($laporan);
+            $validSignedUserIds = AuditLaporanTandaTangan::where('audit_laporan_id', $laporan->id)
+                ->aktif()
+                ->where('content_hash_sha256', $currentHash)
+                ->pluck('user_id')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+
+            $belumTtd = [];
+            foreach ($penandatangan as $p) {
+                if (! in_array((int) $p['user_id'], $validSignedUserIds, true)) {
+                    $belumTtd[] = $p['nama'] . ' (' . $p['label_jabatan'] . ')';
+                }
+            }
+
+            if (! empty($belumTtd)) {
+                return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                    ->with('error', 'Semua penandatangan wajib menandatangani laporan sebelum diajukan untuk ditinjau. Belum menandatangani: ' . implode(', ', $belumTtd) . '.');
+            }
         }
 
         try {
@@ -551,7 +671,7 @@ class AuditLaporanController extends Controller
      * - Sebelum disahkan: dirender dari data hidup + watermark DRAFT.
      * - Setelah disahkan: dirender sepenuhnya dari snapshot JSON tersimpan.
      */
-    public function cetak(int|string $id, RadarChartSvg $radarSvg): View
+    public function cetak(Request $request, int|string $id, RadarChartSvg $radarSvg): View
     {
         $query = AuditSesi::with(['perusahaan.legalitas', 'user']);
 
@@ -597,6 +717,7 @@ class AuditLaporanController extends Controller
         $sampul = (isset($payload['sampul']) && is_array($payload['sampul']))
             ? $payload['sampul']
             : $this->resolver->sampul($laporan);
+        $tanpaTtd = $request->boolean('tanpa_ttd');
         $rekapElemen = $payload['pencapaian']['rekap_elemen'] ?? [];
         $radarChartSvg = $radarSvg->render($rekapElemen);
 
@@ -605,6 +726,7 @@ class AuditLaporanController extends Controller
             'laporan',
             'payload',
             'sampul',
+            'tanpaTtd',
             'isFromSnapshot',
             'snapshot',
             'integrity',

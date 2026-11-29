@@ -26,6 +26,8 @@ class User extends Authenticatable
         'role',
         'area',
         'is_active',
+        'tanda_tangan_path',
+        'tanda_tangan_updated_at',
         'failed_login_attempts',
         'locked_until',
     ];
@@ -48,9 +50,10 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at'     => 'datetime',
         'password'              => 'hashed',
-        'is_active'             => 'boolean',
-        'failed_login_attempts' => 'integer',
-        'locked_until'          => 'datetime',
+        'is_active'               => 'boolean',
+        'tanda_tangan_updated_at' => 'datetime',
+        'failed_login_attempts'   => 'integer',
+        'locked_until'            => 'datetime',
     ];
 
     /**

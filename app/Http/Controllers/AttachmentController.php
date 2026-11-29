@@ -8,8 +8,10 @@ use App\Models\AuditDokumenAcuan;
 use App\Models\AuditLaporanDistribusi;
 use App\Models\AuditLaporanIujp;
 use App\Models\AuditLaporanProfil;
+use App\Models\AuditLaporanTandaTangan;
 use App\Models\AuditResponManajemen;
 use App\Models\Pica;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -185,6 +187,36 @@ class AttachmentController extends Controller
             }
 
             return $this->buildSecureFileResponse($fullPath);
+        }
+
+        if ($type === 'tanda_tangan') {
+            $targetUser = User::findOrFail($id);
+            if ($user->id !== $targetUser->id && ! $user->isAdmin()) {
+                abort(403, 'Anda tidak memiliki hak akses untuk melihat foto tanda tangan akun lain.');
+            }
+            if (! $targetUser->tanda_tangan_path || ! Storage::disk('attachments')->exists($targetUser->tanda_tangan_path)) {
+                abort(404, 'Foto tanda tangan tidak ditemukan.');
+            }
+
+            return $this->buildSecureFileResponse(Storage::disk('attachments')->path($targetUser->tanda_tangan_path));
+        }
+
+        if ($type === 'tanda_tangan_laporan') {
+            $ttd = AuditLaporanTandaTangan::with('laporan.auditSesi')->findOrFail($id);
+            $laporan = $ttd->laporan;
+            $sesi = $laporan?->auditSesi;
+
+            if ($user->role === 'auditor') {
+                if (! $sesi || ! $sesi->matchesUserArea($user->area) || ! $laporan || ! $laporan->isDisahkanAtauLebih()) {
+                    abort(403, 'Anda tidak memiliki hak akses untuk melihat tanda tangan laporan ini.');
+                }
+            }
+
+            if (! $ttd->tanda_tangan_path || ! Storage::disk('attachments')->exists($ttd->tanda_tangan_path)) {
+                abort(404, 'Berkas foto tanda tangan laporan tidak ditemukan.');
+            }
+
+            return $this->buildSecureFileResponse(Storage::disk('attachments')->path($ttd->tanda_tangan_path));
         }
 
         abort(404, 'Tipe berkas tidak dikenali.');

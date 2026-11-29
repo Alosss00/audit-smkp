@@ -50,6 +50,13 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
     // Secure Authenticated Media & Attachment Delivery
     Route::get('/attachments/{type}/{id}/{filename?}', [\App\Http\Controllers\AttachmentController::class, 'show'])->name('attachments.show');
 
+    // Profil Pengguna & Pengelolaan Foto Tanda Tangan Pribadi (Fase M6)
+    Route::get('/profil', [\App\Http\Controllers\ProfileController::class, 'show'])->name('profile.show');
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::post('/profil/tanda-tangan', [\App\Http\Controllers\ProfileController::class, 'uploadSignature'])->name('profile.signature.upload');
+        Route::delete('/profil/tanda-tangan', [\App\Http\Controllers\ProfileController::class, 'deleteSignature'])->name('profile.signature.delete');
+    });
+
     // Administrator & Auditor SMKP Routes (Dashboard, Penilaian & Monitoring)
     Route::middleware('role:admin,auditor_smkp')->prefix('admin')->as('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
@@ -119,6 +126,7 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
             Route::put('/audit-sesi/{id}/laporan/metadata', [AuditLaporanController::class, 'updateMetadata'])->name('audit-sesi.laporan.metadata');
             Route::put('/audit-sesi/{id}/laporan/konten-bab', [AuditLaporanController::class, 'updateKontenBab'])->name('audit-sesi.laporan.konten-bab');
             Route::put('/audit-sesi/{id}/laporan/penutup-lampiran', [AuditLaporanController::class, 'updatePenutupLampiran'])->name('audit-sesi.laporan.penutup-lampiran');
+            Route::post('/audit-sesi/{id}/laporan/tanda-tangan', [AuditLaporanController::class, 'signPenutup'])->name('audit-sesi.laporan.sign');
             Route::put('/audit-sesi/{id}/laporan/teks-override', [AuditLaporanController::class, 'updateTeksOverride'])->name('audit-sesi.laporan.teks-override');
             Route::post('/audit-sesi/{id}/laporan/verifikasi-hash', [AuditLaporanController::class, 'verifyHash'])->name('audit-sesi.laporan.verify-hash');
             Route::post('/audit-sesi/{id}/laporan/ajukan-tinjauan', [AuditLaporanController::class, 'submitReview'])->name('audit-sesi.laporan.submit-review');

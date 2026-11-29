@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLaporan;
 use App\Models\AuditLaporanDistribusi;
 use App\Models\AuditLaporanSnapshot;
+use App\Models\AuditLaporanTandaTangan;
 use App\Models\AuditLog;
 use App\Models\MasterDasarHukum;
 use App\Models\MasterTemplateLaporan;
@@ -189,6 +190,21 @@ class LaporanAuditWorkflowService
         $resolver = app(LaporanDataResolver::class);
         $timTahapAwal = $resolver->timAuditor($sesi);
 
+        $activeTtds = AuditLaporanTandaTangan::where('audit_laporan_id', $laporan->id)
+            ->aktif()
+            ->orderBy('signed_at')
+            ->get()
+            ->map(fn ($t) => [
+                'id'                  => $t->id,
+                'user_id'             => $t->user_id,
+                'jabatan'             => $t->jabatan,
+                'nama_penandatangan'  => $t->nama_penandatangan,
+                'content_hash_sha256' => $t->content_hash_sha256,
+                'signed_at'           => $t->signed_at ? $t->signed_at->toIso8601String() : null,
+            ])
+            ->values()
+            ->all();
+
         $payload = [
             'sampul'                 => $resolver->sampul($laporan),
             'gambaran_umum_items'    => is_array($laporan->gambaran_umum_items) ? array_values($laporan->gambaran_umum_items) : [],
@@ -200,6 +216,7 @@ class LaporanAuditWorkflowService
                 'tanggal'         => $laporan->tanggal_penutup ? $laporan->tanggal_penutup->format('Y-m-d') : null,
                 'tanggal_panjang' => $laporan->tanggal_penutup ? TanggalIndonesia::panjang($laporan->tanggal_penutup) : null,
                 'tim'             => $timTahapAwal,
+                'tanda_tangans'   => $activeTtds,
             ],
             'meta' => [
                 'laporan_id'            => $laporan->id,
@@ -531,6 +548,45 @@ class LaporanAuditWorkflowService
         ]);
 
         return $laporan->fresh();
+    }
+
+    /**
+     * Hitung hash SHA-256 deterministik atas isi laporan (tanpa blok tanda_tangans)
+     * untuk mengikat tanda tangan pada versi isi tertentu.
+     */
+    public function computeDraftContentHash(AuditLaporan $laporan): string
+    {
+        $payload = $this->buildCanonicalSnapshotPayload($laporan);
+        if (isset($payload['penutup']['tanda_tangans'])) {
+            unset($payload['penutup']['tanda_tangans']);
+        }
+        $sorted = $this->sortRecursive($payload);
+        $json = json_encode($sorted, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return hash('sha256', (string) $json);
+    }
+
+    /**
+     * Batalkan (revoke) seluruh tanda tangan aktif pada draft saat isi laporan diubah.
+     */
+    public function batalkanTandaTanganDraft(AuditLaporan $laporan, string $alasan): int
+    {
+        $count = AuditLaporanTandaTangan::where('audit_laporan_id', $laporan->id)
+            ->aktif()
+            ->update(['revoked_at' => now()]);
+
+        if ($count > 0) {
+            AuditLog::create([
+                'user_id'         => auth()->id(),
+                'modul'           => 'Tanda Tangan Laporan',
+                'tindakan'        => "Membatalkan otomatis {$count} tanda tangan draft Laporan Audit #{$laporan->id} karena perubahan isi ({$alasan})",
+                'data_lama'       => null,
+                'data_baru'       => ['revoked_count' => $count, 'alasan' => $alasan],
+                'waktu_perubahan' => now(),
+            ]);
+        }
+
+        return $count;
     }
 
     /**

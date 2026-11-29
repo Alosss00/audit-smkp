@@ -622,6 +622,95 @@ $checkedLampiran = is_array($laporan->lampiran_checklist) ? $laporan->lampiran_c
     <?php endif; ?>
 </div>
 
+<!-- Status & Verifikasi Tanda Tangan Tim Penandatangan (Fase M6) -->
+<?php
+$penandatanganList = isset($penandatanganList) && is_array($penandatanganList) ? $penandatanganList : [];
+$tandaTanganAktif = isset($tandaTanganAktif) ? $tandaTanganAktif : collect();
+$currentUser = auth()->user();
+$isCurrentUserSigner = false;
+foreach ($penandatanganList as $pItem) {
+    if ((int) ($pItem['user_id'] ?? 0) === (int) ($currentUser?->id ?? 0)) {
+        $isCurrentUserSigner = true;
+        break;
+    }
+}
+?>
+<?php if (! $isReadOnly): ?>
+<div class="card card-custom p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">
+        <div>
+            <h5 class="fw-bold text-slate-800 mb-0">
+                <i class="bi bi-patch-check text-primary me-2"></i>Verifikasi Tanda Tangan Tim Penandatangan
+            </h5>
+            <small class="text-muted">Seluruh penandatangan tertaut akun wajib memverifikasi tanda tangan (dengan password akun) sebelum laporan diajukan ke status Ditinjau. Perubahan isi draft membatalkan tanda tangan otomatis.</small>
+        </div>
+        <a href="<?php echo e(route('profile.show')); ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-person-badge me-1"></i>Kelola Foto TTD Saya
+        </a>
+    </div>
+
+    <?php if (empty($penandatanganList)): ?>
+        <div class="alert alert-light border small mb-0">
+            <i class="bi bi-info-circle text-primary me-1"></i>
+            Belum ada anggota tim auditor yang tertaut ke akun penandatangan (<code>admin</code> / <code>auditor_smkp</code>) pada Dokumen Tahap Awal.
+        </div>
+    <?php else: ?>
+        <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nama Penandatangan</th>
+                        <th style="width: 150px;">Jabatan</th>
+                        <th style="width: 210px;">Status Tanda Tangan</th>
+                        <th style="width: 170px;">Waktu Verifikasi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($penandatanganList as $pItem): ?>
+                        <?php
+                        $uid = (int) ($pItem['user_id'] ?? 0);
+                        $ttdRec = $tandaTanganAktif->get($uid);
+                        $hashValid = $ttdRec && ($draftContentHash === null || $ttdRec->content_hash_sha256 === $draftContentHash);
+                        ?>
+                        <tr>
+                            <td class="fw-semibold"><?php echo e((string) ($pItem['nama'] ?? '-')); ?></td>
+                            <td><?php echo e((string) ($pItem['label_jabatan'] ?? 'Auditor')); ?></td>
+                            <td>
+                                <?php if ($hashValid): ?>
+                                    <span class="badge bg-success rounded-pill px-3 py-1"><i class="bi bi-check-circle-fill me-1"></i>Sudah Ditandatangani</span>
+                                <?php else: ?>
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1"><i class="bi bi-clock me-1"></i>Belum Ditandatangani</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-muted">
+                                <?php echo $hashValid && $ttdRec->signed_at ? e($ttdRec->signed_at->format('d/m/Y H:i')) : '-'; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <?php if ($laporan->status === 'draft' && $isCurrentUserSigner): ?>
+            <form action="<?php echo e(route('admin.audit-sesi.laporan.sign', $sesi->id)); ?>" method="POST" class="border rounded-3 p-3 bg-light">
+                <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-7">
+                        <label class="form-label small fw-bold mb-1">Verifikasi Ulang Password Akun Anda untuk Menandatangani</label>
+                        <input type="password" name="password" class="form-control form-control-sm" placeholder="Masukkan password akun Anda..." autocomplete="current-password" required>
+                    </div>
+                    <div class="col-md-5 text-md-end">
+                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">
+                            <i class="bi bi-pen-fill me-1"></i>Tanda Tangani Laporan
+                        </button>
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
 <!-- Informasi Template Narasi (teks_override dinonaktifkan sejak Revisi M2) -->
 <?php if (! $isReadOnly): ?>
 <div class="alert alert-light border small d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">

@@ -113,6 +113,11 @@ class AuditLaporan extends Model
         return $this->hasMany(AuditLaporanSnapshot::class, 'audit_laporan_id')->orderByDesc('revisi_ke')->orderByDesc('id');
     }
 
+    public function tandaTangans(): HasMany
+    {
+        return $this->hasMany(AuditLaporanTandaTangan::class, 'audit_laporan_id')->orderByDesc('signed_at')->orderByDesc('id');
+    }
+
     public function latestSnapshot(): HasOne
     {
         return $this->hasOne(AuditLaporanSnapshot::class, 'audit_laporan_id')->latestOfMany('id');
