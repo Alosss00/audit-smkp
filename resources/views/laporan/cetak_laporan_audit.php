@@ -35,11 +35,11 @@ $lampiran     = $payload['lampiran'] ?? [];
 $iujpEligible = (bool) ($lampiran['iujp_eligible'] ?? false);
 
 $namaPerusahaan = (string) ($perusahaan['nama_perusahaan'] ?? $sesi->area_audit ?? '-');
-$kodePerusahaan = (string) ($perusahaan['kode_perusahaan'] ?? '');
-$searchLogo     = strtolower($namaPerusahaan . ' ' . $kodePerusahaan);
-$companyLogo    = (str_contains($searchLogo, 'tondano') || str_contains($searchLogo, 'ttn'))
-    ? 'logo_ttn.jpg'
-    : 'logo_msm.jpg';
+$perusahaanId   = $perusahaan['id'] ?? $sesi->perusahaan_id ?? null;
+$hasDynamicLogo = ! empty($perusahaan['logo_path']) && ! empty($perusahaanId);
+$dynamicLogoUrl = $hasDynamicLogo
+    ? route('attachments.show', ['type' => 'logo_perusahaan', 'id' => $perusahaanId])
+    : null;
 
 $tahunPeriode = (string) ($meta['tahun_periode'] ?? $sesi->tahun_periode ?? date('Y'));
 $tempatTerbit = (string) ($meta['tempat_penerbitan'] ?: 'Likupang Timur');
@@ -412,23 +412,24 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
 
     <div class="sheet">
         <table class="master-print-layout">
+            <?php if ($hasDynamicLogo && $dynamicLogoUrl): ?>
             <thead>
                 <tr>
                     <td>
                         <table class="header-box">
                             <tr>
                                 <td class="header-logo-left">
-                                    <img src="<?php echo asset('images/' . $companyLogo); ?>" alt="Logo Perusahaan">
+                                    <img src="<?php echo e($dynamicLogoUrl); ?>" alt="Logo <?php echo e($namaPerusahaan); ?>">
                                 </td>
-                                <td class="header-title-center">TOKA TINDUNG PROJECT</td>
-                                <td class="header-logo-right">
-                                    <img src="<?php echo asset('images/logo_archi.png'); ?>" alt="Archi Indonesia">
+                                <td class="header-title-center" colspan="2">
+                                    <?php echo e(mb_strtoupper($namaPerusahaan, 'UTF-8')); ?>
                                 </td>
                             </tr>
                         </table>
                     </td>
                 </tr>
             </thead>
+            <?php endif; ?>
             <tfoot>
                 <tr>
                     <td>

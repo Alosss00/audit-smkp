@@ -205,7 +205,7 @@ ob_start();
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <form action="<?php echo route('admin.perusahaans.update', $perusahaan->id); ?>" method="POST">
+                    <form action="<?php echo route('admin.perusahaans.update', $perusahaan->id); ?>" method="POST" enctype="multipart/form-data">
                         <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
                         <input type="hidden" name="_method" value="PUT">
                         <div class="modal-body py-3">
@@ -264,6 +264,21 @@ ob_start();
                                 <div class="col-12">
                                     <label class="form-label fw-semibold text-slate-800">Alamat Kantor Pusat</label>
                                     <textarea name="alamat_kantor_pusat" class="form-control" rows="2" placeholder="Alamat lengkap kantor pusat perusahaan"><?php echo e($perusahaan->alamat_kantor_pusat); ?></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold text-slate-800">Logo Perusahaan (Opsional — PNG/JPG/JPEG, maks. 2 MB)</label>
+                                    <input type="file" name="logo" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+                                    <?php if (! empty($perusahaan->logo_path)): ?>
+                                        <div class="d-flex align-items-center gap-3 mt-2 p-2 border rounded-3 bg-light">
+                                            <img src="<?php echo e(route('attachments.show', ['type' => 'logo_perusahaan', 'id' => $perusahaan->id])); ?>" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="checkbox" name="hapus_logo" value="1" id="hapusLogo<?php echo e($perusahaan->id); ?>">
+                                                <label class="form-check-label small text-danger fw-semibold" for="hapusLogo<?php echo e($perusahaan->id); ?>">Hapus logo tersimpan</label>
+                                            </div>
+                                        </div>
+                                    <?php else: ?>
+                                        <small class="text-muted">Biarkan kosong jika cetakan laporan tidak memerlukan logo di header.</small>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                             <div class="form-check form-switch mt-3">
@@ -391,7 +406,7 @@ ob_start();
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="<?php echo route('admin.perusahaans.store'); ?>" method="POST">
+            <form action="<?php echo route('admin.perusahaans.store'); ?>" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
                 <div class="modal-body py-3">
                     <div class="row g-3">
@@ -449,6 +464,11 @@ ob_start();
                         <div class="col-12">
                             <label class="form-label fw-semibold text-slate-800">Alamat Kantor Pusat</label>
                             <textarea name="alamat_kantor_pusat" class="form-control" rows="2" placeholder="Alamat lengkap kantor pusat perusahaan"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold text-slate-800">Logo Perusahaan (Opsional — PNG/JPG/JPEG, maks. 2 MB)</label>
+                            <input type="file" name="logo" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+                            <small class="text-muted">Biarkan kosong jika cetakan laporan tidak memerlukan logo di header.</small>
                         </div>
                     </div>
                 </div>

@@ -26,6 +26,7 @@ class Perusahaan extends Model
         'nama_perusahaan',
         'kode_perusahaan',
         'nama_jobsite',
+        'logo_path',
         'kategori',
         'jenis_usaha',
         'jenis_perizinan',

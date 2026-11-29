@@ -231,8 +231,10 @@ class LaporanAuditWorkflowService
                 'tanggal_selesai'       => $sesi->tanggal_selesai ? $sesi->tanggal_selesai->format('Y-m-d') : null,
             ],
             'perusahaan' => [
+                'id'                    => $perusahaan?->id,
                 'nama_perusahaan'       => $perusahaan?->nama_perusahaan ?? $sesi->area_audit,
                 'kode_perusahaan'       => $perusahaan?->kode_perusahaan,
+                'logo_path'             => $perusahaan?->logo_path,
                 'kategori'              => $perusahaan?->kategori,
                 'jenis_usaha'           => $perusahaan?->jenis_usaha,
                 'jenis_komoditas'       => $perusahaan?->jenis_komoditas,

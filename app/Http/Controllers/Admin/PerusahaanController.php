@@ -9,6 +9,7 @@ use App\Models\PerusahaanLegalitas;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class PerusahaanController extends Controller
@@ -55,18 +56,29 @@ class PerusahaanController extends Controller
             'alamat_kantor_site'    => 'nullable|string',
             'alamat_lokasi_tambang' => 'nullable|string',
             'alamat_kantor_pusat'   => 'nullable|string',
+            'logo'                  => 'nullable|file|image|mimes:png,jpg,jpeg|max:2048|dimensions:max_width=2000,max_height=2000',
         ], [
             'nama_perusahaan.required' => 'Nama perusahaan wajib diisi.',
             'nama_perusahaan.unique'   => 'Nama perusahaan ini sudah terdaftar dalam sistem.',
             'kategori.required'        => 'Kategori perusahaan wajib dipilih.',
             'kategori.in'              => 'Kategori perusahaan tidak valid.',
             'jenis_usaha.in'           => 'Klasifikasi jenis usaha tidak valid.',
+            'logo.image'               => 'Logo perusahaan harus berupa gambar yang valid.',
+            'logo.mimes'               => 'Format logo perusahaan harus PNG, JPG, atau JPEG.',
+            'logo.max'                 => 'Ukuran logo perusahaan maksimal 2 MB.',
+            'logo.dimensions'          => 'Dimensi logo perusahaan maksimal 2000x2000 piksel.',
         ]);
+
+        $logoPath = null;
+        if ($request->hasFile('logo')) {
+            $logoPath = $request->file('logo')->store('logo_perusahaan', 'attachments');
+        }
 
         $perusahaan = Perusahaan::create([
             'nama_perusahaan'       => $request->nama_perusahaan,
             'kode_perusahaan'       => $request->kode_perusahaan,
             'nama_jobsite'          => trim((string) $request->nama_jobsite) ?: null,
+            'logo_path'             => $logoPath,
             'kategori'              => $request->kategori,
             'jenis_usaha'           => $request->jenis_usaha ?: null,
             'nama_ktt_default'      => $request->nama_ktt_default,
@@ -111,18 +123,39 @@ class PerusahaanController extends Controller
             'alamat_kantor_site'    => 'nullable|string',
             'alamat_lokasi_tambang' => 'nullable|string',
             'alamat_kantor_pusat'   => 'nullable|string',
+            'logo'                  => 'nullable|file|image|mimes:png,jpg,jpeg|max:2048|dimensions:max_width=2000,max_height=2000',
         ], [
             'nama_perusahaan.required' => 'Nama perusahaan wajib diisi.',
             'nama_perusahaan.unique'   => 'Nama perusahaan ini sudah terdaftar dalam sistem.',
             'kategori.required'        => 'Kategori perusahaan wajib dipilih.',
             'kategori.in'              => 'Kategori perusahaan tidak valid.',
             'jenis_usaha.in'           => 'Klasifikasi jenis usaha tidak valid.',
+            'logo.image'               => 'Logo perusahaan harus berupa gambar yang valid.',
+            'logo.mimes'               => 'Format logo perusahaan harus PNG, JPG, atau JPEG.',
+            'logo.max'                 => 'Ukuran logo perusahaan maksimal 2 MB.',
+            'logo.dimensions'          => 'Dimensi logo perusahaan maksimal 2000x2000 piksel.',
         ]);
+
+        $logoPath = $perusahaan->logo_path;
+        if ($request->boolean('hapus_logo')) {
+            if ($logoPath && Storage::disk('attachments')->exists($logoPath)) {
+                Storage::disk('attachments')->delete($logoPath);
+            }
+            $logoPath = null;
+        }
+        if ($request->hasFile('logo')) {
+            $newLogo = $request->file('logo')->store('logo_perusahaan', 'attachments');
+            if ($logoPath && $logoPath !== $newLogo && Storage::disk('attachments')->exists($logoPath)) {
+                Storage::disk('attachments')->delete($logoPath);
+            }
+            $logoPath = $newLogo;
+        }
 
         $perusahaan->update([
             'nama_perusahaan'       => $request->nama_perusahaan,
             'kode_perusahaan'       => $request->kode_perusahaan,
             'nama_jobsite'          => trim((string) $request->nama_jobsite) ?: null,
+            'logo_path'             => $logoPath,
             'kategori'              => $request->kategori,
             'jenis_usaha'           => $request->jenis_usaha ?: null,
             'nama_ktt_default'      => $request->nama_ktt_default,

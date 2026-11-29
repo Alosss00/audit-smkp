@@ -10,6 +10,7 @@ use App\Models\AuditLaporanIujp;
 use App\Models\AuditLaporanProfil;
 use App\Models\AuditLaporanTandaTangan;
 use App\Models\AuditResponManajemen;
+use App\Models\Perusahaan;
 use App\Models\Pica;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -217,6 +218,21 @@ class AttachmentController extends Controller
             }
 
             return $this->buildSecureFileResponse(Storage::disk('attachments')->path($ttd->tanda_tangan_path));
+        }
+
+        if ($type === 'logo_perusahaan') {
+            $pt = Perusahaan::findOrFail($id);
+            if ($user->role === 'auditor') {
+                $userArea = trim((string) $user->area);
+                if ($userArea === '' || mb_strtolower($userArea, 'UTF-8') !== mb_strtolower((string) $pt->nama_perusahaan, 'UTF-8')) {
+                    abort(403, 'Anda tidak memiliki hak akses untuk melihat logo perusahaan area lain.');
+                }
+            }
+            if (! $pt->logo_path || ! Storage::disk('attachments')->exists($pt->logo_path)) {
+                abort(404, 'Logo perusahaan tidak ditemukan.');
+            }
+
+            return $this->buildSecureFileResponse(Storage::disk('attachments')->path($pt->logo_path));
         }
 
         abort(404, 'Tipe berkas tidak dikenali.');
