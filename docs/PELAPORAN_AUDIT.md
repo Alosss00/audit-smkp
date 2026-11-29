@@ -53,3 +53,30 @@ Modul ini melengkapi aplikasi Audit Internal SMKP Minerba (Laravel 12) untuk men
    - `php artisan db:seed --class=MasterAturanPelaporanSeeder`
 2. Administrator wajib meninjau dan memverifikasi (**Toggle Verifikasi**) seluruh entri dasar hukum, template, dan aturan tenggat pelaporan sebelum digunakan pada laporan resmi.
 3. Untuk menyesuaikan ukuran huruf atau margin cetak, ubah nilai pada `config/laporan.php` atau variabel lingkungan (`LAPORAN_FONT_FAMILY`, `LAPORAN_FONT_SIZE_JUDUL`, dll).
+
+---
+
+## 4. Revisi Laporan Audit Internal SMKP: Isi Otomatis & Isi Manual (Fase M1–M6)
+Revisi ini memisahkan secara tegas antara **isi otomatis dari data sistem & Master Template** dan **isi manual per laporan** tanpa menghapus tabel lama:
+
+- **Fase M1 — Data Dasar & Resolver Tunggal**:
+  - Kolom `perusahaans.nama_jobsite` (khusus `Kontraktor`/`Subkontraktor`, dikelola Admin) serta `audit_laporans.periode_diaudit_mulai`, `periode_diaudit_selesai`, `tempat_penutup`, `tanggal_penutup`, `penutup_tim_snapshot`.
+  - Penautan opsional `user_id` pada anggota `tim_audit_tahap_1` & `tim_audit_tahap_2` (akun aktif `admin`/`auditor_smkp`, tanpa duplikat).
+  - `App\Support\TanggalIndonesia` & `App\Services\LaporanDataResolver` sebagai sumber tunggal untuk sampul, tanggal pelaksanaan, periode diaudit, tim auditor (Tahap II, `Lead Auditor` diurutkan pertama), penandatangan, dan daftar peringatan editor.
+- **Fase M2 — Template & Placeholder**:
+  - Daftar putih placeholder baru (`nama_perusahaan_kapital`, `periode_diaudit_mulai`/`selesai`, `tanggal_pelaksanaan_mulai`/`selesai`, `jenis_audit`, `persen_pencapaian`, `persen_pencapaian_terbilang`).
+  - 10 kode template materi (`sampul_judul`, `latar_belakang_1`, `latar_belakang_2`, `gambaran_umum_pengantar`, `lingkup_1`, `lingkup_2`, `pelaksanaan_pengantar`, `hasil_audit_pengantar`, `tingkat_pencapaian`, `penutup_pengantar`) dengan seeder idempoten (`firstOrCreate`, `is_verified = false`), tombol **Reset ke bawaan** khusus Admin, peringatan verifikasi nomor Kepdirjen (`185.K/30/DJB/2019` vs `185.K/37.04/DJB/2019`), penonaktifan `teks_override` per laporan, dan kunci gaya cetak (`font`, `ukuran_judul` 18, `ukuran_sampul` 14, `ukuran_isi` 12, `rata_isi` `justify`) di `config/laporan.php`.
+- **Fase M3 — Halaman Sampul & Pratinjau Sampul**:
+  - Halaman sampul cetak (`cetak_laporan_audit.php`) dan panel **Pratinjau Sampul** di editor laporan sama-sama bersumber dari `LaporanDataResolver::sampul()` (A4 portrait, Arial 18pt/14pt, tebal, kapital, rata tengah).
+  - Role `auditor` ditolak (`403`) saat mencetak laporan sebelum status `disahkan` dan tetap dibatasi sesuai areanya.
+- **Fase M4 — Bab I–IV**:
+  - Bab I (`latar_belakang_1`, `latar_belakang_2`), Bab II (`gambaran_umum_pengantar` + form manual bertingkat `gambaran_umum_items` `2.1`/`2.1.1`), Bab III (`lingkup_1`, `lingkup_2` + daftar poin manual `lingkup_items` dengan tombol salin dari Rencana Audit), dan Bab IV (`pelaksanaan_pengantar` + daftar tim otomatis Tahap II).
+- **Fase M5 — Bab V, Lampiran Checklist 5 Butir, & Halaman Penutup**:
+  - Bab V langsung 5.1 (`hasil_audit_pengantar`) & 5.2 (`tingkat_pencapaian` + tabel per elemen + grafik radar SVG).
+  - Bab VI hanya menampilkan **checklist 5 butir** (`lampiran_checklist`: Formulir Kriteria Audit, Tindak Lanjut Hasil Audit, Daftar Hadir Pembukaan, Daftar Hadir Penutupan, Respon Perusahaan).
+  - Bab VII menampilkan `tempat_penutup` & `tanggal_penutup` manual, tajuk `penutup_pengantar` kapital, dan daftar tim otomatis Tahap II.
+- **Fase M6 — Profil Pengguna & Tanda Tangan Foto Akun**:
+  - Halaman `/profil` untuk mengunggah/menghapus foto tanda tangan pribadi pada disk privat `attachments` (khusus `admin`/`auditor_smkp`, disajikan hanya melalui `AttachmentController` berotorisasi).
+  - Penandatanganan laporan (`POST /admin/audit-sesi/{id}/laporan/tanda-tangan`) mewajibkan verifikasi ulang password (`Hash::check`) dan mengikat tanda tangan ke hash SHA-256 isi draft (`audit_laporan_tanda_tangans`). Perubahan isi draft otomatis membatalkan tanda tangan sebelumnya.
+  - Seluruh penandatangan tertaut akun wajib menandatangani isi terbaru sebelum laporan dapat diajukan ke status `ditinjau`.
+  - Opsi cetak tanpa tanda tangan (`?tanpa_ttd=1`) tersedia di toolbar cetak untuk kebutuhan tanda tangan basah.
