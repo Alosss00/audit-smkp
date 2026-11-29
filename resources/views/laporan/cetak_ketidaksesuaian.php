@@ -450,7 +450,7 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
             <table class="header-box-table">
                 <tr>
                     <td class="logo-col-left">
-                        <img src="<?php echo asset('images/' . $companyLogo); ?>" alt="Company Logo" class="header-logo-img">
+                        <img src="<?php echo e($sesi->perusahaan?->logoUrl() ?? asset('images/' . $companyLogo)); ?>" alt="Company Logo" class="header-logo-img">
                     </td>
                     <td class="title-col-center">
                         <?php echo e($projectTitle); ?>

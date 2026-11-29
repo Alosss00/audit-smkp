@@ -114,4 +114,48 @@ class LogoDinamisPerusahaanTest extends TestCase
         $resAfterDelete->assertStatus(200);
         $resAfterDelete->assertDontSee('attachments/logo_perusahaan/');
     }
+
+    public function test_header_3_kolom_toka_tindung_khusus_msm_dan_ttn(): void
+    {
+        Storage::fake('attachments');
+        $this->seed(MasterTemplateLaporanSeeder::class);
+
+        $admin = $this->makeUser('admin');
+        $msmLogo = UploadedFile::fake()->image('logo_msm.jpg', 200, 80)->store('logo_perusahaan', 'attachments');
+        $ttnLogo = UploadedFile::fake()->image('logo_ttn.jpg', 200, 80)->store('logo_perusahaan', 'attachments');
+
+        $ptMsm = Perusahaan::create([
+            'nama_perusahaan' => 'PT Meares Soputan Mining',
+            'kode_perusahaan' => 'PT MSM',
+            'logo_path'       => $msmLogo,
+            'kategori'        => 'Pemegang IUP',
+            'is_active'       => true,
+        ]);
+        $ptTtn = Perusahaan::create([
+            'nama_perusahaan' => 'PT Tambang Tondano Nusa Jaya',
+            'kode_perusahaan' => 'PT TTN',
+            'logo_path'       => $ttnLogo,
+            'kategori'        => 'Pemegang IUP',
+            'is_active'       => true,
+        ]);
+
+        foreach ([$ptMsm, $ptTtn] as $pt) {
+            $sesi = AuditSesi::create([
+                'perusahaan_id'   => $pt->id,
+                'user_id'         => $admin->id,
+                'tahun_periode'   => 2025,
+                'tanggal_mulai'   => '2025-12-22',
+                'tanggal_selesai' => '2025-12-26',
+                'area_audit'      => $pt->nama_perusahaan,
+                'status'          => 'draft',
+                'skor_akhir'      => 0,
+            ]);
+
+            $res = $this->actingAs($admin)->get(route('admin.audit-sesi.laporan.cetak', $sesi->id));
+            $res->assertStatus(200);
+            $res->assertSee('TOKA TINDUNG PROJECT');
+            $res->assertSee('attachments/logo_perusahaan/' . $pt->id);
+            $res->assertSee('images/logo_archi.png');
+        }
+    }
 }

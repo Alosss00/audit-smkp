@@ -32,6 +32,7 @@ $tglTtdDisplay = isset($tanggalTtdObj) && $tanggalTtdObj
         <button type="button" class="btn btn-dark btn-sm px-3" id="btnPrintKesesuaian">Cetak / Simpan PDF</button>
     </div>
     <div class="sheet">
+        <?php echo view('partials.cetak_header_perusahaan', ['headerPerusahaanObj' => $sesi->perusahaan ?? null, 'headerNamaPerusahaan' => $namaPerusahaan ?? ''])->render(); ?>
         <?php if (!empty($peringatanTanggal)): ?>
             <div class="alert alert-warning py-2 px-3 small mb-3">
                 <strong><?php echo e($peringatanTanggal); ?></strong>

@@ -29,6 +29,7 @@ $thnPeriode = $sesi->tahun_periode ?? ($sesi->tanggal_mulai ? $sesi->tanggal_mul
         <button type="button" class="btn btn-dark btn-sm px-3" id="btnPrintOfi">Cetak / Simpan PDF</button>
     </div>
     <div class="sheet">
+        <?php echo view('partials.cetak_header_perusahaan', ['headerPerusahaanObj' => $sesi->perusahaan ?? null, 'headerNamaPerusahaan' => $namaPerusahaan ?? ''])->render(); ?>
         <div class="doc-header">
             <div>
                 <div style="font-size: 11pt; font-weight: 800;">FORMULIR REKOMENDASI &amp; PELUANG UNTUK PERBAIKAN (OFI)</div>

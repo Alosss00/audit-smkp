@@ -86,6 +86,7 @@ $sampelTerisi = $rencana->sampels->filter(function ($s) {
     </div>
 
     <div class="sheet">
+        <?php echo view('partials.cetak_header_perusahaan', ['headerPerusahaanObj' => $sesi->perusahaan ?? null, 'headerNamaPerusahaan' => $namaPerusahaan ?? ''])->render(); ?>
         <div class="doc-header">
             <div>
                 <div style="font-size: 11pt; font-weight: 800; letter-spacing: 0.4px;">FORMULIR RENCANA AUDIT INTERNAL SMKP MINERBA</div>

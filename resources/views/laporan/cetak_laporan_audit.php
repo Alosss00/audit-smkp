@@ -35,11 +35,12 @@ $lampiran     = $payload['lampiran'] ?? [];
 $iujpEligible = (bool) ($lampiran['iujp_eligible'] ?? false);
 
 $namaPerusahaan = (string) ($perusahaan['nama_perusahaan'] ?? $sesi->area_audit ?? '-');
+$kodePerusahaan = (string) ($perusahaan['kode_perusahaan'] ?? $sesi->perusahaan?->kode_perusahaan ?? '');
 $perusahaanId   = $perusahaan['id'] ?? $sesi->perusahaan_id ?? null;
-$hasDynamicLogo = ! empty($perusahaan['logo_path']) && ! empty($perusahaanId);
-$dynamicLogoUrl = $hasDynamicLogo
-    ? route('attachments.show', ['type' => 'logo_perusahaan', 'id' => $perusahaanId])
-    : null;
+$logoPathVal    = $perusahaan['logo_path'] ?? $sesi->perusahaan?->logo_path ?? null;
+$isTtpGroup     = \App\Models\Perusahaan::matchesTokaTindungGroup($namaPerusahaan, $kodePerusahaan);
+$hasDynamicLogo = ! empty($logoPathVal) && ! empty($perusahaanId);
+$showHeaderBox  = $isTtpGroup || $hasDynamicLogo;
 
 $tahunPeriode = (string) ($meta['tahun_periode'] ?? $sesi->tahun_periode ?? date('Y'));
 $tempatTerbit = (string) ($meta['tempat_penerbitan'] ?: 'Likupang Timur');
@@ -412,20 +413,22 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
 
     <div class="sheet">
         <table class="master-print-layout">
-            <?php if ($hasDynamicLogo && $dynamicLogoUrl): ?>
+            <?php if ($showHeaderBox): ?>
             <thead>
                 <tr>
                     <td>
-                        <table class="header-box">
-                            <tr>
-                                <td class="header-logo-left">
-                                    <img src="<?php echo e($dynamicLogoUrl); ?>" alt="Logo <?php echo e($namaPerusahaan); ?>">
-                                </td>
-                                <td class="header-title-center" colspan="2">
-                                    <?php echo e(mb_strtoupper($namaPerusahaan, 'UTF-8')); ?>
-                                </td>
-                            </tr>
-                        </table>
+                        <?php
+                        echo view('partials.cetak_header_perusahaan', [
+                            'headerPerusahaanObj'  => null,
+                            'headerPerusahaanArr'  => [
+                                'id'              => $perusahaanId,
+                                'nama_perusahaan' => $namaPerusahaan,
+                                'kode_perusahaan' => $kodePerusahaan,
+                                'logo_path'       => $logoPathVal,
+                            ],
+                            'headerNamaPerusahaan' => $namaPerusahaan,
+                        ])->render();
+                        ?>
                     </td>
                 </tr>
             </thead>

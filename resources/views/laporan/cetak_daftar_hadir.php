@@ -39,6 +39,7 @@ $tglFormatted = $dh->tanggal ? $dh->tanggal->format('d/m/Y') : '-';
     </div>
 
     <div class="sheet">
+        <?php echo view('partials.cetak_header_perusahaan', ['headerPerusahaanObj' => $sesi->perusahaan ?? null, 'headerNamaPerusahaan' => $namaPerusahaan ?? ''])->render(); ?>
         <div class="text-center mb-3">
             <div class="fw-bold text-uppercase" style="font-size: 14pt;">DAFTAR HADIR</div>
             <div class="fw-bold text-uppercase" style="font-size: 12pt;"><?php echo e($judulOtomatis); ?></div>

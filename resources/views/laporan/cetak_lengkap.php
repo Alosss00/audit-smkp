@@ -324,7 +324,7 @@ $allPicas = collect()
         <table class="header-box-table">
             <tr>
                 <td class="logo-col-left">
-                    <img src="<?php echo asset('images/' . $companyLogo); ?>" alt="Company Logo" class="header-logo-img">
+                    <img src="<?php echo e($sesi->perusahaan?->logoUrl() ?? asset('images/' . $companyLogo)); ?>" alt="Company Logo" class="header-logo-img">
                 </td>
                 <td class="title-col-center">
                     <div style="font-size: 15px; font-weight: 800; letter-spacing: 0.5px; color: #0f172a;">TOKA TINDUNG PROJECT</div>

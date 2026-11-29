@@ -118,4 +118,33 @@ class Perusahaan extends Model
     {
         return $this->hasOne(PerusahaanLegalitas::class, 'perusahaan_id');
     }
+
+    /**
+     * Cek apakah perusahaan termasuk grup Toka Tindung Project (PT Meares Soputan Mining / PT Tambang Tondano Nusa Jaya).
+     */
+    public function isTokaTindungGroup(): bool
+    {
+        return self::matchesTokaTindungGroup($this->nama_perusahaan, $this->kode_perusahaan);
+    }
+
+    public static function matchesTokaTindungGroup(?string $nama, ?string $kode = null): bool
+    {
+        $haystack = strtolower(trim(($nama ?? '') . ' ' . ($kode ?? '')));
+        if ($haystack === '') {
+            return false;
+        }
+
+        return str_contains($haystack, 'meares')
+            || str_contains($haystack, 'tondano')
+            || preg_match('/\b(msm|ttn)\b/', $haystack) === 1;
+    }
+
+    public function logoUrl(): ?string
+    {
+        if (empty($this->logo_path)) {
+            return null;
+        }
+
+        return route('attachments.show', ['type' => 'logo_perusahaan', 'id' => $this->id]);
+    }
 }

@@ -327,7 +327,7 @@ $tglBeritaAcaraFormatted = $tahapAwal->tanggal_berita_acara ? formatTglIndoLengk
                         <table class="header-box-table">
                             <tr>
                                 <td class="header-logo-col">
-                                    <img src="<?php echo asset('images/' . $companyLogo); ?>" alt="Logo Perusahaan">
+                                    <img src="<?php echo e($sesi->perusahaan?->logoUrl() ?? asset('images/' . $companyLogo)); ?>" alt="Logo Perusahaan">
                                 </td>
                                 <td class="header-title-col">
                                     <div class="proj-name">TOKA TINDUNG PROJECT</div>
