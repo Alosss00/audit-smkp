@@ -33,7 +33,7 @@ class AuditLaporanController extends Controller
      */
     public function show(int|string $id): View
     {
-        $sesi = AuditSesi::with(['perusahaan', 'user', 'rencana.jadwals', 'dokumenAcuans.pengunggah'])->findOrFail($id);
+        $sesi = AuditSesi::with(['perusahaan', 'user', 'rencana.jadwals', 'rencana.areas', 'dokumenAcuans.pengunggah'])->findOrFail($id);
         $laporan = AuditLaporan::getOrCreateForSesi($sesi);
         $laporan->load(['pengaju', 'peninjau', 'pengesah', 'snapshots.pembuat', 'distribusis.pencatat']);
 
@@ -43,6 +43,7 @@ class AuditLaporanController extends Controller
         $resolverPeringatan = $this->resolver->peringatan($laporan);
         $resolverTim = $this->resolver->timAuditor($sesi);
         $sampul = $this->resolver->sampul($laporan);
+        $rencanaAreaList = $sesi->rencana?->areas?->pluck('nama_area')->filter()->values()->all() ?? [];
         $isReadOnly = false;
 
         return view('admin.audit-sesi.laporan', compact(
@@ -54,6 +55,7 @@ class AuditLaporanController extends Controller
             'resolverPeringatan',
             'resolverTim',
             'sampul',
+            'rencanaAreaList',
             'isReadOnly'
         ));
     }
@@ -144,6 +146,91 @@ class AuditLaporanController extends Controller
 
         return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
             ->with('success', 'Metadata laporan berhasil disimpan.');
+    }
+
+    /**
+     * Simpan isian manual Bab II (Gambaran Umum bertingkat) & Bab III (Daftar Poin Lingkup Audit).
+     * Hanya diperbolehkan saat status Draft.
+     */
+    public function updateKontenBab(Request $request, int|string $id): RedirectResponse
+    {
+        $sesi = AuditSesi::findOrFail($id);
+        $laporan = AuditLaporan::getOrCreateForSesi($sesi);
+
+        if ($laporan->status !== 'draft') {
+            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                ->with('error', 'Isian manual Bab II & Bab III hanya dapat diubah saat status Draft.');
+        }
+
+        $validated = $request->validate([
+            'gambaran_umum_items'              => 'nullable|array|max:30',
+            'gambaran_umum_items.*.judul'      => 'nullable|string|max:200',
+            'gambaran_umum_items.*.isi'        => 'nullable|string|max:5000',
+            'gambaran_umum_items.*.sub_poin'   => 'nullable|array|max:30',
+            'gambaran_umum_items.*.sub_poin.*' => 'nullable|string|max:2000',
+            'lingkup_items'                    => 'nullable|array|max:50',
+            'lingkup_items.*'                  => 'nullable|string|max:500',
+        ], [
+            'gambaran_umum_items.max'            => 'Maksimal 30 poin utama untuk Gambaran Umum Perusahaan.',
+            'gambaran_umum_items.*.judul.max'    => 'Judul poin Gambaran Umum maksimal 200 karakter.',
+            'gambaran_umum_items.*.isi.max'      => 'Uraian poin Gambaran Umum maksimal 5000 karakter.',
+            'gambaran_umum_items.*.sub_poin.max' => 'Maksimal 30 sub-poin per poin Gambaran Umum.',
+            'lingkup_items.max'                  => 'Maksimal 50 poin Lingkup Audit.',
+            'lingkup_items.*.max'                => 'Setiap poin Lingkup Audit maksimal 500 karakter.',
+        ]);
+
+        $cleanGambaran = [];
+        foreach ((array) ($validated['gambaran_umum_items'] ?? []) as $item) {
+            $judul = trim((string) ($item['judul'] ?? ''));
+            $isi = trim((string) ($item['isi'] ?? ''));
+            $subs = [];
+            foreach ((array) ($item['sub_poin'] ?? []) as $sp) {
+                $spTrim = trim((string) $sp);
+                if ($spTrim !== '') {
+                    $subs[] = $spTrim;
+                }
+            }
+            if ($judul !== '' || $isi !== '' || ! empty($subs)) {
+                $cleanGambaran[] = [
+                    'judul'    => $judul,
+                    'isi'      => $isi,
+                    'sub_poin' => $subs,
+                ];
+            }
+        }
+
+        $cleanLingkup = [];
+        foreach ((array) ($validated['lingkup_items'] ?? []) as $lk) {
+            $lkTrim = trim((string) $lk);
+            if ($lkTrim !== '') {
+                $cleanLingkup[] = $lkTrim;
+            }
+        }
+
+        $old = [
+            'gambaran_umum_items' => $laporan->gambaran_umum_items,
+            'lingkup_items'       => $laporan->lingkup_items,
+        ];
+
+        $laporan->update([
+            'gambaran_umum_items' => ! empty($cleanGambaran) ? $cleanGambaran : null,
+            'lingkup_items'       => ! empty($cleanLingkup) ? $cleanLingkup : null,
+        ]);
+
+        AuditLog::create([
+            'user_id'         => auth()->id(),
+            'modul'           => 'Laporan Audit',
+            'tindakan'        => "Memperbarui isian manual Bab II & Bab III Laporan Audit #{$laporan->id} (sesi #{$sesi->id})",
+            'data_lama'       => $old,
+            'data_baru'       => [
+                'gambaran_umum_items' => $cleanGambaran,
+                'lingkup_items'       => $cleanLingkup,
+            ],
+            'waktu_perubahan' => now(),
+        ]);
+
+        return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+            ->with('success', 'Isian manual Bab II (Gambaran Umum) & Bab III (Lingkup Audit) berhasil disimpan.');
     }
 
     /**

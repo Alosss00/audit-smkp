@@ -469,174 +469,102 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                             <div class="toc-row"><span class="toc-roman">VII.</span><span>Halaman Penutup</span><span class="toc-dots"></span></div>
                         </div>
 
-                        <!-- 1. LATAR BELAKANG -->
+                        <!-- 1. LATAR BELAKANG (Template M2: latar_belakang_1 & latar_belakang_2) -->
                         <div class="bab-heading">1. &nbsp;&nbsp;Latar Belakang</div>
                         <div class="subbab-indent">
-                            <div class="body-p"><?php echo e($narasiTpl['latar_belakang'] ?? ''); ?></div>
+                            <?php if (! empty($narasiTpl['latar_belakang_1']) || ! empty($narasiTpl['latar_belakang_2'])): ?>
+                                <?php if (! empty($narasiTpl['latar_belakang_1'])): ?>
+                                    <p class="body-p"><?php echo nl2br(e((string) $narasiTpl['latar_belakang_1'])); ?></p>
+                                <?php endif; ?>
+                                <?php if (! empty($narasiTpl['latar_belakang_2'])): ?>
+                                    <p class="body-p"><?php echo nl2br(e((string) $narasiTpl['latar_belakang_2'])); ?></p>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <div class="body-p"><?php echo nl2br(e((string) ($narasiTpl['latar_belakang'] ?? ''))); ?></div>
+                            <?php endif; ?>
                         </div>
 
-                        <!-- 2. GAMBARAN UMUM PERUSAHAAN -->
+                        <!-- 2. GAMBARAN UMUM PERUSAHAAN (Pengantar Template + Form Manual Bertingkat) -->
+                        <?php $gambaranUmumItems = is_array($payload['gambaran_umum_items'] ?? null) ? $payload['gambaran_umum_items'] : []; ?>
                         <div class="bab-heading">2. &nbsp;&nbsp;Gambaran Umum Perusahaan</div>
                         <div class="subbab-indent">
-                            <p class="body-p">Adapun gambaran umum <?php echo e($namaPerusahaan); ?> adalah sebagai berikut:</p>
+                            <p class="body-p">
+                                <?php echo nl2br(e((string) (! empty($narasiTpl['gambaran_umum_pengantar']) ? $narasiTpl['gambaran_umum_pengantar'] : ('Adapun gambaran umum ' . $namaPerusahaan . ' adalah sebagai berikut:')))); ?>
+                            </p>
 
-                            <!-- 2.1 Domisili & Legalitas -->
-                            <div class="body-p">
-                                <strong>2.1</strong>
-                                <?php
-                                $wilayahParts = array_filter([
-                                    $legalitas['lokasi_desa'] ?? null ? 'Desa ' . $legalitas['lokasi_desa'] : null,
-                                    $legalitas['lokasi_kecamatan'] ?? null ? 'Kecamatan ' . $legalitas['lokasi_kecamatan'] : null,
-                                    $legalitas['lokasi_kabupaten'] ?? null ? $legalitas['lokasi_kabupaten'] : null,
-                                    $legalitas['lokasi_provinsi'] ?? null ? 'Provinsi ' . $legalitas['lokasi_provinsi'] : null,
-                                ]);
-                                $wilayahTeks = ! empty($wilayahParts) ? implode(', ', $wilayahParts) : ($perusahaan['alamat_lokasi_tambang'] ?? '-');
-                                ?>
-                                Wilayah <?php echo e($legalitas['jenis_izin_label'] ?? 'Usaha Pertambangan'); ?> <?php echo e($namaPerusahaan); ?> terletak di <?php echo e($wilayahTeks); ?>.
-                                <?php if (! empty($perusahaan['alamat_kantor_site'])): ?>
-                                    Kantor site <?php echo e($namaPerusahaan); ?> terletak di <?php echo e($perusahaan['alamat_kantor_site']); ?>
-                                <?php endif; ?>
-                                <?php if (! empty($perusahaan['alamat_kantor_pusat'])): ?>
-                                    dan Kantor Pusat <?php echo e($namaPerusahaan); ?> berlokasi di <?php echo e($perusahaan['alamat_kantor_pusat']); ?>.
-                                <?php endif; ?>
-                                <?php if ($legalitas): ?>
-                                    <?php echo e($namaPerusahaan); ?> merupakan pemegang <?php echo e($legalitas['jenis_izin_label'] ?? '-'); ?>
-                                    <?php if (! empty($legalitas['status_izin'])): ?>dengan status <?php echo e($legalitas['status_izin']); ?><?php endif; ?>
-                                    <?php if (! empty($legalitas['nomor_sk_izin'])): ?>berdasarkan nomor perizinan <?php echo e($legalitas['nomor_sk_izin']); ?><?php endif; ?>
-                                    <?php if (! empty($legalitas['tanggal_sk'])): ?>tanggal <?php echo e($fmtTglIndo($legalitas['tanggal_sk'])); ?><?php endif; ?>
-                                    <?php if ($legalitas['luas_ha'] !== null): ?>dengan luas <?php echo e(number_format((float) $legalitas['luas_ha'], 2, ',', '.')); ?> Ha<?php endif; ?>
-                                    <?php if (! empty($legalitas['kode_wiup'])): ?>(Kode WIUP: <?php echo e($legalitas['kode_wiup']); ?>)<?php endif; ?>
-                                    <?php if (! empty($legalitas['tanggal_mulai_berlaku']) || ! empty($legalitas['tanggal_berakhir'])): ?>
-                                        , berlaku mulai <?php echo e($fmtTglIndo($legalitas['tanggal_mulai_berlaku'] ?? null)); ?> hingga <?php echo e($fmtTglIndo($legalitas['tanggal_berakhir'] ?? null)); ?>.
-                                    <?php else: ?>
-                                        .
-                                    <?php endif; ?>
-                                    <?php if (! empty($legalitas['nomor_persetujuan_studi_kelayakan']) || ! empty($legalitas['nomor_persetujuan_dokumen_lingkungan'])): ?>
-                                        <?php echo e($namaPerusahaan); ?> memiliki
-                                        <?php if (! empty($legalitas['nomor_persetujuan_studi_kelayakan'])): ?>
-                                            Persetujuan Studi Kelayakan <?php echo e($legalitas['nomor_persetujuan_studi_kelayakan']); ?>
-                                            <?php if (! empty($legalitas['tanggal_persetujuan_studi_kelayakan'])): ?>tanggal <?php echo e($fmtTglIndo($legalitas['tanggal_persetujuan_studi_kelayakan'])); ?><?php endif; ?>
-                                        <?php endif; ?>
-                                        <?php if (! empty($legalitas['nomor_persetujuan_studi_kelayakan']) && ! empty($legalitas['nomor_persetujuan_dokumen_lingkungan'])): ?> dan <?php endif; ?>
-                                        <?php if (! empty($legalitas['nomor_persetujuan_dokumen_lingkungan'])): ?>
-                                            Persetujuan Lingkungan nomor <?php echo e($legalitas['nomor_persetujuan_dokumen_lingkungan']); ?>
-                                            <?php if (! empty($legalitas['tanggal_persetujuan_dokumen_lingkungan'])): ?>tanggal <?php echo e($fmtTglIndo($legalitas['tanggal_persetujuan_dokumen_lingkungan'])); ?><?php endif; ?>
-                                        <?php endif; ?>.
-                                    <?php endif; ?>
-                                <?php endif; ?>
-                            </div>
-
-                            <!-- 2.2 Kegiatan, Produksi, Peralatan, Tenaga Kerja, Struktur Organisasi -->
-                            <div class="body-p">
-                                <strong>2.2</strong>
-                                <?php if (! empty($profil['narasi_kegiatan'])): ?>
-                                    <?php echo e($profil['narasi_kegiatan']); ?>
-                                <?php else: ?>
-                                    <?php echo e($namaPerusahaan); ?> melaksanakan kegiatan usaha pertambangan dengan komoditas <?php echo e($perusahaan['jenis_komoditas'] ?? '-'); ?>.
-                                <?php endif; ?>
-                                <?php if ($profil && ($profil['kapasitas_produksi'] !== null || $profil['realisasi_produksi'] !== null)): ?>
-                                    Kapasitas produksi sebesar <?php echo e($profil['kapasitas_produksi'] !== null ? number_format((float) $profil['kapasitas_produksi'], 2, ',', '.') : '-'); ?> <?php echo e($profil['satuan_produksi'] ?? ''); ?>
-                                    dengan realisasi produksi sebesar <?php echo e($profil['realisasi_produksi'] !== null ? number_format((float) $profil['realisasi_produksi'], 2, ',', '.') : '-'); ?> <?php echo e($profil['satuan_produksi'] ?? ''); ?>.
-                                <?php endif; ?>
-                            </div>
-
-                            <?php if (! empty($peralatans)): ?>
-                                <table class="formal-table">
-                                    <thead>
-                                        <tr>
-                                            <th style="width: 45px;">No.</th>
-                                            <th>Nama Peralatan dan/atau Instalasi</th>
-                                            <th style="width: 28%;">Kelompok / Lokasi</th>
-                                            <th style="width: 85px;">Jumlah</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($peralatans as $idx => $alat): ?>
-                                            <tr>
-                                                <td class="text-center"><?php echo e($idx + 1); ?></td>
-                                                <td>
-                                                    <?php echo e($alat['jenis'] ?? '-'); ?>
-                                                    <?php if (! empty($alat['tipe'])): ?> (<?php echo e($alat['tipe']); ?>)<?php endif; ?>
-                                                    <?php if (! empty($alat['kapasitas'])): ?> — <?php echo e($alat['kapasitas']); ?><?php endif; ?>
-                                                </td>
-                                                <td><?php echo e($alat['kelompok'] ?? '-'); ?></td>
-                                                <td class="text-center"><?php echo e((int) ($alat['jumlah'] ?? 0)); ?></td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                    <tfoot>
-                                        <tr>
-                                            <th colspan="3" style="text-align: right;">Total Peralatan</th>
-                                            <th style="text-align: center;"><?php echo e((int) ($alatTotals['grand_total'] ?? 0)); ?></th>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                                <div class="text-center small mb-3">Tabel 1 Daftar Peralatan <?php echo e($namaPerusahaan); ?></div>
-                            <?php endif; ?>
-
-                            <?php if ($profil && $profil['jumlah_pekerja'] !== null): ?>
-                                <p class="body-p">
-                                    Saat ini jumlah tenaga kerja <?php echo e($namaPerusahaan); ?> adalah sebanyak <?php echo e(number_format((int) $profil['jumlah_pekerja'], 0, ',', '.')); ?> orang
-                                    <?php if (! empty($profil['jumlah_pekerja_asing'])): ?>
-                                        (termasuk <?php echo e(number_format((int) $profil['jumlah_pekerja_asing'], 0, ',', '.')); ?> orang tenaga kerja asing)
-                                    <?php endif; ?>.
-                                </p>
-                            <?php endif; ?>
-
-                            <?php if ($strukturUrl && ! empty($strukturPath)): ?>
-                                <p class="body-p">Struktur Organisasi <?php echo e($namaPerusahaan); ?> adalah sebagai berikut:</p>
-                                <?php if ($strukturIsImg): ?>
-                                    <div class="text-center my-2">
-                                        <img src="<?php echo e($strukturUrl); ?>" alt="Struktur Organisasi" style="max-width: 100%; max-height: 145mm; border: 1px solid #cbd5e1;">
-                                    </div>
-                                <?php else: ?>
-                                    <p class="small text-muted"><em>(Bagan Struktur Organisasi terlampir dalam berkas: <?php echo e(basename($strukturPath)); ?>)</em></p>
-                                <?php endif; ?>
-                            <?php endif; ?>
-
-                            <!-- 2.3 Penerapan SMKP per Elemen -->
-                            <div class="body-p mt-3">
-                                <strong>2.3</strong>
-                                <?php if (! empty($profil['narasi_penerapan_smkp'])): ?>
-                                    <?php echo e($profil['narasi_penerapan_smkp']); ?>
-                                <?php else: ?>
-                                    <?php echo e($namaPerusahaan); ?> telah menerapkan Sistem Manajemen Keselamatan Pertambangan (SMKP) Mineral dan Batubara. Ringkasan penerapan SMKP <?php echo e($namaPerusahaan); ?> untuk setiap elemen adalah sebagai berikut:
-                                <?php endif; ?>
-                            </div>
-
-                            <?php if (! empty($narasiElemen)): ?>
-                                <?php foreach ($narasiElemen as $ne): ?>
-                                    <?php if (! empty($ne['narasi'])): ?>
-                                        <div class="mt-2">
-                                            <div><?php echo e(($ne['kode_elemen'] ?? '-') . '.  Elemen ' . ($ne['kode_elemen'] ?? '-')); ?></div>
-                                            <div class="subbab-indent body-p"><?php echo e($ne['narasi']); ?></div>
+                            <?php if (! empty($gambaranUmumItems)): ?>
+                                <?php foreach ($gambaranUmumItems as $gi => $gu): ?>
+                                    <div class="mb-2">
+                                        <div class="body-p">
+                                            <strong>2.<?php echo e($gi + 1); ?></strong>
+                                            <?php if (! empty($gu['judul'])): ?>
+                                                <strong><?php echo e((string) $gu['judul']); ?></strong>
+                                            <?php endif; ?>
+                                            <?php if (! empty($gu['isi'])): ?>
+                                                <?php if (! empty($gu['judul'])): ?><br><?php endif; ?>
+                                                <?php echo nl2br(e((string) $gu['isi'])); ?>
+                                            <?php endif; ?>
                                         </div>
-                                    <?php endif; ?>
+                                        <?php if (! empty($gu['sub_poin']) && is_array($gu['sub_poin'])): ?>
+                                            <div class="subbab-indent">
+                                                <?php foreach ($gu['sub_poin'] as $si => $sp): ?>
+                                                    <?php if (trim((string) $sp) !== ''): ?>
+                                                        <div class="body-p mb-1">
+                                                            2.<?php echo e($gi + 1); ?>.<?php echo e($si + 1); ?> &nbsp;<?php echo e((string) $sp); ?>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
                                 <?php endforeach; ?>
+                            <?php else: ?>
+                                <p class="body-p text-muted"><em>(Belum ada isian Gambaran Umum Perusahaan.)</em></p>
                             <?php endif; ?>
                         </div>
 
-                        <!-- 3. LINGKUP AUDIT -->
+                        <!-- 3. LINGKUP AUDIT (Template lingkup_1 & lingkup_2 + Daftar Poin Manual) -->
+                        <?php
+                        $lingkupItems = is_array($payload['lingkup_items'] ?? null) && ! empty($payload['lingkup_items'])
+                            ? $payload['lingkup_items']
+                            : $lingkupAreas;
+                        ?>
                         <div class="bab-heading">3. &nbsp;&nbsp;Lingkup Audit</div>
                         <div class="subbab-indent">
-                            <?php if (! empty($payload['ruang_lingkup_teks'])): ?>
-                                <p class="body-p"><?php echo e($payload['ruang_lingkup_teks']); ?></p>
+                            <?php if (! empty($narasiTpl['lingkup_1'])): ?>
+                                <p class="body-p"><?php echo nl2br(e((string) $narasiTpl['lingkup_1'])); ?></p>
+                            <?php elseif (! empty($payload['ruang_lingkup_teks'])): ?>
+                                <p class="body-p"><?php echo nl2br(e((string) $payload['ruang_lingkup_teks'])); ?></p>
                             <?php else: ?>
-                                <p class="body-p">Audit SMKP Minerba ini merupakan audit internal berkala untuk mendapatkan gambaran tingkat penerapan SMKP Minerba pada <?php echo e($namaPerusahaan); ?>, yang terdiri atas beberapa area kegiatan:</p>
+                                <p class="body-p">Audit SMKP Minerba ini merupakan audit internal berkala untuk mendapatkan gambaran tingkat penerapan SMKP Minerba pada <?php echo e($namaPerusahaan); ?>.</p>
                             <?php endif; ?>
 
-                            <?php if (! empty($lingkupAreas)): ?>
-                                <?php foreach ($lingkupAreas as $idx => $area): ?>
-                                    <div class="mb-1">3.<?php echo e($idx + 1); ?> &nbsp;<?php echo e($area); ?></div>
+                            <?php if (! empty($narasiTpl['lingkup_2'])): ?>
+                                <p class="body-p"><?php echo nl2br(e((string) $narasiTpl['lingkup_2'])); ?></p>
+                            <?php endif; ?>
+
+                            <?php if (! empty($lingkupItems)): ?>
+                                <?php foreach ($lingkupItems as $idx => $area): ?>
+                                    <div class="mb-1">3.<?php echo e($idx + 1); ?> &nbsp;<?php echo e((string) $area); ?></div>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </div>
 
-                        <!-- 4. PELAKSANAAN AUDIT DAN TIM AUDITOR -->
+                        <!-- 4. PELAKSANAAN AUDIT DAN TIM AUDITOR (Template pelaksanaan_pengantar + Tim Tahap Awal Otomatis) -->
+                        <?php $timTahapAwal = is_array($payload['tim_auditor_tahap_awal'] ?? null) ? $payload['tim_auditor_tahap_awal'] : []; ?>
                         <div class="bab-heading">4. &nbsp;&nbsp;Pelaksanaan Audit dan Tim Auditor</div>
                         <div class="subbab-indent">
-                            <p class="body-p">Audit Internal SMKP Minerba di <?php echo e($namaPerusahaan); ?> dilaksanakan sejak periode tanggal <?php echo e($rentangPelaksanaanTeks); ?>, dengan tim auditor yang terdiri atas:</p>
-                            <?php if (! empty($timAudit)): ?>
+                            <p class="body-p">
+                                <?php echo nl2br(e((string) (! empty($narasiTpl['pelaksanaan_pengantar']) ? $narasiTpl['pelaksanaan_pengantar'] : ('Audit Internal SMKP Minerba di ' . $namaPerusahaan . ' dilaksanakan sejak periode tanggal ' . $rentangPelaksanaanTeks . ', dengan tim auditor yang terdiri atas:')))); ?>
+                            </p>
+                            <?php if (! empty($timTahapAwal)): ?>
+                                <?php foreach ($timTahapAwal as $t): ?>
+                                    <div class="tim-row">
+                                        <span class="tim-role"><?php echo e((string) ($t['label_jabatan'] ?? 'Auditor')); ?></span>
+                                        <span>: <?php echo e((string) ($t['nama'] ?? '-')); ?></span>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php elseif (! empty($timAudit)): ?>
                                 <?php foreach ($timAudit as $t): ?>
                                     <div class="tim-row">
                                         <span class="tim-role"><?php echo e($peranShort[$t['peran'] ?? ''] ?? ($t['peran'] ?? 'Auditor')); ?></span>

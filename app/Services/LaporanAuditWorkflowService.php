@@ -187,7 +187,10 @@ class LaporanAuditWorkflowService
             ->toArray();
 
         $payload = [
-            'sampul' => app(LaporanDataResolver::class)->sampul($laporan),
+            'sampul'                 => app(LaporanDataResolver::class)->sampul($laporan),
+            'gambaran_umum_items'    => is_array($laporan->gambaran_umum_items) ? array_values($laporan->gambaran_umum_items) : [],
+            'lingkup_items'          => is_array($laporan->lingkup_items) ? array_values($laporan->lingkup_items) : [],
+            'tim_auditor_tahap_awal' => app(LaporanDataResolver::class)->timAuditor($sesi),
             'meta' => [
                 'laporan_id'            => $laporan->id,
                 'audit_sesi_id'         => $sesi->id,

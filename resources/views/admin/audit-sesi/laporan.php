@@ -289,6 +289,274 @@ $hariTersisa = $laporan->getHariTersisa();
 </div>
 <?php endif; ?>
 
+<!-- Isian Manual Bab II (Gambaran Umum Bertingkat) & Bab III (Daftar Poin Lingkup Audit) -->
+<?php
+$guItems = is_array($laporan->gambaran_umum_items) ? $laporan->gambaran_umum_items : [];
+$lkItems = is_array($laporan->lingkup_items) ? $laporan->lingkup_items : [];
+$canEditBab = (! $isReadOnly && $laporan->status === 'draft');
+?>
+<div class="card card-custom p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">
+        <div>
+            <h5 class="fw-bold text-slate-800 mb-0">
+                <i class="bi bi-list-nested text-primary me-2"></i>Isian Manual Bab II (Gambaran Umum) &amp; Bab III (Lingkup Audit)
+            </h5>
+            <small class="text-muted">Teks pengantar Bab I–IV otomatis dari Master Template. Lengkapi daftar poin manual Bab II bertingkat dan poin Lingkup Audit Bab III di sini (khusus status Draft).</small>
+        </div>
+    </div>
+
+    <?php if ($canEditBab): ?>
+        <form action="<?php echo e(route('admin.audit-sesi.laporan.konten-bab', $sesi->id)); ?>" method="POST" id="formKontenBab">
+            <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
+            <input type="hidden" name="_method" value="PUT">
+    <?php endif; ?>
+
+    <fieldset <?php echo $canEditBab ? '' : 'disabled'; ?>>
+        <!-- Bab II: Gambaran Umum Bertingkat -->
+        <div class="mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <label class="form-label fw-bold text-slate-800 mb-0">
+                    <i class="bi bi-building text-primary me-1"></i>Bab II — Poin Gambaran Umum Perusahaan (2.1, 2.2, dst.)
+                </label>
+                <?php if ($canEditBab): ?>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnAddGuItem">
+                        <i class="bi bi-plus-circle me-1"></i>Tambah Poin Bab II
+                    </button>
+                <?php endif; ?>
+            </div>
+            <div id="guContainer" class="d-flex flex-column gap-3">
+                <?php if (empty($guItems)): ?>
+                    <div class="text-muted small fst-italic js-gu-empty">Belum ada poin Gambaran Umum. Klik "Tambah Poin Bab II" untuk menambahkan.</div>
+                <?php else: ?>
+                    <?php foreach ($guItems as $gi => $gu): ?>
+                        <div class="border rounded-3 p-3 bg-light js-gu-row" data-gu-index="<?php echo e($gi); ?>">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-primary rounded-pill js-gu-badge">2.<?php echo e($gi + 1); ?></span>
+                                <?php if ($canEditBab): ?>
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 js-remove-gu">Hapus Poin</button>
+                                <?php endif; ?>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" name="gambaran_umum_items[<?php echo e($gi); ?>][judul]" class="form-control form-control-sm" value="<?php echo e((string) ($gu['judul'] ?? '')); ?>" placeholder="Judul poin (opsional, mis. Domisili &amp; Legalitas Perusahaan)">
+                            </div>
+                            <div class="mb-2">
+                                <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][isi]" class="form-control form-control-sm" rows="3" placeholder="Uraian poin gambaran umum..."><?php echo e((string) ($gu['isi'] ?? '')); ?></textarea>
+                            </div>
+                            <div class="ps-3 border-start border-2 border-primary-subtle">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="fw-semibold text-muted">Sub-Poin (2.<?php echo e($gi + 1); ?>.1, dst. — opsional)</small>
+                                    <?php if ($canEditBab): ?>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none js-add-subpoin">+ Tambah Sub-Poin</button>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="d-flex flex-column gap-2 js-subpoin-list">
+                                    <?php foreach ((array) ($gu['sub_poin'] ?? []) as $sp): ?>
+                                        <div class="input-group input-group-sm js-subpoin-row">
+                                            <input type="text" name="gambaran_umum_items[<?php echo e($gi); ?>][sub_poin][]" class="form-control" value="<?php echo e((string) $sp); ?>" placeholder="Isi sub-poin...">
+                                            <?php if ($canEditBab): ?>
+                                                <button type="button" class="btn btn-outline-danger js-remove-subpoin" title="Hapus sub-poin">&times;</button>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Bab III: Daftar Poin Lingkup Audit -->
+        <div class="mb-3 pt-3 border-top">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <label class="form-label fw-bold text-slate-800 mb-0">
+                    <i class="bi bi-bullseye text-primary me-1"></i>Bab III — Daftar Poin Lingkup Audit (3.1, 3.2, dst.)
+                </label>
+                <?php if ($canEditBab): ?>
+                    <div class="d-flex gap-2">
+                        <?php if (! empty($rencanaAreaList)): ?>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnCopyRencanaLingkup" data-areas="<?php echo e(json_encode($rencanaAreaList, JSON_UNESCAPED_UNICODE)); ?>">
+                                <i class="bi bi-copy me-1"></i>Salin dari Rencana Audit
+                            </button>
+                        <?php endif; ?>
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnAddLingkup">
+                            <i class="bi bi-plus-circle me-1"></i>Tambah Poin Bab III
+                        </button>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <div id="lingkupContainer" class="d-flex flex-column gap-2">
+                <?php if (empty($lkItems)): ?>
+                    <div class="text-muted small fst-italic js-lk-empty">Belum ada poin Lingkup Audit manual (cetakan akan menggunakan daftar area dari Rencana Audit jika tersedia).</div>
+                <?php else: ?>
+                    <?php foreach ($lkItems as $li => $lk): ?>
+                        <div class="input-group input-group-sm js-lk-row">
+                            <span class="input-group-text fw-semibold js-lk-badge">3.<?php echo e($li + 1); ?></span>
+                            <input type="text" name="lingkup_items[]" class="form-control" value="<?php echo e((string) $lk); ?>" placeholder="Contoh: Kegiatan penambangan / pengolahan / pemeliharaan...">
+                            <?php if ($canEditBab): ?>
+                                <button type="button" class="btn btn-outline-danger js-remove-lk" title="Hapus poin">&times;</button>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </fieldset>
+
+    <?php if ($canEditBab): ?>
+        <div class="text-end mt-3">
+            <button type="submit" class="btn btn-primary rounded-pill px-4 btn-sm fw-semibold">
+                <i class="bi bi-save me-1"></i>Simpan Isian Bab II &amp; III
+            </button>
+        </div>
+        </form>
+    <?php endif; ?>
+</div>
+
+<?php if ($canEditBab): ?>
+<script nonce="<?php echo e($cspNonce ?? ''); ?>">
+document.addEventListener('DOMContentLoaded', function () {
+    var guContainer = document.getElementById('guContainer');
+    var lkContainer = document.getElementById('lingkupContainer');
+    var btnAddGu = document.getElementById('btnAddGuItem');
+    var btnAddLk = document.getElementById('btnAddLingkup');
+    var btnCopyRencana = document.getElementById('btnCopyRencanaLingkup');
+
+    function reindexGu() {
+        var rows = guContainer.querySelectorAll('.js-gu-row');
+        rows.forEach(function (row, idx) {
+            row.setAttribute('data-gu-index', String(idx));
+            var badge = row.querySelector('.js-gu-badge');
+            if (badge) badge.textContent = '2.' + (idx + 1);
+            var judulInp = row.querySelector('input[name*="[judul]"]');
+            if (judulInp) judulInp.name = 'gambaran_umum_items[' + idx + '][judul]';
+            var isiTa = row.querySelector('textarea[name*="[isi]"]');
+            if (isiTa) isiTa.name = 'gambaran_umum_items[' + idx + '][isi]';
+            row.querySelectorAll('input[name*="[sub_poin]"]').forEach(function (sp) {
+                sp.name = 'gambaran_umum_items[' + idx + '][sub_poin][]';
+            });
+        });
+    }
+
+    function reindexLk() {
+        var rows = lkContainer.querySelectorAll('.js-lk-row');
+        rows.forEach(function (row, idx) {
+            var badge = row.querySelector('.js-lk-badge');
+            if (badge) badge.textContent = '3.' + (idx + 1);
+        });
+    }
+
+    function appendSubPoin(row, val) {
+        var idx = row.getAttribute('data-gu-index') || '0';
+        var list = row.querySelector('.js-subpoin-list');
+        if (!list) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'input-group input-group-sm js-subpoin-row';
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.name = 'gambaran_umum_items[' + idx + '][sub_poin][]';
+        inp.className = 'form-control';
+        inp.placeholder = 'Isi sub-poin...';
+        inp.value = val || '';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline-danger js-remove-subpoin';
+        btn.textContent = '\u00d7';
+        wrap.appendChild(inp);
+        wrap.appendChild(btn);
+        list.appendChild(wrap);
+    }
+
+    function appendGuRow() {
+        var empty = guContainer.querySelector('.js-gu-empty');
+        if (empty) empty.remove();
+        var idx = guContainer.querySelectorAll('.js-gu-row').length;
+        var div = document.createElement('div');
+        div.className = 'border rounded-3 p-3 bg-light js-gu-row';
+        div.setAttribute('data-gu-index', String(idx));
+        div.innerHTML =
+            '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                '<span class="badge bg-primary rounded-pill js-gu-badge">2.' + (idx + 1) + '</span>' +
+                '<button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 js-remove-gu">Hapus Poin</button>' +
+            '</div>' +
+            '<div class="mb-2">' +
+                '<input type="text" name="gambaran_umum_items[' + idx + '][judul]" class="form-control form-control-sm" placeholder="Judul poin (opsional, mis. Domisili & Legalitas Perusahaan)">' +
+            '</div>' +
+            '<div class="mb-2">' +
+                '<textarea name="gambaran_umum_items[' + idx + '][isi]" class="form-control form-control-sm" rows="3" placeholder="Uraian poin gambaran umum..."></textarea>' +
+            '</div>' +
+            '<div class="ps-3 border-start border-2 border-primary-subtle">' +
+                '<div class="d-flex justify-content-between align-items-center mb-1">' +
+                    '<small class="fw-semibold text-muted">Sub-Poin (opsional)</small>' +
+                    '<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none js-add-subpoin">+ Tambah Sub-Poin</button>' +
+                '</div>' +
+                '<div class="d-flex flex-column gap-2 js-subpoin-list"></div>' +
+            '</div>';
+        guContainer.appendChild(div);
+    }
+
+    function appendLkRow(val) {
+        var empty = lkContainer.querySelector('.js-lk-empty');
+        if (empty) empty.remove();
+        var idx = lkContainer.querySelectorAll('.js-lk-row').length;
+        var wrap = document.createElement('div');
+        wrap.className = 'input-group input-group-sm js-lk-row';
+        var span = document.createElement('span');
+        span.className = 'input-group-text fw-semibold js-lk-badge';
+        span.textContent = '3.' + (idx + 1);
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.name = 'lingkup_items[]';
+        inp.className = 'form-control';
+        inp.placeholder = 'Contoh: Kegiatan penambangan / pengolahan / pemeliharaan...';
+        inp.value = val || '';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline-danger js-remove-lk';
+        btn.textContent = '\u00d7';
+        wrap.appendChild(span);
+        wrap.appendChild(inp);
+        wrap.appendChild(btn);
+        lkContainer.appendChild(wrap);
+    }
+
+    if (btnAddGu) btnAddGu.addEventListener('click', appendGuRow);
+    if (btnAddLk) btnAddLk.addEventListener('click', function () { appendLkRow(''); });
+
+    if (btnCopyRencana) {
+        btnCopyRencana.addEventListener('click', function () {
+            try {
+                var areas = JSON.parse(btnCopyRencana.getAttribute('data-areas') || '[]');
+                if (Array.isArray(areas) && areas.length > 0) {
+                    areas.forEach(function (a) { appendLkRow(String(a)); });
+                }
+            } catch (e) {}
+        });
+    }
+
+    guContainer.addEventListener('click', function (e) {
+        if (e.target.classList.contains('js-remove-gu')) {
+            var row = e.target.closest('.js-gu-row');
+            if (row) { row.remove(); reindexGu(); }
+        } else if (e.target.classList.contains('js-add-subpoin')) {
+            var row = e.target.closest('.js-gu-row');
+            if (row) appendSubPoin(row, '');
+        } else if (e.target.classList.contains('js-remove-subpoin')) {
+            var spRow = e.target.closest('.js-subpoin-row');
+            if (spRow) spRow.remove();
+        }
+    });
+
+    lkContainer.addEventListener('click', function (e) {
+        if (e.target.classList.contains('js-remove-lk')) {
+            var row = e.target.closest('.js-lk-row');
+            if (row) { row.remove(); reindexLk(); }
+        }
+    });
+});
+</script>
+<?php endif; ?>
+
 <!-- Informasi Template Narasi (teks_override dinonaktifkan sejak Revisi M2) -->
 <?php if (! $isReadOnly): ?>
 <div class="alert alert-light border small d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
