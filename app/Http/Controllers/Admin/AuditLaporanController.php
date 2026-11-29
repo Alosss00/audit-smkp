@@ -42,6 +42,7 @@ class AuditLaporanController extends Controller
         $kelengkapanDokumen = $sesi->getKelengkapanDokumenWajib();
         $resolverPeringatan = $this->resolver->peringatan($laporan);
         $resolverTim = $this->resolver->timAuditor($sesi);
+        $sampul = $this->resolver->sampul($laporan);
         $isReadOnly = false;
 
         return view('admin.audit-sesi.laporan', compact(
@@ -52,6 +53,7 @@ class AuditLaporanController extends Controller
             'kelengkapanDokumen',
             'resolverPeringatan',
             'resolverTim',
+            'sampul',
             'isReadOnly'
         ));
     }
@@ -81,6 +83,7 @@ class AuditLaporanController extends Controller
         $statusSelesai = $laporan->auditDinyatakanSelesai();
         $integrity = $laporan->verifyLatestSnapshotIntegrity();
         $kelengkapanDokumen = $sesi->getKelengkapanDokumenWajib();
+        $sampul = $this->resolver->sampul($laporan);
         $isReadOnly = true;
 
         return view('admin.audit-sesi.laporan', compact(
@@ -89,6 +92,7 @@ class AuditLaporanController extends Controller
             'statusSelesai',
             'integrity',
             'kelengkapanDokumen',
+            'sampul',
             'isReadOnly'
         ));
     }
@@ -420,6 +424,10 @@ class AuditLaporanController extends Controller
             $laporan = AuditLaporan::getOrCreateForSesi($sesi);
         }
 
+        if (auth()->check() && auth()->user()->role === 'auditor' && ! $laporan->isDisahkanAtauLebih()) {
+            abort(403, 'Laporan Audit hanya dapat dicetak oleh Auditor setelah status Disahkan.');
+        }
+
         $isFromSnapshot = false;
         $snapshot = null;
         $integrity = null;
@@ -437,6 +445,9 @@ class AuditLaporanController extends Controller
             $payload = $this->workflow->buildCanonicalSnapshotPayload($laporan);
         }
 
+        $sampul = (isset($payload['sampul']) && is_array($payload['sampul']))
+            ? $payload['sampul']
+            : $this->resolver->sampul($laporan);
         $rekapElemen = $payload['pencapaian']['rekap_elemen'] ?? [];
         $radarChartSvg = $radarSvg->render($rekapElemen);
 
@@ -444,6 +455,7 @@ class AuditLaporanController extends Controller
             'sesi',
             'laporan',
             'payload',
+            'sampul',
             'isFromSnapshot',
             'snapshot',
             'integrity',

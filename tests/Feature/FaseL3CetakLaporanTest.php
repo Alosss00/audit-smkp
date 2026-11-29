@@ -194,15 +194,20 @@ class FaseL3CetakLaporanTest extends TestCase
         $sesiA = $this->makeSesi($perusahaanA, $auditorSmkp, 2026);
         $sesiB = $this->makeSesi($perusahaanB, $auditorSmkp, 2026);
 
-        AuditLaporan::getOrCreateForSesi($sesiA);
+        $lapA = AuditLaporan::getOrCreateForSesi($sesiA);
         AuditLaporan::getOrCreateForSesi($sesiB);
 
         $auditorA = $this->makeUser('auditor', 'PT Cetak Alfa');
 
-        $this->actingAs($auditorA)->get(route('auditor.audit-sesi.laporan.cetak', $sesiA->id))->assertStatus(200);
+        // Sebelum disahkan -> ditolak 403 (Revisi M3)
+        $this->actingAs($auditorA)->get(route('auditor.audit-sesi.laporan.cetak', $sesiA->id))->assertStatus(403);
         $this->actingAs($auditorA)->get(route('auditor.audit-sesi.laporan.cetak', $sesiB->id))->assertStatus(404);
         $this->actingAs($auditorA)->put(route('admin.audit-sesi.laporan.teks-override', $sesiA->id), [
             'teks_override' => ['penutup' => 'Blocked'],
         ])->assertStatus(403);
+
+        // Setelah disahkan -> diizinkan 200 untuk areanya sendiri
+        $lapA->update(['status' => 'disahkan', 'tanggal_pengesahan' => now()]);
+        $this->actingAs($auditorA)->get(route('auditor.audit-sesi.laporan.cetak', $sesiA->id))->assertStatus(200);
     }
 }

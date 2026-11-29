@@ -251,6 +251,44 @@ $hariTersisa = $laporan->getHariTersisa();
     </div>
 </div>
 
+<!-- Pratinjau Sampul Laporan (dari LaporanDataResolver::sampul) -->
+<?php if (! empty($sampul) && is_array($sampul)): ?>
+<div class="card card-custom p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">
+        <div>
+            <h5 class="fw-bold text-slate-800 mb-0">
+                <i class="bi bi-file-earmark-text text-primary me-2"></i>Pratinjau Sampul
+            </h5>
+            <small class="text-muted">Otomatis dari data Master Perusahaan, Master Template (<code>sampul_judul</code>), dan tanggal pelaksanaan sesi audit.</small>
+        </div>
+        <span class="badge bg-light text-dark border rounded-pill px-3 py-2">A4 Portrait &bull; Arial 18pt / 14pt</span>
+    </div>
+    <div class="border rounded-3 bg-white p-4 p-md-5 text-center mx-auto" style="max-width: 680px; font-family: Arial, 'Liberation Sans', Helvetica, sans-serif; color: #000000;">
+        <div class="fw-bold text-uppercase mb-4" style="font-size: 1.15rem; line-height: 1.55;">
+            <?php echo nl2br(e((string) ($sampul['judul'] ?? ''))); ?>
+        </div>
+        <div class="my-4">
+            <div class="fw-bold text-uppercase" style="font-size: 0.98rem; line-height: 1.5;">
+                <?php echo e((string) ($sampul['nama_perusahaan'] ?? '')); ?>
+            </div>
+            <?php if (! empty($sampul['jobsite'])): ?>
+                <div class="fw-bold text-uppercase mt-1" style="font-size: 0.98rem;">
+                    JOBSITE <?php echo e((string) $sampul['jobsite']); ?>
+                </div>
+            <?php endif; ?>
+            <?php foreach (($sampul['alamat_lines'] ?? []) as $alLine): ?>
+                <div class="fw-bold text-uppercase mt-3" style="font-size: 0.92rem; line-height: 1.45;">
+                    <?php echo e((string) ($alLine['label'] ?? '')); ?>: <?php echo e((string) ($alLine['nilai'] ?? '')); ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <div class="fw-bold text-uppercase mt-4 pt-2" style="font-size: 0.98rem;">
+            <?php echo e((string) ($sampul['tanggal_pelaksanaan'] ?? '')); ?>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- Informasi Template Narasi (teks_override dinonaktifkan sejak Revisi M2) -->
 <?php if (! $isReadOnly): ?>
 <div class="alert alert-light border small d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">

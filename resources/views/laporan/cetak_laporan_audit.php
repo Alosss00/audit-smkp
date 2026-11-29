@@ -7,10 +7,14 @@
  * - Sebelum disahkan: dirender dari data hidup dengan watermark DRAFT.
  * - Setelah disahkan: dirender sepenuhnya dari snapshot JSON + SHA-256.
  */
-$fontFamily   = (string) config('laporan.font_family', 'Arial, Helvetica, sans-serif');
-$sizeJudul    = (string) config('laporan.font_size_judul', '16pt');
-$sizeSubjudul = (string) config('laporan.font_size_subjudul', '12pt');
-$sizeIsi      = (string) config('laporan.font_size_isi', '11pt');
+$fontFamily   = (string) config('laporan.font', config('laporan.font_family', 'Arial, "Liberation Sans", Helvetica, sans-serif'));
+$sizeJudul    = ((int) config('laporan.ukuran_judul', 18)) . 'pt';
+$sizeSubjudul = ((int) config('laporan.ukuran_sampul', 14)) . 'pt';
+$sizeIsi      = ((int) config('laporan.ukuran_isi', 12)) . 'pt';
+$rataIsi      = (string) config('laporan.rata_isi', 'justify');
+$sampul       = isset($sampul) && is_array($sampul)
+    ? $sampul
+    : (isset($payload['sampul']) && is_array($payload['sampul']) ? $payload['sampul'] : []);
 
 $meta         = $payload['meta'] ?? [];
 $perusahaan   = $payload['perusahaan'] ?? [];
@@ -217,13 +221,20 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
             font-size: <?php echo e($sizeSubjudul); ?>;
             font-weight: 700;
             text-transform: uppercase;
+            line-height: 1.5;
             margin-bottom: 16px;
         }
-        .cover-block {
-            font-size: 11pt;
+        .cover-jobsite {
+            font-size: <?php echo e($sizeSubjudul); ?>;
             font-weight: 700;
             text-transform: uppercase;
-            line-height: 1.45;
+            margin-top: 4px;
+        }
+        .cover-block {
+            font-size: <?php echo e($sizeSubjudul); ?>;
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 1.5;
             margin-bottom: 14px;
         }
         .toc-section {
@@ -420,35 +431,29 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
             <tbody>
                 <tr>
                     <td>
-                        <!-- HALAMAN 1: SAMPUL -->
+                        <!-- HALAMAN 1: SAMPUL (LaporanDataResolver::sampul) -->
                         <div class="cover-section">
                             <div class="cover-title">
-                                LAPORAN <em>INTERNAL AUDIT</em><br>
-                                PENERAPAN SISTEM MANAJEMEN KESELAMATAN<br>
-                                PERTAMBANGAN MINERAL DAN BATUBARA
+                                <?php echo nl2br(e((string) ($sampul['judul'] ?? \App\Services\LaporanDataResolver::DEFAULT_SAMPUL_JUDUL))); ?>
                             </div>
 
                             <div>
-                                <div class="cover-company"><?php echo e(strtoupper($namaPerusahaan)); ?></div>
+                                <div class="cover-company">
+                                    <div><?php echo e((string) ($sampul['nama_perusahaan'] ?? mb_strtoupper($namaPerusahaan, 'UTF-8'))); ?></div>
+                                    <?php if (! empty($sampul['jobsite'])): ?>
+                                        <div class="cover-jobsite">JOBSITE <?php echo e((string) $sampul['jobsite']); ?></div>
+                                    <?php endif; ?>
+                                </div>
 
-                                <?php if (! empty($perusahaan['alamat_kantor_pusat'])): ?>
+                                <?php foreach (($sampul['alamat_lines'] ?? []) as $alLine): ?>
                                     <div class="cover-block">
-                                        ALAMAT KANTOR PUSAT :<br>
-                                        <?php echo e(strtoupper((string) $perusahaan['alamat_kantor_pusat'])); ?>
+                                        <?php echo e((string) ($alLine['label'] ?? '')); ?>: <?php echo e((string) ($alLine['nilai'] ?? '')); ?>
                                     </div>
-                                <?php endif; ?>
-
-                                <?php if (! empty($perusahaan['alamat_kantor_site']) || ! empty($perusahaan['alamat_lokasi_tambang'])): ?>
-                                    <div class="cover-block">
-                                        ALAMAT KANTOR <em>SITE</em> :<br>
-                                        <?php echo e(strtoupper((string) ($perusahaan['alamat_kantor_site'] ?: $perusahaan['alamat_lokasi_tambang']))); ?>
-                                    </div>
-                                <?php endif; ?>
+                                <?php endforeach; ?>
                             </div>
 
                             <div class="cover-block">
-                                PELAKSANAAN AUDIT :<br>
-                                <?php echo e(strtoupper($rentangPelaksanaan)); ?>
+                                <?php echo e((string) (($sampul['tanggal_pelaksanaan'] ?? '') !== '' ? $sampul['tanggal_pelaksanaan'] : mb_strtoupper($rentangPelaksanaan, 'UTF-8'))); ?>
                             </div>
                         </div>
 

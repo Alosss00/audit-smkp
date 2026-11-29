@@ -187,6 +187,7 @@ class LaporanAuditWorkflowService
             ->toArray();
 
         $payload = [
+            'sampul' => app(LaporanDataResolver::class)->sampul($laporan),
             'meta' => [
                 'laporan_id'            => $laporan->id,
                 'audit_sesi_id'         => $sesi->id,
