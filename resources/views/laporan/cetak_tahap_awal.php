@@ -335,7 +335,7 @@ $tglBeritaAcaraFormatted = $tahapAwal->tanggal_berita_acara ? formatTglIndoLengk
                                     <div class="doc-code"><?php echo e($tahapAwal->no_dokumen_header); ?></div>
                                 </td>
                                 <td class="header-logo-col">
-                                    <img src="<?php echo asset('images/logo_archi.png'); ?>" alt="Archi Indonesia">
+                                    <img src="<?php echo e(route('attachments.show', ['type' => 'logo_archi', 'id' => 1])); ?>" alt="Archi Indonesia">
                                 </td>
                             </tr>
                         </table>

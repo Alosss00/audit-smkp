@@ -456,7 +456,7 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                         <?php echo e($projectTitle); ?>
                     </td>
                     <td class="logo-col-right">
-                        <img src="<?php echo asset('images/logo_archi.png'); ?>" alt="Archi Indonesia" class="header-logo-img">
+                        <img src="<?php echo e(route('attachments.show', ['type' => 'logo_archi', 'id' => 1])); ?>" alt="Archi Indonesia" class="header-logo-img">
                     </td>
                 </tr>
             </table>

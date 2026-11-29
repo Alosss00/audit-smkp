@@ -155,7 +155,11 @@ class LogoDinamisPerusahaanTest extends TestCase
             $res->assertStatus(200);
             $res->assertSee('TOKA TINDUNG PROJECT');
             $res->assertSee('attachments/logo_perusahaan/' . $pt->id);
-            $res->assertSee('images/logo_archi.png');
+            $res->assertSee('attachments/logo_archi/1');
         }
+
+        // Endpoint logo_archi mengembalikan 200 OK
+        $this->actingAs($admin)->get(route('attachments.show', ['type' => 'logo_archi', 'id' => 1]))
+            ->assertStatus(200);
     }
 }

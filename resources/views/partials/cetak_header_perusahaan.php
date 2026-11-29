@@ -39,7 +39,7 @@ if ($isTtpGroup && ! $hLogoUrl) {
                 TOKA TINDUNG PROJECT
             </td>
             <td class="header-logo-right" style="width: 22%; border: 1px solid #475569; padding: 6px 10px; text-align: center; vertical-align: middle;">
-                <img src="<?php echo e(asset('images/logo_archi.png')); ?>" alt="Archi Indonesia" style="max-height: 48px; max-width: 100%; object-fit: contain;">
+                <img src="<?php echo e(route('attachments.show', ['type' => 'logo_archi', 'id' => 1])); ?>" alt="Archi Indonesia" style="max-height: 48px; max-width: 100%; object-fit: contain;">
             </td>
         </tr>
     </table>

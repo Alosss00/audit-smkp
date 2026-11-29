@@ -235,6 +235,18 @@ class AttachmentController extends Controller
             return $this->buildSecureFileResponse(Storage::disk('attachments')->path($pt->logo_path));
         }
 
+        if ($type === 'logo_archi') {
+            $privatePath = 'logo_perusahaan/logo_archi.png';
+            if (Storage::disk('attachments')->exists($privatePath)) {
+                return $this->buildSecureFileResponse(Storage::disk('attachments')->path($privatePath));
+            }
+            $publicPath = public_path('images/logo_archi.png');
+            if (is_file($publicPath)) {
+                return $this->buildSecureFileResponse($publicPath);
+            }
+            abort(404, 'Logo Archi Indonesia tidak ditemukan.');
+        }
+
         abort(404, 'Tipe berkas tidak dikenali.');
     }
 

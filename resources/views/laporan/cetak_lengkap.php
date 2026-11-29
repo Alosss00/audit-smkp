@@ -332,7 +332,7 @@ $allPicas = collect()
                     <div style="font-size: 9.5px; font-weight: 500; color: #64748b; margin-top: 2px;">Sesuai Keputusan Direktur Jenderal Mineral dan Batubara No. 185.K/37.04/DJB/2019</div>
                 </td>
                 <td class="logo-col-right">
-                    <img src="<?php echo asset('images/logo_archi.png'); ?>" alt="Archi Indonesia" class="header-logo-img">
+                    <img src="<?php echo e(route('attachments.show', ['type' => 'logo_archi', 'id' => 1])); ?>" alt="Archi Indonesia" class="header-logo-img">
                 </td>
             </tr>
         </table>
