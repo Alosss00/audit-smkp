@@ -26,6 +26,10 @@ class User extends Authenticatable
         'role',
         'area',
         'is_active',
+        'tanda_tangan_path',
+        'tanda_tangan_updated_at',
+        'failed_login_attempts',
+        'locked_until',
     ];
 
     /**
@@ -44,9 +48,12 @@ class User extends Authenticatable
      * @var array<string, string>
      */
     protected $casts = [
-        'email_verified_at' => 'datetime',
-        'password' => 'hashed',
-        'is_active' => 'boolean',
+        'email_verified_at'     => 'datetime',
+        'password'              => 'hashed',
+        'is_active'               => 'boolean',
+        'tanda_tangan_updated_at' => 'datetime',
+        'failed_login_attempts'   => 'integer',
+        'locked_until'            => 'datetime',
     ];
 
     /**
@@ -126,5 +133,25 @@ class User extends Authenticatable
             'auditor'      => 'Auditor Perusahaan',
             default        => ucfirst($this->role),
         };
+    }
+
+    /**
+     * Determine if user account is currently locked due to consecutive failed logins.
+     */
+    public function isLocked(): bool
+    {
+        return $this->locked_until !== null && $this->locked_until->isFuture();
+    }
+
+    /**
+     * Get remaining lockout duration in minutes (rounded up).
+     */
+    public function lockoutRemainingMinutes(): int
+    {
+        if (!$this->isLocked()) {
+            return 0;
+        }
+
+        return (int) ceil(now()->diffInSeconds($this->locked_until) / 60);
     }
 }

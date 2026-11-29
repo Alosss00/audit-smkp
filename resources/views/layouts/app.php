@@ -410,6 +410,10 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
                         <i class="bi bi-journal-check"></i>
                         <span>Sesi Audit Area Saya</span>
                     </a>
+                    <a href="<?php echo route('auditor.laporan.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('auditor.laporan.*') ? 'active' : ''; ?>">
+                        <i class="bi bi-file-earmark-check"></i>
+                        <span>Laporan Audit Disahkan</span>
+                    </a>
                     <a href="<?php echo route('auditor.pica.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('auditor.pica.*') ? 'active' : ''; ?>">
                         <i class="bi bi-tools"></i>
                         <span>Tindak Lanjut PICA</span>
@@ -438,6 +442,26 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
                     <a href="<?php echo route('admin.kriterias.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.kriterias.*') ? 'active' : ''; ?>">
                         <i class="bi bi-list-check"></i>
                         <span>Master Kriteria</span>
+                    </a>
+
+                    <a href="<?php echo route('admin.master-hari-kerja.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.master-hari-kerja.*') ? 'active' : ''; ?>">
+                        <i class="bi bi-calendar2-week"></i>
+                        <span>Master Hari Kerja</span>
+                    </a>
+
+                    <a href="<?php echo route('admin.master-dasar-hukum.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.master-dasar-hukum.*') ? 'active' : ''; ?>">
+                        <i class="bi bi-journal-text"></i>
+                        <span>Master Dasar Hukum</span>
+                    </a>
+
+                    <a href="<?php echo route('admin.master-template-laporan.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.master-template-laporan.*') ? 'active' : ''; ?>">
+                        <i class="bi bi-file-earmark-richtext"></i>
+                        <span>Template Laporan</span>
+                    </a>
+
+                    <a href="<?php echo route('admin.master-aturan-pelaporan.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.master-aturan-pelaporan.*') ? 'active' : ''; ?>">
+                        <i class="bi bi-calendar-event"></i>
+                        <span>Aturan Pelaporan</span>
                     </a>
 
                     <a href="<?php echo route('admin.users.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.users.*') ? 'active' : ''; ?>">
@@ -470,7 +494,7 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
                             <i class="bi bi-person-fill"></i>
                         </div>
                         <div class="overflow-hidden">
-                            <strong class="text-white d-block text-truncate small" style="max-width: 130px;"><?php echo e(auth()->user()->name); ?></strong>
+                            <a href="<?php echo route('profile.show'); ?>" class="text-white text-decoration-none d-block text-truncate small fw-bold" style="max-width: 130px;" title="Profil Akun &amp; Tanda Tangan"><?php echo e(auth()->user()->name); ?></a>
                             <?php if (auth()->user()->isAdmin()): ?>
                                 <span class="badge bg-danger badge-role" style="font-size: 0.65rem; padding: 2px 8px;"><i class="bi bi-shield-lock-fill me-1"></i>Administrator</span>
                             <?php elseif (auth()->user()->isAuditorSmkp()): ?>

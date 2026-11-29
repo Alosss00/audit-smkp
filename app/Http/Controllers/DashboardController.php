@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditDetail;
+use App\Models\AuditLaporan;
 use App\Models\AuditSesi;
 use App\Models\Elemen;
 use App\Models\Kriteria;
@@ -422,8 +423,31 @@ class DashboardController extends Controller
             ];
         }
 
+        // Ringkasan Pelaporan Audit Internal SMKP (Widget Dashboard Fase L5)
+        $laporanQuery = AuditLaporan::with('auditSesi.perusahaan');
+        if ($perusahaanFilterInt || $tahunFilterInt) {
+            $laporanQuery->whereHas('auditSesi', function ($q) use ($perusahaanFilterInt, $tahunFilterInt) {
+                if ($perusahaanFilterInt) {
+                    $q->where('perusahaan_id', $perusahaanFilterInt);
+                }
+                if ($tahunFilterInt) {
+                    $q->where('tahun_periode', $tahunFilterInt);
+                }
+            });
+        }
+        $allLaporans = $laporanQuery->get();
+        $laporanStats = [
+            'total_laporan'    => $allLaporans->count(),
+            'pending_review'   => $allLaporans->whereIn('status', ['draft', 'ditinjau'])->count(),
+            'h14'              => $allLaporans->filter(fn ($l) => $l->status !== 'dilaporkan' && ($d = $l->getHariTersisa()) !== null && $d >= 8 && $d <= 14)->count(),
+            'h7'               => $allLaporans->filter(fn ($l) => $l->status !== 'dilaporkan' && ($d = $l->getHariTersisa()) !== null && $d >= 0 && $d <= 7)->count(),
+            'overdue'          => $allLaporans->filter(fn ($l) => $l->isOverdue())->count(),
+            'belum_dilaporkan' => $allLaporans->whereIn('status', ['disahkan', 'didistribusikan'])->count(),
+        ];
+
         return view('admin.dashboard', compact(
             'stats',
+            'laporanStats',
             'elementLabels',
             'elementScores',
             'elementColors',
@@ -451,21 +475,14 @@ class DashboardController extends Controller
         }
 
         // Base AuditSesi query filtered by user's assigned area
-        $auditQuery = AuditSesi::query();
-        if (! empty($userArea)) {
-            $auditQuery->where('area_audit', $userArea);
-        }
+        $auditQuery = AuditSesi::forUserArea($userArea);
 
         $recentAudits = (clone $auditQuery)->with(['perusahaan', 'user'])->latest()->take(5)->get();
         $allAuditorSessions = (clone $auditQuery)->with(['perusahaan', 'user'])->latest()->get();
 
         // PICA Stats Summary for Auditor (Agregasi berbasis Sub-Elemen per Sesi Audit)
         $basePicas = \App\Models\Pica::select(['id', 'audit_detail_id', 'status', 'tenggat_waktu', 'kategori_temuan'])
-            ->whereHas('auditDetail.auditSesi', function ($q) use ($userArea) {
-                if (! empty($userArea)) {
-                    $q->where('area_audit', $userArea);
-                }
-            })->with([
+            ->whereHas('auditDetail.auditSesi', fn ($q) => $q->forUserArea($userArea))->with([
                 'auditDetail:id,audit_sesi_id,kriteria_id',
                 'auditDetail.kriteria:id,sub_elemen_id',
             ])->get();
@@ -538,20 +555,12 @@ class DashboardController extends Controller
             $findingLabels[] = 'Elemen '.$el->kode_elemen;
 
             // Total non-NA criteria assessed across sessions in user's area for this element (Basis 100% elemen)
-            $totalAssessedInElement = AuditDetail::whereHas('auditSesi', function ($q) use ($userArea) {
-                if (! empty($userArea)) {
-                    $q->where('area_audit', $userArea);
-                }
-            })
+            $totalAssessedInElement = AuditDetail::whereHas('auditSesi', fn ($q) => $q->forUserArea($userArea))
                 ->whereHas('kriteria.subElemen', function ($q) use ($el) {
                     $q->where('elemen_id', $el->id);
                 })->where('is_na', false)->count();
 
-            $count = AuditDetail::whereHas('auditSesi', function ($q) use ($userArea) {
-                if (! empty($userArea)) {
-                    $q->where('area_audit', $userArea);
-                }
-            })
+            $count = AuditDetail::whereHas('auditSesi', fn ($q) => $q->forUserArea($userArea))
                 ->whereHas('kriteria.subElemen', function ($q) use ($el) {
                     $q->where('elemen_id', $el->id);
                 })

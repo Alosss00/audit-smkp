@@ -6,7 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\AuditSesi;
 use App\Models\AuditTahapAwal;
+use App\Models\Perusahaan;
+use App\Models\User;
+use App\Services\HariKerjaAuditService;
+use DomainException;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,10 +61,6 @@ class AuditTahapAwalController extends Controller
                 $tahapAwal->alamat_kantor_pusat = $perusahaan->alamat_kantor_pusat;
                 $changed = true;
             }
-            if (empty($tahapAwal->nama_ktt) && ! empty($perusahaan->nama_ktt_default)) {
-                $tahapAwal->nama_ktt = $perusahaan->nama_ktt_default;
-                $changed = true;
-            }
             if (empty($tahapAwal->periode_audit_label) && $defaultPeriode) {
                 $tahapAwal->periode_audit_label = $defaultPeriode;
                 $changed = true;
@@ -83,16 +84,126 @@ class AuditTahapAwalController extends Controller
             }
         }
 
+        // Cari data Penyusunan Dokumen Tahap Awal Audit periode sebelumnya untuk perusahaan yang sama
+        $prevTahapAwalData = null;
+        $prevTahunLabel = null;
+        $tahunSaatIni = (int) $tahun;
+
+        if ($tahunSaatIni > 0) {
+            $prevSesiQuery = AuditSesi::query()
+                ->where('id', '!=', $sesi->id)
+                ->where('tahun_periode', '<', $tahunSaatIni)
+                ->whereExists(function ($q) {
+                    $q->select(DB::raw(1))
+                        ->from('audit_tahap_awals')
+                        ->whereColumn('audit_tahap_awals.audit_sesi_id', 'audit_sesis.id');
+                })
+                ->orderByDesc('tahun_periode')
+                ->orderByDesc('id');
+
+            if ($sesi->perusahaan_id) {
+                $prevSesiQuery->where('perusahaan_id', $sesi->perusahaan_id);
+            } else {
+                $prevSesiQuery->where('area_audit', $sesi->area_audit);
+            }
+
+            $prevSesi = $prevSesiQuery->first();
+            if ($prevSesi) {
+                $prevTahapAwal = AuditTahapAwal::where('audit_sesi_id', $prevSesi->id)->first();
+                if ($prevTahapAwal) {
+                    $prevTahunLabel = (string) ($prevSesi->tahun_periode ?? ($prevSesi->tanggal_mulai ? $prevSesi->tanggal_mulai->format('Y') : 'Sebelumnya'));
+                    // Semua data tahap awal KECUALI form daftar tim audit (tim_audit_tahap_1, tim_audit_tahap_2, surat tugas)
+                    $prevTahapAwalData = [
+                        'tahun_periode' => $prevTahunLabel,
+                        'data_perusahaan' => [
+                            'nama_perusahaan_auditi' => $prevTahapAwal->nama_perusahaan_auditi ?? '',
+                            'perusahaan_induk' => $prevTahapAwal->perusahaan_induk ?? '',
+                            'jenis_perizinan' => $prevTahapAwal->jenis_perizinan ?? '',
+                            'jenis_komoditas' => $prevTahapAwal->jenis_komoditas ?? '',
+                            'alamat_kantor_site' => $prevTahapAwal->alamat_kantor_site ?? '',
+                            'alamat_lokasi_tambang' => $prevTahapAwal->alamat_lokasi_tambang ?? '',
+                            'alamat_kantor_pusat' => $prevTahapAwal->alamat_kantor_pusat ?? '',
+                        ],
+                        'kinerja_kp' => $prevTahapAwal->kinerja_kp ?? [],
+                        'faktor_penyesuaian' => $prevTahapAwal->faktor_penyesuaian ?? [],
+                        'mandays' => [
+                            'jumlah_pekerja' => $prevTahapAwal->jumlah_pekerja ?? '',
+                            'kelas_risiko' => $prevTahapAwal->kelas_risiko ?? '',
+                            'mandays_awal' => $prevTahapAwal->mandays_awal ?? '',
+                            'faktor_penyesuaian_hari' => $prevTahapAwal->faktor_penyesuaian_hari ?? '',
+                            'total_mandays' => $prevTahapAwal->total_mandays ?? '',
+                            'alokasi_tahap_1' => $prevTahapAwal->alokasi_tahap_1 ?? '',
+                            'alokasi_tahap_2' => $prevTahapAwal->alokasi_tahap_2 ?? '',
+                        ],
+                        'jadwal_pelaksanaan' => [
+                            'tanggal_mulai' => $prevSesi->tanggal_mulai ? $prevSesi->tanggal_mulai->format('Y-m-d') : '',
+                            'tanggal_selesai' => $prevSesi->tanggal_selesai ? $prevSesi->tanggal_selesai->format('Y-m-d') : '',
+                        ],
+                        'kontak_awal' => $prevTahapAwal->kontak_awal ?? [],
+                        'kelayakan_audit' => [
+                            'items' => $prevTahapAwal->kelayakan_audit ?? [],
+                            'kesimpulan' => $prevTahapAwal->kesimpulan_kelayakan ?? '',
+                        ],
+                        'kecukupan_dokumen' => [
+                            'items' => $prevTahapAwal->kecukupan_dokumen ?? [],
+                            'kesimpulan' => $prevTahapAwal->kesimpulan_kecukupan ?? '',
+                        ],
+                        'top_risks_present' => $prevTahapAwal->top_risks_present ?? [],
+                        'top_risks_future' => $prevTahapAwal->top_risks_future ?? [],
+                        'trend_data' => $prevTahapAwal->trend_data ?? [],
+                        'unjuk_kerja_peralatan' => $prevTahapAwal->unjuk_kerja_peralatan ?? [],
+                        'capaian_kli' => $prevTahapAwal->capaian_kli ?? [],
+                        'data_audit_sebelumnya' => $prevTahapAwal->data_audit_sebelumnya ?? [],
+                        'harapan_pemangku' => $prevTahapAwal->harapan_pemangku ?? [],
+                        'pengesahan' => [
+                            'tanggal_berita_acara' => $prevTahapAwal->tanggal_berita_acara ? $prevTahapAwal->tanggal_berita_acara->format('Y-m-d') : '',
+                            'nama_pjo' => $prevTahapAwal->nama_pjo ?? '',
+                            'nama_ktt' => $prevTahapAwal->nama_ktt ?? '',
+                        ],
+                        'metadata_dokumen' => [
+                            'no_dokumen_header' => $prevTahapAwal->no_dokumen_header ?? '',
+                            'no_dokumen_footer' => $prevTahapAwal->no_dokumen_footer ?? '',
+                            'no_revisi' => $prevTahapAwal->no_revisi ?? '',
+                            'tanggal_terbit' => $prevTahapAwal->tanggal_terbit ? $prevTahapAwal->tanggal_terbit->format('Y-m-d') : '',
+                            'tanggal_tinjau_ulang' => $prevTahapAwal->tanggal_tinjau_ulang ? $prevTahapAwal->tanggal_tinjau_ulang->format('Y-m-d') : '',
+                        ],
+                    ];
+                }
+            }
+        }
+
+        $isKontraktor = $perusahaan ? $perusahaan->isKontraktor() : false;
+        $pemegangIupList = $isKontraktor
+            ? Perusahaan::where('kategori', 'Pemegang IUP')
+                ->where('is_active', true)
+                ->orderBy('nama_perusahaan')
+                ->get(['id', 'nama_perusahaan', 'nama_ktt_default'])
+            : collect();
+
         $kondisiPenyesuaian = AuditTahapAwal::getDaftarKondisiPenyesuaian();
         $indikatorKelayakan = AuditTahapAwal::getDaftarIndikatorKelayakan();
         $elemenDokumentasi = AuditTahapAwal::getDaftarElemenDokumentasi();
+        $saranKelasRisiko = $perusahaan ? $perusahaan->kelasRisikoDefault() : null;
+        $rencanaAudit = \App\Models\AuditRencana::where('audit_sesi_id', $sesi->id)->first();
+        $allowedRoles = (array) config('laporan.role_penandatangan', ['admin', 'auditor_smkp']);
+        $penandatanganUsers = User::where('is_active', true)
+            ->whereIn('role', $allowedRoles)
+            ->orderBy('name')
+            ->get(['id', 'name', 'username', 'role']);
 
         return view('admin.audit-sesi.tahap-awal', compact(
             'sesi',
             'tahapAwal',
             'kondisiPenyesuaian',
             'indikatorKelayakan',
-            'elemenDokumentasi'
+            'elemenDokumentasi',
+            'prevTahapAwalData',
+            'prevTahunLabel',
+            'isKontraktor',
+            'pemegangIupList',
+            'saranKelasRisiko',
+            'rencanaAudit',
+            'penandatanganUsers'
         ));
     }
 
@@ -115,23 +226,65 @@ class AuditTahapAwalController extends Controller
                 return array_values(array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : '', $items), fn ($v) => $v !== ''));
             };
 
-            // Clean Tim Audit array
-            $cleanTim = function ($rows) {
+            // Clean & validate Tim Audit array (mendukung user_id opsional tertaut akun aktif)
+            $allowedRoles = (array) config('laporan.role_penandatangan', ['admin', 'auditor_smkp']);
+            $timValidationErrors = [];
+
+            $cleanTim = function ($rows, string $fieldName) use ($allowedRoles, &$timValidationErrors) {
                 if (! is_array($rows)) {
                     return [];
                 }
                 $result = [];
-                foreach ($rows as $r) {
+                $seenUserIds = [];
+
+                foreach ($rows as $idx => $r) {
                     $nama = trim((string) ($r['nama'] ?? ''));
-                    $jabatan = trim((string) ($r['jabatan'] ?? 'Auditor'));
+                    $jabatan = trim((string) ($r['jabatan'] ?? ''));
                     $reg = trim((string) ($r['no_registrasi'] ?? ''));
-                    if ($nama !== '' || $reg !== '') {
-                        $result[] = [
-                            'nama' => $nama,
-                            'jabatan' => $jabatan ?: 'Auditor',
-                            'no_registrasi' => $reg,
-                        ];
+                    $rawUid = $r['user_id'] ?? null;
+                    $hasUid = ($rawUid !== null && $rawUid !== '');
+
+                    if ($nama === '' && $reg === '' && ! $hasUid) {
+                        continue;
                     }
+
+                    $uid = null;
+                    if ($hasUid) {
+                        if (! is_numeric($rawUid) || (int) $rawUid < 1) {
+                            $timValidationErrors["{$fieldName}.{$idx}.user_id"] = 'Akun pengguna tim audit tidak valid.';
+                            continue;
+                        }
+                        $uid = (int) $rawUid;
+                        $user = User::find($uid);
+                        if (! $user || ! $user->is_active || ! in_array($user->role, $allowedRoles, true)) {
+                            $timValidationErrors["{$fieldName}.{$idx}.user_id"] = 'Akun yang dipilih tidak aktif atau role tidak diizinkan sebagai penandatangan.';
+                            continue;
+                        }
+                        if (in_array($uid, $seenUserIds, true)) {
+                            $timValidationErrors["{$fieldName}.{$idx}.user_id"] = 'Satu akun tidak boleh dipilih lebih dari sekali dalam daftar tim yang sama.';
+                            continue;
+                        }
+                        $seenUserIds[] = $uid;
+                        $nama = $user->name;
+                    }
+
+                    if ($jabatan === '') {
+                        $jabatan = 'Auditor';
+                    }
+                    if (! in_array($jabatan, ['Ketua Tim Audit', 'Auditor'], true)) {
+                        $timValidationErrors["{$fieldName}.{$idx}.jabatan"] = 'Jabatan tim audit hanya boleh Ketua Tim Audit atau Auditor.';
+                        continue;
+                    }
+
+                    $entry = [
+                        'nama'          => $nama,
+                        'jabatan'       => $jabatan,
+                        'no_registrasi' => $reg,
+                    ];
+                    if ($uid !== null) {
+                        $entry['user_id'] = $uid;
+                    }
+                    $result[] = $entry;
                 }
 
                 return $result;
@@ -217,7 +370,13 @@ class AuditTahapAwalController extends Controller
                 'catatan_instansi' => $cleanList($auditPrevInput['catatan_instansi'] ?? []),
             ];
 
-            $cleanTim1 = $cleanTim($request->input('tim_audit_tahap_1', []));
+            $cleanTim1 = $cleanTim($request->input('tim_audit_tahap_1', []), 'tim_audit_tahap_1');
+            $cleanTim2 = $cleanTim($request->input('tim_audit_tahap_2', []), 'tim_audit_tahap_2');
+            if (! empty($timValidationErrors)) {
+                DB::rollBack();
+
+                return back()->withErrors($timValidationErrors)->withInput();
+            }
             $ketuaTimVal = trim((string) $request->input('ketua_tim_audit', ''));
             if (! $ketuaTimVal) {
                 foreach ($cleanTim1 as $m) {
@@ -228,6 +387,17 @@ class AuditTahapAwalController extends Controller
                 }
             }
 
+            $faktorInput = $request->input('faktor_penyesuaian', []);
+            if (! is_array($faktorInput)) {
+                $faktorInput = [];
+            }
+            unset($faktorInput['master_faktor_terpilih']);
+
+            $sumberPerhitungan = $request->input('sumber_perhitungan');
+            if (! in_array($sumberPerhitungan, ['tabel', 'manual'], true)) {
+                $sumberPerhitungan = $tahapAwal->sumber_perhitungan;
+            }
+
             $payload = [
                 'no_dokumen_header' => trim((string) $request->input('no_dokumen_header', '')) ?: null,
                 'no_dokumen_footer' => trim((string) $request->input('no_dokumen_footer', '')) ?: null,
@@ -235,6 +405,7 @@ class AuditTahapAwalController extends Controller
                 'tanggal_terbit' => $request->input('tanggal_terbit') ?: null,
                 'tanggal_tinjau_ulang' => $request->input('tanggal_tinjau_ulang') ?: null,
                 'nama_perusahaan_auditi' => trim((string) $request->input('nama_perusahaan_auditi', '')) ?: null,
+                'perusahaan_induk' => trim((string) $request->input('perusahaan_induk', '')) ?: null,
                 'jenis_perizinan' => trim((string) $request->input('jenis_perizinan', '')) ?: null,
                 'jenis_komoditas' => trim((string) $request->input('jenis_komoditas', '')) ?: null,
                 'alamat_kantor_site' => trim((string) $request->input('alamat_kantor_site', '')) ?: null,
@@ -242,7 +413,7 @@ class AuditTahapAwalController extends Controller
                 'alamat_kantor_pusat' => trim((string) $request->input('alamat_kantor_pusat', '')) ?: null,
                 'periode_audit_label' => trim((string) $request->input('periode_audit_label', '')) ?: null,
                 'kinerja_kp' => $request->input('kinerja_kp', []),
-                'faktor_penyesuaian' => $request->input('faktor_penyesuaian', []),
+                'faktor_penyesuaian' => $faktorInput,
                 'jumlah_pekerja' => $request->filled('jumlah_pekerja') ? (int) $request->input('jumlah_pekerja') : null,
                 'kelas_risiko' => trim((string) $request->input('kelas_risiko', '')) ?: null,
                 'mandays_awal' => $request->filled('mandays_awal') ? (float) $request->input('mandays_awal') : null,
@@ -250,15 +421,17 @@ class AuditTahapAwalController extends Controller
                 'total_mandays' => $request->filled('total_mandays') ? (float) $request->input('total_mandays') : null,
                 'alokasi_tahap_1' => $request->filled('alokasi_tahap_1') ? (float) $request->input('alokasi_tahap_1') : null,
                 'alokasi_tahap_2' => trim((string) $request->input('alokasi_tahap_2', '')) ?: null,
+                'sumber_perhitungan' => $sumberPerhitungan,
                 'no_surat_tugas' => trim((string) $request->input('no_surat_tugas', '')) ?: null,
                 'tanggal_surat_tugas' => $request->input('tanggal_surat_tugas') ?: null,
+                'tanggal_surat_tugas_tahap_2' => $request->input('tanggal_surat_tugas_tahap_2') ?: null,
                 'tim_audit_tahap_1' => $cleanTim1,
                 'kontak_awal' => $request->input('kontak_awal', []),
                 'kelayakan_audit' => $request->input('kelayakan_audit', []),
                 'kesimpulan_kelayakan' => $request->input('kesimpulan_kelayakan') ?: null,
                 'kecukupan_dokumen' => $request->input('kecukupan_dokumen', []),
                 'kesimpulan_kecukupan' => $request->input('kesimpulan_kecukupan') ?: null,
-                'tim_audit_tahap_2' => $cleanTim($request->input('tim_audit_tahap_2', [])),
+                'tim_audit_tahap_2' => $cleanTim2,
                 'top_risks_present' => $cleanRisks($request->input('top_risks_present', [])),
                 'top_risks_future' => $cleanRisks($request->input('top_risks_future', [])),
                 'trend_data' => $trendData,
@@ -268,6 +441,7 @@ class AuditTahapAwalController extends Controller
                 'harapan_pemangku' => $cleanList($request->input('harapan_pemangku', [])),
                 'tanggal_berita_acara' => $request->input('tanggal_berita_acara') ?: null,
                 'ketua_tim_audit' => $ketuaTimVal ?: null,
+                'nama_pjo' => trim((string) $request->input('nama_pjo', '')) ?: null,
                 'nama_ktt' => trim((string) $request->input('nama_ktt', '')) ?: null,
             ];
 
@@ -314,6 +488,47 @@ class AuditTahapAwalController extends Controller
     }
 
     /**
+     * Hitung hari kerja audit berdasarkan tabel acuan & faktor penyesuaian (JSON endpoint).
+     */
+    public function hitungHariKerja(Request $request, int|string $id, HariKerjaAuditService $service): JsonResponse
+    {
+        AuditSesi::findOrFail($id);
+
+        $validated = $request->validate([
+            'jumlah_pekerja'          => 'required|integer|min:1',
+            'kelas_risiko'            => 'required|string|in:Tinggi,Menengah,Sedang,Rendah',
+            'faktor_penyesuaian_hari' => 'nullable|numeric|min:-365|max:365',
+            'kondisi_ya'              => 'nullable|array',
+            'kondisi_ya.*'            => 'integer|min:1|max:7',
+        ], [
+            'jumlah_pekerja.required' => 'Jumlah pekerja auditi wajib diisi.',
+            'jumlah_pekerja.integer'  => 'Jumlah pekerja harus berupa bilangan bulat.',
+            'jumlah_pekerja.min'      => 'Jumlah pekerja minimal 1 orang.',
+            'kelas_risiko.required'   => 'Kelas risiko wajib dipilih.',
+            'kelas_risiko.in'         => 'Kelas risiko tidak valid.',
+        ]);
+
+        try {
+            $result = $service->hitung(
+                (int) $validated['jumlah_pekerja'],
+                (string) $validated['kelas_risiko'],
+                (float) ($validated['faktor_penyesuaian_hari'] ?? 0),
+                $validated['kondisi_ya'] ?? []
+            );
+
+            return response()->json([
+                'success' => true,
+                'data'    => $result,
+            ]);
+        } catch (DomainException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
      * Reset Tahap Awal Audit form to empty/blank state.
      */
     public function resetPreset(int|string $id): RedirectResponse
@@ -353,14 +568,12 @@ class AuditTahapAwalController extends Controller
             if (empty($userArea)) {
                 abort(403, 'Akun Anda belum ditugaskan ke area kerja manapun. Hubungi Administrator.');
             }
-            $query->where(function ($q) use ($userArea) {
-                $q->where('area_audit', $userArea)
-                    ->orWhere('area_audit', 'like', '%'.$userArea.'%');
-            });
+            $query->forUserArea($userArea);
         }
 
         $sesi = $query->findOrFail($id);
         $tahapAwal = AuditTahapAwal::getOrCreateForSesi($sesi);
+        $isKontraktor = $sesi->perusahaan ? $sesi->perusahaan->isKontraktor() : false;
 
         $kondisiPenyesuaian = AuditTahapAwal::getDaftarKondisiPenyesuaian();
         $indikatorKelayakan = AuditTahapAwal::getDaftarIndikatorKelayakan();
@@ -371,7 +584,8 @@ class AuditTahapAwalController extends Controller
             'tahapAwal',
             'kondisiPenyesuaian',
             'indikatorKelayakan',
-            'elemenDokumentasi'
+            'elemenDokumentasi',
+            'isKontraktor'
         ));
     }
 }

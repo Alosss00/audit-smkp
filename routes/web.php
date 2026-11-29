@@ -1,10 +1,19 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLampiranLaporanController;
+use App\Http\Controllers\Admin\AuditLaporanController;
+use App\Http\Controllers\Admin\AuditLaporanProfilController;
+use App\Http\Controllers\Admin\AuditOfiController;
 use App\Http\Controllers\Admin\AuditOversightController;
+use App\Http\Controllers\Admin\AuditRencanaController;
 use App\Http\Controllers\Admin\AuditSesiAdminController;
 use App\Http\Controllers\Admin\AuditTahapAwalController;
 use App\Http\Controllers\Admin\ElemenController;
 use App\Http\Controllers\Admin\KriteriaController;
+use App\Http\Controllers\Admin\MasterAturanPelaporanController;
+use App\Http\Controllers\Admin\MasterDasarHukumController;
+use App\Http\Controllers\Admin\MasterHariKerjaAuditController;
+use App\Http\Controllers\Admin\MasterTemplateLaporanController;
 use App\Http\Controllers\Admin\PicaController as AdminPicaController;
 use App\Http\Controllers\Admin\PerusahaanController;
 use App\Http\Controllers\Admin\SubElemenController;
@@ -41,6 +50,13 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
     // Secure Authenticated Media & Attachment Delivery
     Route::get('/attachments/{type}/{id}/{filename?}', [\App\Http\Controllers\AttachmentController::class, 'show'])->name('attachments.show');
 
+    // Profil Pengguna & Pengelolaan Foto Tanda Tangan Pribadi (Fase M6)
+    Route::get('/profil', [\App\Http\Controllers\ProfileController::class, 'show'])->name('profile.show');
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::post('/profil/tanda-tangan', [\App\Http\Controllers\ProfileController::class, 'uploadSignature'])->name('profile.signature.upload');
+        Route::delete('/profil/tanda-tangan', [\App\Http\Controllers\ProfileController::class, 'deleteSignature'])->name('profile.signature.delete');
+    });
+
     // Administrator & Auditor SMKP Routes (Dashboard, Penilaian & Monitoring)
     Route::middleware('role:admin,auditor_smkp')->prefix('admin')->as('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
@@ -63,8 +79,20 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         // Audit Sesi & Matrix Scoring & Tahap Awal Audit (TT-MGT-FRS-026L)
         Route::get('/audit-sesi/{id}/tahap-awal', [AuditTahapAwalController::class, 'edit'])->name('audit-sesi.tahap-awal');
         Route::put('/audit-sesi/{id}/tahap-awal', [AuditTahapAwalController::class, 'update'])->name('audit-sesi.tahap-awal.update');
+        Route::post('/audit-sesi/{id}/tahap-awal/hitung-hari', [AuditTahapAwalController::class, 'hitungHariKerja'])
+            ->middleware('throttle:30,1')
+            ->name('audit-sesi.tahap-awal.hitung-hari');
         Route::post('/audit-sesi/{id}/tahap-awal/reset', [AuditTahapAwalController::class, 'resetPreset'])->name('audit-sesi.tahap-awal.reset');
         Route::get('/audit-sesi/{id}/tahap-awal/cetak', [AuditTahapAwalController::class, 'cetak'])->name('audit-sesi.tahap-awal.cetak');
+
+        // Rencana Audit (Formulir TT-MGT-FRS-026A)
+        Route::get('/audit-sesi/{id}/rencana', [AuditRencanaController::class, 'edit'])->name('audit-sesi.rencana.edit');
+        Route::get('/audit-sesi/{id}/rencana/cetak', [AuditRencanaController::class, 'cetak'])->name('audit-sesi.rencana.cetak');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::put('/audit-sesi/{id}/rencana', [AuditRencanaController::class, 'update'])->name('audit-sesi.rencana.update');
+            Route::post('/audit-sesi/{id}/rencana/finalisasi', [AuditRencanaController::class, 'finalize'])->name('audit-sesi.rencana.finalize');
+            Route::post('/audit-sesi/{id}/rencana/salin-tim-tahap-2', [AuditRencanaController::class, 'copyTimTahap2'])->name('audit-sesi.rencana.copy-tim');
+        });
         Route::get('/audit-sesi/{id}/matrix', [AuditSesiAdminController::class, 'matrix'])->name('audit-sesi.matrix');
         Route::post('/audit-sesi/{id}/matrix', [AuditSesiAdminController::class, 'updateMatrix'])->name('audit-sesi.matrix.update');
         Route::get('/audit-sesi/{id}/rekap', [AuditSesiAdminController::class, 'rekap'])->name('audit-sesi.rekap');
@@ -72,6 +100,56 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::get('/audit-sesi/{id}/cetak-lengkap', [AuditSesiAdminController::class, 'cetakLengkap'])->name('audit-sesi.cetak-lengkap');
         Route::get('/audit-sesi/{id}/cetak', [AuditSesiAdminController::class, 'cetak'])->name('audit-sesi.cetak');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian', [AuditSesiAdminController::class, 'cetakKetidaksesuaian'])->name('audit-sesi.cetak-ketidaksesuaian');
+        Route::get('/audit-sesi/{id}/cetak-kesesuaian', [AuditSesiAdminController::class, 'cetakKesesuaian'])->name('audit-sesi.cetak-kesesuaian');
+
+        // Formulir OFI (TT-MGT-FRS-026G)
+        Route::get('/audit-sesi/{id}/ofi', [AuditOfiController::class, 'index'])->name('audit-sesi.ofi.index');
+        Route::get('/audit-sesi/{id}/ofi/cetak', [AuditOfiController::class, 'cetak'])->name('audit-sesi.ofi.cetak');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::post('/audit-sesi/{id}/ofi', [AuditOfiController::class, 'store'])->name('audit-sesi.ofi.store');
+            Route::put('/audit-sesi/{id}/ofi/{ofiId}', [AuditOfiController::class, 'update'])->name('audit-sesi.ofi.update');
+            Route::delete('/audit-sesi/{id}/ofi/{ofiId}', [AuditOfiController::class, 'destroy'])->name('audit-sesi.ofi.destroy');
+        });
+
+        // Profil & Informasi Umum Laporan Audit Internal SMKP (Fase L1)
+        Route::get('/audit-sesi/{id}/laporan/profil', [AuditLaporanProfilController::class, 'edit'])->name('audit-sesi.laporan.profil');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::put('/audit-sesi/{id}/laporan/profil', [AuditLaporanProfilController::class, 'update'])->name('audit-sesi.laporan.profil.update');
+            Route::post('/audit-sesi/{id}/laporan/profil/salin-tahap-awal', [AuditLaporanProfilController::class, 'copyFromTahapAwal'])->name('audit-sesi.laporan.profil.copy-tahap-awal');
+            Route::post('/audit-sesi/{id}/laporan/profil/salin-periode-sebelumnya', [AuditLaporanProfilController::class, 'copyFromPreviousPeriod'])->name('audit-sesi.laporan.profil.copy-prev-period');
+        });
+
+        // Alur Pengesahan, Snapshot, & Distribusi Laporan Audit Internal SMKP (Fase L2 & L3)
+        Route::get('/audit-sesi/{id}/laporan', [AuditLaporanController::class, 'show'])->name('audit-sesi.laporan.show');
+        Route::get('/audit-sesi/{id}/laporan/cetak', [AuditLaporanController::class, 'cetak'])->name('audit-sesi.laporan.cetak');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::put('/audit-sesi/{id}/laporan/metadata', [AuditLaporanController::class, 'updateMetadata'])->name('audit-sesi.laporan.metadata');
+            Route::put('/audit-sesi/{id}/laporan/konten-bab', [AuditLaporanController::class, 'updateKontenBab'])->name('audit-sesi.laporan.konten-bab');
+            Route::put('/audit-sesi/{id}/laporan/penutup-lampiran', [AuditLaporanController::class, 'updatePenutupLampiran'])->name('audit-sesi.laporan.penutup-lampiran');
+            Route::post('/audit-sesi/{id}/laporan/tanda-tangan', [AuditLaporanController::class, 'signPenutup'])->name('audit-sesi.laporan.sign');
+            Route::put('/audit-sesi/{id}/laporan/teks-override', [AuditLaporanController::class, 'updateTeksOverride'])->name('audit-sesi.laporan.teks-override');
+            Route::post('/audit-sesi/{id}/laporan/verifikasi-hash', [AuditLaporanController::class, 'verifyHash'])->name('audit-sesi.laporan.verify-hash');
+            Route::post('/audit-sesi/{id}/laporan/ajukan-tinjauan', [AuditLaporanController::class, 'submitReview'])->name('audit-sesi.laporan.submit-review');
+            Route::post('/audit-sesi/{id}/laporan/sahkan', [AuditLaporanController::class, 'approve'])->name('audit-sesi.laporan.approve');
+            Route::post('/audit-sesi/{id}/laporan/distribusi', [AuditLaporanController::class, 'storeDistribusi'])->name('audit-sesi.laporan.distribusi.store');
+            Route::delete('/audit-sesi/{id}/laporan/distribusi/{distId}', [AuditLaporanController::class, 'destroyDistribusi'])->name('audit-sesi.laporan.distribusi.destroy');
+            Route::post('/audit-sesi/{id}/laporan/dilaporkan', [AuditLaporanController::class, 'markReported'])->name('audit-sesi.laporan.mark-reported');
+            Route::patch('/audit-sesi/{id}/laporan/jadwal-status', [AuditLaporanController::class, 'updateJadwalStatus'])->name('audit-sesi.laporan.jadwal-status');
+            Route::post('/audit-sesi/{id}/laporan/dokumen-acuan', [AuditLaporanController::class, 'storeDokumenAcuan'])->name('audit-sesi.laporan.dokumen-acuan.store');
+            Route::delete('/audit-sesi/{id}/laporan/dokumen-acuan/{docId}', [AuditLaporanController::class, 'destroyDokumenAcuan'])->name('audit-sesi.laporan.dokumen-acuan.destroy');
+        });
+
+        // Formulir Lampiran Laporan (Fase L4: Daftar Hadir, Respon Manajemen, Hasil Audit IUJP)
+        Route::get('/audit-sesi/{id}/laporan/lampiran', [AuditLampiranLaporanController::class, 'index'])->name('audit-sesi.laporan.lampiran');
+        Route::get('/audit-sesi/{id}/laporan/daftar-hadir/{jenis}/cetak', [AuditLampiranLaporanController::class, 'cetakDaftarHadir'])->name('audit-sesi.laporan.daftar-hadir.cetak');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::put('/audit-sesi/{id}/laporan/daftar-hadir/{jenis}', [AuditLampiranLaporanController::class, 'saveDaftarHadir'])->name('audit-sesi.laporan.daftar-hadir.save');
+            Route::post('/audit-sesi/{id}/laporan/daftar-hadir/{jenis}/prefill', [AuditLampiranLaporanController::class, 'prefillDaftarHadir'])->name('audit-sesi.laporan.daftar-hadir.prefill');
+            Route::put('/audit-sesi/{id}/laporan/respon-manajemen', [AuditLampiranLaporanController::class, 'saveResponManajemen'])->name('audit-sesi.laporan.respon-manajemen.save');
+            Route::post('/audit-sesi/{id}/laporan/respon-manajemen/prefill', [AuditLampiranLaporanController::class, 'prefillResponManajemen'])->name('audit-sesi.laporan.respon-manajemen.prefill');
+            Route::post('/audit-sesi/{id}/laporan/iujp', [AuditLampiranLaporanController::class, 'storeIujp'])->name('audit-sesi.laporan.iujp.store');
+            Route::delete('/audit-sesi/{id}/laporan/iujp/{iujpId}', [AuditLampiranLaporanController::class, 'destroyIujp'])->name('audit-sesi.laporan.iujp.destroy');
+        });
         Route::get('/audit-sesi/{id}/export-excel', [AuditSesiAdminController::class, 'exportExcel'])->name('audit-sesi.export-excel');
         Route::post('/audit-sesi/{id}/finalisasi', [AuditSesiAdminController::class, 'finalisasi'])->name('audit-sesi.finalisasi');
         Route::post('/audit-sesi/{id}/restore', [AuditSesiAdminController::class, 'restore'])->name('audit-sesi.restore');
@@ -98,9 +176,49 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
             Route::resource('kriterias', KriteriaController::class);
             
             Route::patch('/perusahaans/{id}/toggle-status', [PerusahaanController::class, 'toggleStatus'])->name('perusahaans.toggle-status');
+            Route::put('/perusahaans/{id}/legalitas', [PerusahaanController::class, 'updateLegalitas'])
+                ->middleware('throttle:30,1')
+                ->name('perusahaans.legalitas.update');
             Route::post('/perusahaans/{id}/restore', [PerusahaanController::class, 'restore'])->name('perusahaans.restore');
             Route::delete('/perusahaans/{id}/force-delete', [PerusahaanController::class, 'forceDelete'])->name('perusahaans.force-delete');
             Route::resource('perusahaans', PerusahaanController::class);
+
+            // Master Hari Kerja Audit (Fase 1 Perangkat Audit SMKP)
+            Route::get('/master-hari-kerja', [MasterHariKerjaAuditController::class, 'index'])->name('master-hari-kerja.index');
+            Route::get('/master-hari-kerja/template', [MasterHariKerjaAuditController::class, 'downloadTemplate'])->name('master-hari-kerja.template');
+
+            // Master Dasar Hukum, Template Laporan, & Aturan Pelaporan + Revisi Laporan (Fase L2)
+            Route::get('/master-dasar-hukum', [MasterDasarHukumController::class, 'index'])->name('master-dasar-hukum.index');
+            Route::get('/master-template-laporan', [MasterTemplateLaporanController::class, 'index'])->name('master-template-laporan.index');
+            Route::get('/master-aturan-pelaporan', [MasterAturanPelaporanController::class, 'index'])->name('master-aturan-pelaporan.index');
+
+            Route::middleware('throttle:30,1')->group(function () {
+                Route::post('/audit-sesi/{id}/laporan/revisi', [AuditLaporanController::class, 'reopenRevision'])->name('audit-sesi.laporan.reopen-revision');
+
+                Route::post('/master-dasar-hukum', [MasterDasarHukumController::class, 'store'])->name('master-dasar-hukum.store');
+                Route::put('/master-dasar-hukum/{id}', [MasterDasarHukumController::class, 'update'])->name('master-dasar-hukum.update');
+                Route::patch('/master-dasar-hukum/{id}/toggle-verify', [MasterDasarHukumController::class, 'toggleVerify'])->name('master-dasar-hukum.toggle-verify');
+                Route::delete('/master-dasar-hukum/{id}', [MasterDasarHukumController::class, 'destroy'])->name('master-dasar-hukum.destroy');
+
+                Route::put('/master-template-laporan/{id}', [MasterTemplateLaporanController::class, 'update'])->name('master-template-laporan.update');
+                Route::patch('/master-template-laporan/{id}/toggle-verify', [MasterTemplateLaporanController::class, 'toggleVerify'])->name('master-template-laporan.toggle-verify');
+                Route::post('/master-template-laporan/{id}/reset', [MasterTemplateLaporanController::class, 'reset'])->name('master-template-laporan.reset');
+
+                Route::post('/master-aturan-pelaporan', [MasterAturanPelaporanController::class, 'store'])->name('master-aturan-pelaporan.store');
+                Route::put('/master-aturan-pelaporan/{id}', [MasterAturanPelaporanController::class, 'update'])->name('master-aturan-pelaporan.update');
+                Route::patch('/master-aturan-pelaporan/{id}/toggle-verify', [MasterAturanPelaporanController::class, 'toggleVerify'])->name('master-aturan-pelaporan.toggle-verify');
+                Route::delete('/master-aturan-pelaporan/{id}', [MasterAturanPelaporanController::class, 'destroy'])->name('master-aturan-pelaporan.destroy');
+            });
+            Route::middleware('throttle:30,1')->group(function () {
+                Route::post('/master-hari-kerja', [MasterHariKerjaAuditController::class, 'store'])->name('master-hari-kerja.store');
+                Route::put('/master-hari-kerja/{id}', [MasterHariKerjaAuditController::class, 'update'])->name('master-hari-kerja.update');
+                Route::patch('/master-hari-kerja/{id}/toggle-verify', [MasterHariKerjaAuditController::class, 'toggleVerify'])->name('master-hari-kerja.toggle-verify');
+                Route::delete('/master-hari-kerja/{id}', [MasterHariKerjaAuditController::class, 'destroy'])->name('master-hari-kerja.destroy');
+                Route::post('/master-hari-kerja/{id}/restore', [MasterHariKerjaAuditController::class, 'restore'])->name('master-hari-kerja.restore');
+                Route::delete('/master-hari-kerja/{id}/force-delete', [MasterHariKerjaAuditController::class, 'forceDelete'])->name('master-hari-kerja.force-delete');
+                Route::post('/master-hari-kerja/import-preview', [MasterHariKerjaAuditController::class, 'importPreview'])->name('master-hari-kerja.import-preview');
+                Route::post('/master-hari-kerja/import-confirm', [MasterHariKerjaAuditController::class, 'importConfirm'])->name('master-hari-kerja.import-confirm');
+            });
 
             // Log Aktivitas User & Audit Trail Perubahan File
             Route::get('/audit-logs', [\App\Http\Controllers\Admin\AuditLogController::class, 'index'])->name('audit-logs.index');
@@ -118,6 +236,7 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
 
             // User Management CRUD with Rate Limiting
             Route::middleware('throttle:30,1')->group(function () {
+                Route::post('/users/{id}/unlock', [UserController::class, 'unlock'])->name('users.unlock');
                 Route::patch('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
                 Route::post('/users/{id}/restore', [UserController::class, 'restore'])->name('users.restore');
                 Route::delete('/users/{id}/force-delete', [UserController::class, 'forceDelete'])->name('users.force-delete');
@@ -137,8 +256,21 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::get('/audit-sesi/{id}/cetak-lengkap', [AuditSesiController::class, 'cetakLengkap'])->name('audit-sesi.cetak-lengkap');
         Route::get('/audit-sesi/{id}/cetak', [AuditSesiController::class, 'cetak'])->name('audit-sesi.cetak');
         Route::get('/audit-sesi/{id}/cetak-tahap-awal', [AuditTahapAwalController::class, 'cetak'])->name('audit-sesi.cetak-tahap-awal');
+        Route::get('/audit-sesi/{id}/rencana', [AuditRencanaController::class, 'showForAuditor'])->name('audit-sesi.rencana.show');
+        Route::get('/audit-sesi/{id}/rencana/cetak', [AuditRencanaController::class, 'cetak'])->name('audit-sesi.rencana.cetak');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian', [AuditSesiController::class, 'cetakKetidaksesuaian'])->name('audit-sesi.cetak-ketidaksesuaian');
+        Route::get('/audit-sesi/{id}/cetak-kesesuaian', [AuditSesiController::class, 'cetakKesesuaian'])->name('audit-sesi.cetak-kesesuaian');
+        Route::get('/audit-sesi/{id}/ofi', [AuditOfiController::class, 'indexForAuditor'])->name('audit-sesi.ofi.index');
+        Route::get('/audit-sesi/{id}/ofi/cetak', [AuditOfiController::class, 'cetak'])->name('audit-sesi.ofi.cetak');
+        Route::get('/audit-sesi/{id}/laporan/profil', [AuditLaporanProfilController::class, 'showForAuditor'])->name('audit-sesi.laporan.profil');
+        Route::get('/audit-sesi/{id}/laporan', [AuditLaporanController::class, 'showForAuditor'])->name('audit-sesi.laporan.show');
+        Route::get('/audit-sesi/{id}/laporan/cetak', [AuditLaporanController::class, 'cetak'])->name('audit-sesi.laporan.cetak');
+        Route::get('/audit-sesi/{id}/laporan/lampiran', [AuditLampiranLaporanController::class, 'showForAuditor'])->name('audit-sesi.laporan.lampiran');
+        Route::get('/audit-sesi/{id}/laporan/daftar-hadir/{jenis}/cetak', [AuditLampiranLaporanController::class, 'cetakDaftarHadir'])->name('audit-sesi.laporan.daftar-hadir.cetak');
         Route::get('/audit-sesi/{id}/export-excel', [AuditSesiController::class, 'exportExcel'])->name('audit-sesi.export-excel');
+
+        // Menu Laporan Audit Disahkan (Fase L5)
+        Route::get('/laporan-audit', [AuditLaporanController::class, 'indexForAuditor'])->name('laporan.index');
 
         // Modul PICA (Tindak Lanjut Perbaikan Temuan Audit oleh Auditee / PIC Area)
         Route::get('/pica', [PicaController::class, 'index'])->name('pica.index');

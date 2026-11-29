@@ -156,6 +156,9 @@ ob_start();
                             </td>
                             <td class="text-end">
                                 <div class="d-flex justify-content-end gap-1">
+                                    <button type="button" class="btn btn-sm btn-light rounded-circle" data-bs-toggle="modal" data-bs-target="#modalLegalitasPerusahaan<?php echo e($perusahaan->id); ?>" title="Data Legalitas (Izin, WIUP, FS, Lingkungan)">
+                                        <i class="bi bi-file-earmark-check-fill <?php echo $perusahaan->legalitas ? 'text-primary' : 'text-secondary'; ?>"></i>
+                                    </button>
                                     <button type="button" class="btn btn-sm btn-light rounded-circle" data-bs-toggle="modal" data-bs-target="#modalEditPerusahaan<?php echo e($perusahaan->id); ?>" title="Edit">
                                         <i class="bi bi-pencil-fill text-warning"></i>
                                     </button>
@@ -202,7 +205,7 @@ ob_start();
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <form action="<?php echo route('admin.perusahaans.update', $perusahaan->id); ?>" method="POST">
+                    <form action="<?php echo route('admin.perusahaans.update', $perusahaan->id); ?>" method="POST" enctype="multipart/form-data">
                         <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
                         <input type="hidden" name="_method" value="PUT">
                         <div class="modal-body py-3">
@@ -216,6 +219,10 @@ ob_start();
                                     <input type="text" name="kode_perusahaan" class="form-control" value="<?php echo e($perusahaan->kode_perusahaan); ?>" placeholder="Contoh: PT-MSM">
                                 </div>
                                 <div class="col-md-6">
+                                    <label class="form-label fw-semibold text-slate-800">Nama Jobsite (Kontraktor/Subkontraktor)</label>
+                                    <input type="text" name="nama_jobsite" class="form-control" maxlength="150" value="<?php echo e($perusahaan->nama_jobsite ?? ''); ?>" placeholder="Contoh: Toka Tindung Project">
+                                </div>
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold text-slate-800">Kategori Perusahaan <span class="text-danger">*</span></label>
                                     <select name="kategori" class="form-select" required>
                                         <option value="Pemegang IUP" <?php echo $perusahaan->kategori == 'Pemegang IUP' ? 'selected' : ''; ?>>Pemegang IUP</option>
@@ -225,7 +232,17 @@ ob_start();
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold text-slate-800">Nama KTT (Kepala Teknik Tambang)</label>
+                                    <label class="form-label fw-semibold text-slate-800">Klasifikasi Jenis Usaha (SMKP)</label>
+                                    <select name="jenis_usaha" class="form-select">
+                                        <option value="">-- Belum Ditentukan --</option>
+                                        <?php foreach (\App\Models\Perusahaan::JENIS_USAHA_OPTIONS as $juKey => $juLabel): ?>
+                                            <option value="<?php echo e($juKey); ?>" <?php echo $perusahaan->jenis_usaha === $juKey ? 'selected' : ''; ?>><?php echo e($juLabel); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <small class="text-muted">Menentukan saran Kelas Risiko &amp; matriks penandatangan Rencana Audit.</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold text-slate-800">Nama KTT/PJO</label>
                                     <input type="text" name="nama_ktt_default" class="form-control" value="<?php echo e($perusahaan->nama_ktt_default); ?>" placeholder="Contoh: Tejo Prihantoro">
                                 </div>
                                 <div class="col-md-7">
@@ -248,6 +265,21 @@ ob_start();
                                     <label class="form-label fw-semibold text-slate-800">Alamat Kantor Pusat</label>
                                     <textarea name="alamat_kantor_pusat" class="form-control" rows="2" placeholder="Alamat lengkap kantor pusat perusahaan"><?php echo e($perusahaan->alamat_kantor_pusat); ?></textarea>
                                 </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold text-slate-800">Logo Perusahaan (Opsional — PNG/JPG/JPEG, maks. 2 MB)</label>
+                                    <input type="file" name="logo" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+                                    <?php if (! empty($perusahaan->logo_path)): ?>
+                                        <div class="d-flex align-items-center gap-3 mt-2 p-2 border rounded-3 bg-light">
+                                            <img src="<?php echo e(route('attachments.show', ['type' => 'logo_perusahaan', 'id' => $perusahaan->id])); ?>" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="checkbox" name="hapus_logo" value="1" id="hapusLogo<?php echo e($perusahaan->id); ?>">
+                                                <label class="form-check-label small text-danger fw-semibold" for="hapusLogo<?php echo e($perusahaan->id); ?>">Hapus logo tersimpan</label>
+                                            </div>
+                                        </div>
+                                    <?php else: ?>
+                                        <small class="text-muted">Biarkan kosong jika cetakan laporan tidak memerlukan logo di header.</small>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                             <div class="form-check form-switch mt-3">
                                 <input class="form-check-input" type="checkbox" name="is_active" id="editActive<?php echo e($perusahaan->id); ?>" value="1" <?php echo $perusahaan->is_active ? 'checked' : ''; ?>>
@@ -257,6 +289,105 @@ ob_start();
                         <div class="modal-footer border-top-0 pt-0">
                             <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
                             <button type="submit" class="btn btn-primary rounded-pill px-4">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Legalitas Perusahaan -->
+        <?php $leg = $perusahaan->legalitas; ?>
+        <div class="modal fade" id="modalLegalitasPerusahaan<?php echo e($perusahaan->id); ?>" tabindex="-1" aria-labelledby="modalLegalitasLabel<?php echo e($perusahaan->id); ?>" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header border-bottom-0 pb-0">
+                        <div>
+                            <h5 class="modal-title fw-bold text-slate-800" id="modalLegalitasLabel<?php echo e($perusahaan->id); ?>">
+                                <i class="bi bi-file-earmark-check-fill text-primary me-2"></i>Data Legalitas &amp; Wilayah Izin
+                            </h5>
+                            <small class="text-muted"><?php echo e($perusahaan->nama_perusahaan); ?> — untuk Bab 2.1 Laporan Audit Internal SMKP</small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="<?php echo e(route('admin.perusahaans.legalitas.update', $perusahaan->id)); ?>" method="POST">
+                        <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
+                        <input type="hidden" name="_method" value="PUT">
+                        <div class="modal-body py-3">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Jenis Izin Usaha</label>
+                                    <select name="jenis_izin" class="form-select">
+                                        <option value="">-- Pilih Jenis Izin --</option>
+                                        <?php foreach (\App\Models\PerusahaanLegalitas::JENIS_IZIN_OPTIONS as $jiKey => $jiLabel): ?>
+                                            <option value="<?php echo e($jiKey); ?>" <?php echo ($leg?->jenis_izin ?? '') === $jiKey ? 'selected' : ''; ?>><?php echo e($jiLabel); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Status Izin</label>
+                                    <input type="text" name="status_izin" class="form-control" value="<?php echo e($leg?->status_izin ?? ''); ?>" placeholder="Contoh: Operasi Produksi / Aktif">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Nomor SK Izin</label>
+                                    <input type="text" name="nomor_sk_izin" class="form-control" value="<?php echo e($leg?->nomor_sk_izin ?? ''); ?>" placeholder="Contoh: 123/1/IUP/PMDN/2020">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Tanggal SK Izin</label>
+                                    <input type="date" name="tanggal_sk" class="form-control" value="<?php echo e($leg?->tanggal_sk ? $leg->tanggal_sk->format('Y-m-d') : ''); ?>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Tanggal Mulai Berlaku</label>
+                                    <input type="date" name="tanggal_mulai_berlaku" class="form-control" value="<?php echo e($leg?->tanggal_mulai_berlaku ? $leg->tanggal_mulai_berlaku->format('Y-m-d') : ''); ?>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Tanggal Berakhir</label>
+                                    <input type="date" name="tanggal_berakhir" class="form-control" value="<?php echo e($leg?->tanggal_berakhir ? $leg->tanggal_berakhir->format('Y-m-d') : ''); ?>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Kode WIUP / Wilayah</label>
+                                    <input type="text" name="kode_wiup" class="form-control font-monospace" value="<?php echo e($leg?->kode_wiup ?? ''); ?>" placeholder="Contoh: 123456789012345">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Luas Wilayah (Ha)</label>
+                                    <input type="number" step="0.01" min="0" name="luas_ha" class="form-control" value="<?php echo e($leg?->luas_ha ?? ''); ?>" placeholder="Contoh: 1250.50">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Lokasi Desa / Kelurahan</label>
+                                    <input type="text" name="lokasi_desa" class="form-control" value="<?php echo e($leg?->lokasi_desa ?? ''); ?>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Lokasi Kecamatan</label>
+                                    <input type="text" name="lokasi_kecamatan" class="form-control" value="<?php echo e($leg?->lokasi_kecamatan ?? ''); ?>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Lokasi Kabupaten / Kota</label>
+                                    <input type="text" name="lokasi_kabupaten" class="form-control" value="<?php echo e($leg?->lokasi_kabupaten ?? ''); ?>">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-slate-800">Lokasi Provinsi</label>
+                                    <input type="text" name="lokasi_provinsi" class="form-control" value="<?php echo e($leg?->lokasi_provinsi ?? ''); ?>">
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-bold text-slate-800">Nomor Persetujuan Studi Kelayakan</label>
+                                    <input type="text" name="nomor_persetujuan_studi_kelayakan" class="form-control" value="<?php echo e($leg?->nomor_persetujuan_studi_kelayakan ?? ''); ?>">
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-bold text-slate-800">Tanggal Persetujuan Studi Kelayakan</label>
+                                    <input type="date" name="tanggal_persetujuan_studi_kelayakan" class="form-control" value="<?php echo e($leg?->tanggal_persetujuan_studi_kelayakan ? $leg->tanggal_persetujuan_studi_kelayakan->format('Y-m-d') : ''); ?>">
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-bold text-slate-800">Nomor Persetujuan Dokumen Lingkungan</label>
+                                    <input type="text" name="nomor_persetujuan_dokumen_lingkungan" class="form-control" value="<?php echo e($leg?->nomor_persetujuan_dokumen_lingkungan ?? ''); ?>">
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-bold text-slate-800">Tanggal Persetujuan Dokumen Lingkungan</label>
+                                    <input type="date" name="tanggal_persetujuan_dokumen_lingkungan" class="form-control" value="<?php echo e($leg?->tanggal_persetujuan_dokumen_lingkungan ? $leg->tanggal_persetujuan_dokumen_lingkungan->format('Y-m-d') : ''); ?>">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-top-0 pt-0">
+                            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4">Simpan Legalitas</button>
                         </div>
                     </form>
                 </div>
@@ -275,7 +406,7 @@ ob_start();
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="<?php echo route('admin.perusahaans.store'); ?>" method="POST">
+            <form action="<?php echo route('admin.perusahaans.store'); ?>" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
                 <div class="modal-body py-3">
                     <div class="row g-3">
@@ -288,6 +419,10 @@ ob_start();
                             <input type="text" name="kode_perusahaan" class="form-control" placeholder="Contoh: MSM">
                         </div>
                         <div class="col-md-6">
+                            <label class="form-label fw-semibold text-slate-800">Nama Jobsite (Kontraktor/Subkontraktor)</label>
+                            <input type="text" name="nama_jobsite" class="form-control" maxlength="150" placeholder="Contoh: Toka Tindung Project">
+                        </div>
+                        <div class="col-md-6">
                             <label class="form-label fw-semibold text-slate-800">Kategori Perusahaan <span class="text-danger">*</span></label>
                             <select name="kategori" class="form-select" required>
                                 <option value="Subkontraktor" selected>Subkontraktor</option>
@@ -297,7 +432,17 @@ ob_start();
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold text-slate-800">Nama KTT (Kepala Teknik Tambang)</label>
+                            <label class="form-label fw-semibold text-slate-800">Klasifikasi Jenis Usaha (SMKP)</label>
+                            <select name="jenis_usaha" class="form-select">
+                                <option value="">-- Belum Ditentukan --</option>
+                                <?php foreach (\App\Models\Perusahaan::JENIS_USAHA_OPTIONS as $juKey => $juLabel): ?>
+                                    <option value="<?php echo e($juKey); ?>"><?php echo e($juLabel); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <small class="text-muted">Menentukan saran Kelas Risiko &amp; matriks penandatangan Rencana Audit.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-slate-800">Nama KTT/PJO</label>
                             <input type="text" name="nama_ktt_default" class="form-control" placeholder="Contoh: Tejo Prihantoro">
                         </div>
                         <div class="col-md-7">
@@ -319,6 +464,11 @@ ob_start();
                         <div class="col-12">
                             <label class="form-label fw-semibold text-slate-800">Alamat Kantor Pusat</label>
                             <textarea name="alamat_kantor_pusat" class="form-control" rows="2" placeholder="Alamat lengkap kantor pusat perusahaan"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold text-slate-800">Logo Perusahaan (Opsional — PNG/JPG/JPEG, maks. 2 MB)</label>
+                            <input type="file" name="logo" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+                            <small class="text-muted">Biarkan kosong jika cetakan laporan tidak memerlukan logo di header.</small>
                         </div>
                     </div>
                 </div>

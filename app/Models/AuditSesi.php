@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -73,6 +74,237 @@ class AuditSesi extends Model
     public function tahapAwal(): HasOne
     {
         return $this->hasOne(AuditTahapAwal::class, 'audit_sesi_id');
+    }
+
+    /**
+     * Relationship to AuditRencana (Formulir 026A).
+     */
+    public function rencana(): HasOne
+    {
+        return $this->hasOne(AuditRencana::class, 'audit_sesi_id');
+    }
+
+    /**
+     * Relationship to AuditOfi (Formulir 026G).
+     */
+    public function ofis(): HasMany
+    {
+        return $this->hasMany(AuditOfi::class, 'audit_sesi_id')->orderBy('nomor_urut');
+    }
+
+    /**
+     * Relationship to AuditLaporan (Laporan Audit Internal SMKP).
+     */
+    public function laporan(): HasOne
+    {
+        return $this->hasOne(AuditLaporan::class, 'audit_sesi_id');
+    }
+
+    /**
+     * Relationship to AuditDaftarHadir (Pembukaan & Penutupan).
+     */
+    public function daftarHadirs(): HasMany
+    {
+        return $this->hasMany(AuditDaftarHadir::class, 'audit_sesi_id');
+    }
+
+    /**
+     * Relationship to AuditResponManajemen.
+     */
+    public function responManajemen(): HasOne
+    {
+        return $this->hasOne(AuditResponManajemen::class, 'audit_sesi_id');
+    }
+
+    /**
+     * Relationship to AuditDokumenAcuan (RKAB, SOP Audit, Manual SMKP, dll).
+     */
+    public function dokumenAcuans(): HasMany
+    {
+        return $this->hasMany(AuditDokumenAcuan::class, 'audit_sesi_id')->orderBy('jenis_dokumen')->orderBy('id');
+    }
+
+    /**
+     * Checklist kelengkapan 5 dokumen wajib audit internal SMKP (slide 17):
+     * 1. RKAB, 2. SOP Audit, 3. Manual SMKP, 4. Rencana Audit, 5. Formulir Audit / Penilaian.
+     *
+     * @return array<int, array{key: string, label: string, tersedia: bool, keterangan: string}>
+     */
+    public function getKelengkapanDokumenWajib(): array
+    {
+        $acuans = AuditDokumenAcuan::where('audit_sesi_id', $this->id)->get();
+        $rencana = AuditRencana::where('audit_sesi_id', $this->id)->first();
+        $progress = $this->hitungProgressPenilaian();
+
+        $hasRkab = $acuans->contains('jenis_dokumen', 'rkab');
+        $hasSop = $acuans->contains('jenis_dokumen', 'sop_audit');
+        $hasManual = $acuans->contains('jenis_dokumen', 'manual_smkp');
+        $hasRencana = $rencana !== null;
+        $hasFormulir = $progress > 0 || $this->status === 'selesai';
+
+        return [
+            ['key' => 'rkab', 'label' => 'RKAB (Rencana Kerja & Anggaran Biaya)', 'tersedia' => $hasRkab, 'keterangan' => $hasRkab ? 'Diunggah pada Dokumen Acuan' : 'Belum diunggah'],
+            ['key' => 'sop_audit', 'label' => 'SOP / Prosedur Audit Internal SMKP', 'tersedia' => $hasSop, 'keterangan' => $hasSop ? 'Diunggah pada Dokumen Acuan' : 'Belum diunggah'],
+            ['key' => 'manual_smkp', 'label' => 'Manual SMKP Minerba', 'tersedia' => $hasManual, 'keterangan' => $hasManual ? 'Diunggah pada Dokumen Acuan' : 'Belum diunggah'],
+            ['key' => 'rencana_audit', 'label' => 'Rencana Audit (Formulir 026A)', 'tersedia' => $hasRencana, 'keterangan' => $hasRencana ? 'Status: ' . ucfirst((string) $rencana->status) : 'Belum disusun'],
+            ['key' => 'formulir_audit', 'label' => 'Formulir Kriteria & Penilaian Audit', 'tersedia' => $hasFormulir, 'keterangan' => $hasFormulir ? 'Progress: ' . number_format($progress, 0) . '%' : 'Belum diisi'],
+        ];
+    }
+
+    /**
+     * Hitung status 7 langkah Perangkat Audit SMKP untuk sesi ini.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getPerangkatAuditSteps(): array
+    {
+        $tahapAwal = AuditTahapAwal::where('audit_sesi_id', $this->id)->first();
+        $rencana = AuditRencana::where('audit_sesi_id', $this->id)->first();
+        $progress = $this->hitungProgressPenilaian();
+        $sesuaiCount = $this->getSubElemenPraktekTerbaik()->count();
+        $picas = Pica::whereHas('auditDetail', fn ($q) => $q->where('audit_sesi_id', $this->id))->get();
+        $ofiCount = AuditOfi::where('audit_sesi_id', $this->id)->count();
+
+        // 1. Tahap Awal
+        $tahapAwalFilled = $tahapAwal && (
+            $tahapAwal->jumlah_pekerja !== null
+            || ! empty($tahapAwal->tim_audit_tahap_1)
+            || ! empty($tahapAwal->kesimpulan_kelayakan)
+        );
+        $tahapAwalStatus = ! $tahapAwalFilled
+            ? 'belum diisi'
+            : ($this->status === 'selesai' ? 'final' : 'draft');
+
+        // 2. Rencana Audit
+        $rencanaStatus = ! $rencana
+            ? 'belum diisi'
+            : ($rencana->status === 'final' ? 'final' : 'draft');
+
+        // 3. Matriks Penilaian
+        $matriksStatus = $progress <= 0
+            ? 'belum diisi'
+            : ($this->status === 'selesai' ? 'final' : 'draft');
+
+        // 4. Kesesuaian
+        $kesesuaianStatus = $sesuaiCount === 0
+            ? 'belum diisi'
+            : ($this->status === 'selesai' ? 'final' : 'draft');
+
+        // 5. Ketidaksesuaian & PICA
+        $picaStatus = $picas->isEmpty()
+            ? 'belum diisi'
+            : ($picas->every(fn ($p) => $p->status === 'closed') ? 'final' : 'draft');
+
+        // 6. OFI (opsional)
+        $ofiStatus = $ofiCount === 0
+            ? 'belum diisi'
+            : ($this->status === 'selesai' ? 'final' : 'draft');
+
+        // 7. Rekap
+        $rekapStatus = $progress <= 0
+            ? 'belum diisi'
+            : ($this->status === 'selesai' ? 'final' : 'draft');
+
+        return [
+            [
+                'key'     => 'tahap_awal',
+                'no'      => 1,
+                'label'   => 'Tahap Awal',
+                'kode'    => '026L',
+                'status'  => $tahapAwalStatus,
+                'icon'    => 'bi-journal-bookmark',
+                'count'   => null,
+            ],
+            [
+                'key'     => 'rencana',
+                'no'      => 2,
+                'label'   => 'Rencana Audit',
+                'kode'    => $rencana->no_dokumen ?? '026A',
+                'status'  => $rencanaStatus,
+                'icon'    => 'bi-calendar2-check',
+                'count'   => null,
+            ],
+            [
+                'key'     => 'matrix',
+                'no'      => 3,
+                'label'   => 'Matriks Penilaian',
+                'kode'    => number_format($progress, 0) . '%',
+                'status'  => $matriksStatus,
+                'icon'    => 'bi-grid-3x3-gap',
+                'count'   => null,
+            ],
+            [
+                'key'     => 'kesesuaian',
+                'no'      => 4,
+                'label'   => 'Kesesuaian',
+                'kode'    => config('audit.no_dokumen_kesesuaian', '026E'),
+                'status'  => $kesesuaianStatus,
+                'icon'    => 'bi-patch-check',
+                'count'   => $sesuaiCount,
+            ],
+            [
+                'key'     => 'pica',
+                'no'      => 5,
+                'label'   => 'Ketidaksesuaian & PICA',
+                'kode'    => '026M',
+                'status'  => $picaStatus,
+                'icon'    => 'bi-exclamation-triangle',
+                'count'   => $picas->count(),
+            ],
+            [
+                'key'     => 'ofi',
+                'no'      => 6,
+                'label'   => 'OFI',
+                'kode'    => config('audit.no_dokumen_ofi', '026G'),
+                'status'  => $ofiStatus,
+                'icon'    => 'bi-lightbulb',
+                'count'   => $ofiCount,
+            ],
+            [
+                'key'     => 'rekap',
+                'no'      => 7,
+                'label'   => 'Rekap',
+                'kode'    => number_format((float) $this->skor_akhir, 1) . '%',
+                'status'  => $rekapStatus,
+                'icon'    => 'bi-bar-chart-line',
+                'count'   => null,
+            ],
+            [
+                'key'     => 'laporan',
+                'no'      => 8,
+                'label'   => 'Laporan',
+                'kode'    => ($lap = AuditLaporan::where('audit_sesi_id', $this->id)->first()) ? strtoupper((string) $lap->status) : 'BELUM',
+                'status'  => ! $lap ? 'belum diisi' : ($lap->isDisahkanAtauLebih() ? 'final' : 'draft'),
+                'icon'    => 'bi-file-earmark-check',
+                'count'   => null,
+            ],
+        ];
+    }
+
+    /**
+     * Scope a query to only include audit sessions accessible by the given auditor area.
+     * Access granted if area_audit matches OR company's nama_perusahaan matches.
+     */
+    public function scopeForUserArea(Builder $query, string $area): Builder
+    {
+        return $query->where(function (Builder $q) use ($area) {
+            $q->where('area_audit', $area)
+              ->orWhereHas('perusahaan', fn (Builder $qp) => $qp->where('nama_perusahaan', $area));
+        });
+    }
+
+    /**
+     * Determine whether this audit session matches the given auditor area.
+     */
+    public function matchesUserArea(?string $area): bool
+    {
+        if (blank($area)) {
+            return false;
+        }
+
+        $this->loadMissing('perusahaan');
+
+        return $this->area_audit === $area || $this->perusahaan?->nama_perusahaan === $area;
     }
 
     /**

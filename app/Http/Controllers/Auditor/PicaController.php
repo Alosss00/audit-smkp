@@ -23,13 +23,8 @@ class PicaController extends Controller
             abort(403, 'Akun Anda belum ditugaskan ke area manapun. Hubungi Administrator.');
         }
 
-        $query = AuditSesi::whereHas('auditDetails.pica')
-            ->where(function ($q) use ($userArea) {
-                $q->where('area_audit', $userArea)
-                  ->orWhereHas('perusahaan', function ($qp) use ($userArea) {
-                      $qp->where('nama_perusahaan', $userArea);
-                  });
-            })
+        $query = AuditSesi::forUserArea($userArea)
+            ->whereHas('auditDetails.pica')
             ->with([
                 'user',
                 'perusahaan',
@@ -61,9 +56,8 @@ class PicaController extends Controller
 
         $auditSesis = $query->latest()->paginate(10);
 
-        $basePicas = Pica::whereHas('auditDetail.auditSesi', function ($q) use ($userArea) {
-            $q->where('area_audit', $userArea);
-        })->with(['auditDetail.kriteria', 'auditDetail.auditSesi'])->get();
+        $basePicas = Pica::whereHas('auditDetail.auditSesi', fn ($q) => $q->forUserArea($userArea))
+            ->with(['auditDetail.kriteria', 'auditDetail.auditSesi'])->get();
 
         $groupedSubTemuan = $basePicas->groupBy(function($p) {
             $sesiId = $p->auditDetail->audit_sesi_id ?? 0;
@@ -110,9 +104,9 @@ class PicaController extends Controller
             abort(403, 'Akun Anda belum ditugaskan ke area manapun. Hubungi Administrator.');
         }
 
-        $pica = Pica::whereHas('auditDetail.auditSesi', function ($q) use ($userArea) {
-            $q->where('area_audit', $userArea);
-        })->with(['auditDetail.kriteria.subElemen.elemen', 'auditDetail.auditSesi'])->findOrFail($id);
+        $pica = Pica::whereHas('auditDetail.auditSesi', fn ($q) => $q->forUserArea($userArea))
+            ->with(['auditDetail.kriteria.subElemen.elemen', 'auditDetail.auditSesi'])
+            ->findOrFail($id);
 
         $lastLog = AuditLog::where('modul', 'PICA')
             ->where('tindakan', 'like', "%PICA #{$pica->id}%")
@@ -134,34 +128,37 @@ class PicaController extends Controller
             abort(403, 'Akun Anda belum ditugaskan ke area manapun. Hubungi Administrator.');
         }
 
-        $pica = Pica::whereHas('auditDetail.auditSesi', function ($q) use ($userArea) {
-            $q->where('area_audit', $userArea)
-              ->orWhereHas('perusahaan', function ($qp) use ($userArea) {
-                  $qp->where('nama_perusahaan', $userArea);
-              });
-        })->findOrFail($id);
+        $pica = Pica::whereHas('auditDetail.auditSesi', fn ($q) => $q->forUserArea($userArea))->findOrFail($id);
 
         $request->validate([
-            'akar_masalah'        => 'nullable|string',
-            'tindakan_koreksi'    => 'nullable|string',
-            'tindakan_pencegahan' => 'nullable|string',
-            'bukti_perbaikan'     => 'nullable|file|mimes:jpeg,jpg,png,pdf,doc,docx,zip|max:5012',
+            'akar_masalah'               => 'nullable|string',
+            'tindakan_koreksi'           => 'nullable|string',
+            'tindakan_pencegahan'        => 'nullable|string',
+            'bukti_perbaikan'            => 'nullable|file|mimes:jpeg,jpg,png,pdf,doc,docx,zip|max:5012',
+            'persetujuan_auditi_nama'    => 'nullable|string|max:255',
+            'tanggal_persetujuan_auditi' => 'nullable|date',
         ]);
 
         $originalData = $pica->getOriginal();
 
         $updatePayload = [
-            'akar_masalah'        => $request->akar_masalah,
-            'tindakan_koreksi'    => $request->tindakan_koreksi,
-            'tindakan_pencegahan' => $request->tindakan_pencegahan,
+            'akar_masalah'               => $request->akar_masalah,
+            'tindakan_koreksi'           => $request->tindakan_koreksi,
+            'tindakan_pencegahan'        => $request->tindakan_pencegahan,
+            'persetujuan_auditi_nama'    => $request->has('persetujuan_auditi_nama') ? $request->persetujuan_auditi_nama : $pica->persetujuan_auditi_nama,
+            'tanggal_persetujuan_auditi' => $request->has('tanggal_persetujuan_auditi') ? ($request->tanggal_persetujuan_auditi ?: null) : $pica->tanggal_persetujuan_auditi,
         ];
 
-        // Handle proof attachment upload
+        // Handle proof attachment upload to private attachments disk
         if ($request->hasFile('bukti_perbaikan') && $request->file('bukti_perbaikan')->isValid()) {
-            if ($pica->bukti_perbaikan && Storage::disk('public')->exists($pica->bukti_perbaikan)) {
-                Storage::disk('public')->delete($pica->bukti_perbaikan);
+            if ($pica->bukti_perbaikan) {
+                if (Storage::disk('attachments')->exists($pica->bukti_perbaikan)) {
+                    Storage::disk('attachments')->delete($pica->bukti_perbaikan);
+                } elseif (Storage::disk('public')->exists($pica->bukti_perbaikan)) {
+                    Storage::disk('public')->delete($pica->bukti_perbaikan);
+                }
             }
-            $updatePayload['bukti_perbaikan'] = $request->file('bukti_perbaikan')->store('bukti_pica', 'public');
+            $updatePayload['bukti_perbaikan'] = $request->file('bukti_perbaikan')->store('bukti_pica', 'attachments');
         }
 
         // Auto-transition from open to in_progress if root cause is provided
