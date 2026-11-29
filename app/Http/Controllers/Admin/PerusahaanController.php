@@ -46,6 +46,7 @@ class PerusahaanController extends Controller
         $request->validate([
             'nama_perusahaan'       => ['required', 'string', 'max:255', Rule::unique('perusahaans', 'nama_perusahaan')->whereNull('deleted_at')],
             'kode_perusahaan'       => 'nullable|string|max:50',
+            'nama_jobsite'          => 'nullable|string|max:150',
             'kategori'              => 'required|in:Pemegang IUP,Kontraktor,Subkontraktor,Lainnya',
             'jenis_usaha'           => ['nullable', Rule::in(array_keys(Perusahaan::JENIS_USAHA_OPTIONS))],
             'nama_ktt_default'      => 'nullable|string|max:255',
@@ -65,6 +66,7 @@ class PerusahaanController extends Controller
         $perusahaan = Perusahaan::create([
             'nama_perusahaan'       => $request->nama_perusahaan,
             'kode_perusahaan'       => $request->kode_perusahaan,
+            'nama_jobsite'          => trim((string) $request->nama_jobsite) ?: null,
             'kategori'              => $request->kategori,
             'jenis_usaha'           => $request->jenis_usaha ?: null,
             'nama_ktt_default'      => $request->nama_ktt_default,
@@ -100,6 +102,7 @@ class PerusahaanController extends Controller
         $request->validate([
             'nama_perusahaan'       => ['required', 'string', 'max:255', Rule::unique('perusahaans', 'nama_perusahaan')->ignore($perusahaan->id)->whereNull('deleted_at')],
             'kode_perusahaan'       => 'nullable|string|max:50',
+            'nama_jobsite'          => 'nullable|string|max:150',
             'kategori'              => 'required|in:Pemegang IUP,Kontraktor,Subkontraktor,Lainnya',
             'jenis_usaha'           => ['nullable', Rule::in(array_keys(Perusahaan::JENIS_USAHA_OPTIONS))],
             'nama_ktt_default'      => 'nullable|string|max:255',
@@ -119,6 +122,7 @@ class PerusahaanController extends Controller
         $perusahaan->update([
             'nama_perusahaan'       => $request->nama_perusahaan,
             'kode_perusahaan'       => $request->kode_perusahaan,
+            'nama_jobsite'          => trim((string) $request->nama_jobsite) ?: null,
             'kategori'              => $request->kategori,
             'jenis_usaha'           => $request->jenis_usaha ?: null,
             'nama_ktt_default'      => $request->nama_ktt_default,

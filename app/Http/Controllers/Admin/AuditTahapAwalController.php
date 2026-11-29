@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\AuditSesi;
 use App\Models\AuditTahapAwal;
 use App\Models\Perusahaan;
+use App\Models\User;
 use App\Services\HariKerjaAuditService;
 use DomainException;
 use Illuminate\Contracts\View\View;
@@ -184,6 +185,11 @@ class AuditTahapAwalController extends Controller
         $elemenDokumentasi = AuditTahapAwal::getDaftarElemenDokumentasi();
         $saranKelasRisiko = $perusahaan ? $perusahaan->kelasRisikoDefault() : null;
         $rencanaAudit = \App\Models\AuditRencana::where('audit_sesi_id', $sesi->id)->first();
+        $allowedRoles = (array) config('laporan.role_penandatangan', ['admin', 'auditor_smkp']);
+        $penandatanganUsers = User::where('is_active', true)
+            ->whereIn('role', $allowedRoles)
+            ->orderBy('name')
+            ->get(['id', 'name', 'username', 'role']);
 
         return view('admin.audit-sesi.tahap-awal', compact(
             'sesi',
@@ -196,7 +202,8 @@ class AuditTahapAwalController extends Controller
             'isKontraktor',
             'pemegangIupList',
             'saranKelasRisiko',
-            'rencanaAudit'
+            'rencanaAudit',
+            'penandatanganUsers'
         ));
     }
 
@@ -219,23 +226,65 @@ class AuditTahapAwalController extends Controller
                 return array_values(array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : '', $items), fn ($v) => $v !== ''));
             };
 
-            // Clean Tim Audit array
-            $cleanTim = function ($rows) {
+            // Clean & validate Tim Audit array (mendukung user_id opsional tertaut akun aktif)
+            $allowedRoles = (array) config('laporan.role_penandatangan', ['admin', 'auditor_smkp']);
+            $timValidationErrors = [];
+
+            $cleanTim = function ($rows, string $fieldName) use ($allowedRoles, &$timValidationErrors) {
                 if (! is_array($rows)) {
                     return [];
                 }
                 $result = [];
-                foreach ($rows as $r) {
+                $seenUserIds = [];
+
+                foreach ($rows as $idx => $r) {
                     $nama = trim((string) ($r['nama'] ?? ''));
-                    $jabatan = trim((string) ($r['jabatan'] ?? 'Auditor'));
+                    $jabatan = trim((string) ($r['jabatan'] ?? ''));
                     $reg = trim((string) ($r['no_registrasi'] ?? ''));
-                    if ($nama !== '' || $reg !== '') {
-                        $result[] = [
-                            'nama' => $nama,
-                            'jabatan' => $jabatan ?: 'Auditor',
-                            'no_registrasi' => $reg,
-                        ];
+                    $rawUid = $r['user_id'] ?? null;
+                    $hasUid = ($rawUid !== null && $rawUid !== '');
+
+                    if ($nama === '' && $reg === '' && ! $hasUid) {
+                        continue;
                     }
+
+                    $uid = null;
+                    if ($hasUid) {
+                        if (! is_numeric($rawUid) || (int) $rawUid < 1) {
+                            $timValidationErrors["{$fieldName}.{$idx}.user_id"] = 'Akun pengguna tim audit tidak valid.';
+                            continue;
+                        }
+                        $uid = (int) $rawUid;
+                        $user = User::find($uid);
+                        if (! $user || ! $user->is_active || ! in_array($user->role, $allowedRoles, true)) {
+                            $timValidationErrors["{$fieldName}.{$idx}.user_id"] = 'Akun yang dipilih tidak aktif atau role tidak diizinkan sebagai penandatangan.';
+                            continue;
+                        }
+                        if (in_array($uid, $seenUserIds, true)) {
+                            $timValidationErrors["{$fieldName}.{$idx}.user_id"] = 'Satu akun tidak boleh dipilih lebih dari sekali dalam daftar tim yang sama.';
+                            continue;
+                        }
+                        $seenUserIds[] = $uid;
+                        $nama = $user->name;
+                    }
+
+                    if ($jabatan === '') {
+                        $jabatan = 'Auditor';
+                    }
+                    if (! in_array($jabatan, ['Ketua Tim Audit', 'Auditor'], true)) {
+                        $timValidationErrors["{$fieldName}.{$idx}.jabatan"] = 'Jabatan tim audit hanya boleh Ketua Tim Audit atau Auditor.';
+                        continue;
+                    }
+
+                    $entry = [
+                        'nama'          => $nama,
+                        'jabatan'       => $jabatan,
+                        'no_registrasi' => $reg,
+                    ];
+                    if ($uid !== null) {
+                        $entry['user_id'] = $uid;
+                    }
+                    $result[] = $entry;
                 }
 
                 return $result;
@@ -321,7 +370,13 @@ class AuditTahapAwalController extends Controller
                 'catatan_instansi' => $cleanList($auditPrevInput['catatan_instansi'] ?? []),
             ];
 
-            $cleanTim1 = $cleanTim($request->input('tim_audit_tahap_1', []));
+            $cleanTim1 = $cleanTim($request->input('tim_audit_tahap_1', []), 'tim_audit_tahap_1');
+            $cleanTim2 = $cleanTim($request->input('tim_audit_tahap_2', []), 'tim_audit_tahap_2');
+            if (! empty($timValidationErrors)) {
+                DB::rollBack();
+
+                return back()->withErrors($timValidationErrors)->withInput();
+            }
             $ketuaTimVal = trim((string) $request->input('ketua_tim_audit', ''));
             if (! $ketuaTimVal) {
                 foreach ($cleanTim1 as $m) {
@@ -376,7 +431,7 @@ class AuditTahapAwalController extends Controller
                 'kesimpulan_kelayakan' => $request->input('kesimpulan_kelayakan') ?: null,
                 'kecukupan_dokumen' => $request->input('kecukupan_dokumen', []),
                 'kesimpulan_kecukupan' => $request->input('kesimpulan_kecukupan') ?: null,
-                'tim_audit_tahap_2' => $cleanTim($request->input('tim_audit_tahap_2', [])),
+                'tim_audit_tahap_2' => $cleanTim2,
                 'top_risks_present' => $cleanRisks($request->input('top_risks_present', [])),
                 'top_risks_future' => $cleanRisks($request->input('top_risks_future', [])),
                 'trend_data' => $trendData,

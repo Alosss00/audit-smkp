@@ -27,4 +27,15 @@ return [
         'minor'    => 'NC-MNR',
     ],
     'kode_temuan_padding' => 3,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pengaturan Resolver Data & Penandatangan Laporan (Revisi M1)
+    |--------------------------------------------------------------------------
+    */
+    'sumber_tim'            => env('LAPORAN_SUMBER_TIM', 'tahap_2'), // tahap_2 | tahap_1 | gabungan
+    'kategori_jobsite'      => ['Kontraktor', 'Subkontraktor'],
+    'role_penandatangan'    => ['admin', 'auditor_smkp'],
+    'jabatan_penandatangan' => ['Lead Auditor', 'Auditor'],
+    'jenis_audit'           => env('LAPORAN_JENIS_AUDIT', 'internal'),
 ];

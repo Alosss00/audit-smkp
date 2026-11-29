@@ -539,31 +539,43 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                             <?php endif; ?>
                         </div>
 
+                        <?php $penandatanganUsers = $penandatanganUsers ?? collect(); ?>
                         <div class="table-responsive">
                             <table class="table table-bordered align-middle mb-0" id="tableTim1">
                                 <thead class="table-light text-center">
                                     <tr>
-                                        <th style="width: 55px;">No</th>
+                                        <th style="width: 50px;">No</th>
+                                        <th style="width: 220px;">Akun (Opsional)</th>
                                         <th>Nama Auditor</th>
-                                        <th style="width: 220px;">Jabatan</th>
-                                        <th style="width: 320px;">Nomor Registrasi Auditor</th>
-                                        <th style="width: 60px;">Hapus</th>
+                                        <th style="width: 190px;">Jabatan</th>
+                                        <th style="width: 240px;">Nomor Registrasi Auditor</th>
+                                        <th style="width: 55px;">Hapus</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach($tim1 as $idx => $anggota): ?>
+                                        <?php $uid1 = isset($anggota['user_id']) ? (int) $anggota['user_id'] : 0; ?>
                                         <tr>
                                             <td class="text-center fw-bold row-num"><?php echo e($idx + 1); ?></td>
-                                            <td><input type="text" name="tim_audit_tahap_1[<?php echo e($idx); ?>][nama]" class="form-control form-control-sm tim1-nama" value="<?php echo e($anggota['nama'] ?? ''); ?>"></td>
+                                            <td>
+                                                <select name="tim_audit_tahap_1[<?php echo e($idx); ?>][user_id]" class="form-select form-select-sm sel-tim-user">
+                                                    <option value="">-- Manual (Tanpa Akun) --</option>
+                                                    <?php foreach ($penandatanganUsers as $pu): ?>
+                                                        <option value="<?php echo e($pu->id); ?>" data-user-name="<?php echo e($pu->name); ?>" <?php echo $uid1 === (int) $pu->id ? 'selected' : ''; ?>>
+                                                            <?php echo e($pu->name . ' (' . $pu->role . ')'); ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </td>
+                                            <td><input type="text" name="tim_audit_tahap_1[<?php echo e($idx); ?>][nama]" class="form-control form-control-sm tim1-nama inp-tim-nama" value="<?php echo e($anggota['nama'] ?? ''); ?>" <?php echo $uid1 > 0 ? 'readonly' : ''; ?>></td>
                                             <td>
                                                 <select name="tim_audit_tahap_1[<?php echo e($idx); ?>][jabatan]" class="form-select form-select-sm tim1-jabatan">
                                                     <option value="" <?php echo e(empty($anggota['jabatan']) ? 'selected' : ''); ?>>-- Pilih Jabatan --</option>
                                                     <option value="Ketua Tim Audit" <?php echo e(($anggota['jabatan'] ?? '') === 'Ketua Tim Audit' ? 'selected' : ''); ?>>Ketua Tim Audit</option>
                                                     <option value="Auditor" <?php echo e(($anggota['jabatan'] ?? '') === 'Auditor' ? 'selected' : ''); ?>>Auditor</option>
-                                                    <option value="Observer" <?php echo e(($anggota['jabatan'] ?? '') === 'Observer' ? 'selected' : ''); ?>>Observer</option>
                                                 </select>
                                             </td>
-                                            <td><input type="text" name="tim_audit_tahap_1[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
+                                            <td><input type="text" name="tim_audit_tahap_1[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
                                             <td class="text-center">
                                                 <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button>
                                             </td>
@@ -752,27 +764,38 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                             <table class="table table-bordered align-middle mb-0" id="tableTim2">
                                 <thead class="table-light text-center">
                                     <tr>
-                                        <th style="width: 55px;">No</th>
+                                        <th style="width: 50px;">No</th>
+                                        <th style="width: 220px;">Akun (Opsional)</th>
                                         <th>Nama Auditor</th>
-                                        <th style="width: 220px;">Jabatan</th>
-                                        <th style="width: 320px;">Nomor Registrasi Auditor</th>
-                                        <th style="width: 60px;">Hapus</th>
+                                        <th style="width: 190px;">Jabatan</th>
+                                        <th style="width: 240px;">Nomor Registrasi Auditor</th>
+                                        <th style="width: 55px;">Hapus</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach($tim2 as $idx => $anggota): ?>
+                                        <?php $uid2 = isset($anggota['user_id']) ? (int) $anggota['user_id'] : 0; ?>
                                         <tr>
                                             <td class="text-center fw-bold row-num"><?php echo e($idx + 1); ?></td>
-                                            <td><input type="text" name="tim_audit_tahap_2[<?php echo e($idx); ?>][nama]" class="form-control form-control-sm" value="<?php echo e($anggota['nama'] ?? ''); ?>"></td>
                                             <td>
-                                                <select name="tim_audit_tahap_2[<?php echo e($idx); ?>][jabatan]" class="form-select form-select-sm">
+                                                <select name="tim_audit_tahap_2[<?php echo e($idx); ?>][user_id]" class="form-select form-select-sm sel-tim-user">
+                                                    <option value="">-- Manual (Tanpa Akun) --</option>
+                                                    <?php foreach ($penandatanganUsers as $pu): ?>
+                                                        <option value="<?php echo e($pu->id); ?>" data-user-name="<?php echo e($pu->name); ?>" <?php echo $uid2 === (int) $pu->id ? 'selected' : ''; ?>>
+                                                            <?php echo e($pu->name . ' (' . $pu->role . ')'); ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </td>
+                                            <td><input type="text" name="tim_audit_tahap_2[<?php echo e($idx); ?>][nama]" class="form-control form-control-sm inp-tim-nama" value="<?php echo e($anggota['nama'] ?? ''); ?>" <?php echo $uid2 > 0 ? 'readonly' : ''; ?>></td>
+                                            <td>
+                                                <select name="tim_audit_tahap_2[<?php echo e($idx); ?>][jabatan]" class="form-select form-select-sm sel-tim-jabatan">
                                                     <option value="" <?php echo e(empty($anggota['jabatan']) ? 'selected' : ''); ?>>-- Pilih Jabatan --</option>
                                                     <option value="Ketua Tim Audit" <?php echo e(($anggota['jabatan'] ?? '') === 'Ketua Tim Audit' ? 'selected' : ''); ?>>Ketua Tim Audit</option>
                                                     <option value="Auditor" <?php echo e(($anggota['jabatan'] ?? '') === 'Auditor' ? 'selected' : ''); ?>>Auditor</option>
-                                                    <option value="Observer" <?php echo e(($anggota['jabatan'] ?? '') === 'Observer' ? 'selected' : ''); ?>>Observer</option>
                                                 </select>
                                             </td>
-                                            <td><input type="text" name="tim_audit_tahap_2[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
+                                            <td><input type="text" name="tim_audit_tahap_2[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
                                             <td class="text-center">
                                                 <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button>
                                             </td>
@@ -1405,6 +1428,46 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    const penandatanganUsers = <?php echo json_encode(($penandatanganUsers ?? collect())->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'role' => $u->role])->values()->all(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;
+
+    function buildUserSelect(nameAttr, selectedId = '') {
+        const sel = document.createElement('select');
+        sel.name = nameAttr;
+        sel.className = 'form-select form-select-sm sel-tim-user';
+        const opt0 = document.createElement('option');
+        opt0.value = '';
+        opt0.textContent = '-- Manual (Tanpa Akun) --';
+        sel.appendChild(opt0);
+        penandatanganUsers.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = String(u.id);
+            opt.dataset.userName = u.name;
+            opt.textContent = `${u.name} (${u.role})`;
+            if (String(selectedId) === String(u.id)) opt.selected = true;
+            sel.appendChild(opt);
+        });
+        return sel;
+    }
+
+    // Sinkronisasi dropdown Akun -> isi & kunci kolom Nama
+    document.body.addEventListener('change', function (e) {
+        if (e.target && e.target.classList.contains('sel-tim-user')) {
+            const tr = e.target.closest('tr');
+            const inpNama = tr?.querySelector('.inp-tim-nama');
+            if (!inpNama) return;
+            const selectedOpt = e.target.options[e.target.selectedIndex];
+            if (e.target.value && selectedOpt?.dataset?.userName) {
+                inpNama.value = selectedOpt.dataset.userName;
+                inpNama.readOnly = true;
+            } else {
+                inpNama.readOnly = false;
+            }
+            if (typeof syncKetuaTimAuditFromTim1 === 'function') {
+                syncKetuaTimAuditFromTim1();
+            }
+        }
+    });
+
     // Add Tim 1
     let tim1Counter = <?php echo count($tim1) + 10; ?>;
     document.getElementById('btnAddTim1')?.addEventListener('click', function () {
@@ -1413,42 +1476,51 @@ document.addEventListener('DOMContentLoaded', function () {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td class="text-center fw-bold row-num"></td>
-            <td><input type="text" name="tim_audit_tahap_1[${idx}][nama]" class="form-control form-control-sm tim1-nama"></td>
+            <td></td>
+            <td><input type="text" name="tim_audit_tahap_1[${idx}][nama]" class="form-control form-control-sm tim1-nama inp-tim-nama"></td>
             <td>
                 <select name="tim_audit_tahap_1[${idx}][jabatan]" class="form-select form-select-sm tim1-jabatan">
                     <option value="" selected>-- Pilih Jabatan --</option>
                     <option value="Ketua Tim Audit">Ketua Tim Audit</option>
                     <option value="Auditor">Auditor</option>
-                    <option value="Observer">Observer</option>
                 </select>
             </td>
-            <td><input type="text" name="tim_audit_tahap_1[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace"></td>
+            <td><input type="text" name="tim_audit_tahap_1[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg"></td>
             <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button></td>
         `;
+        tr.children[1].appendChild(buildUserSelect(`tim_audit_tahap_1[${idx}][user_id]`));
         tbody.appendChild(tr);
         renumberTable(document.getElementById('tableTim1'));
     });
 
     // Add Tim 2
     let tim2Counter = <?php echo count($tim2) + 10; ?>;
-    function appendTim2Row(nama = '', jabatan = '', reg = '') {
+    function appendTim2Row(nama = '', jabatan = '', reg = '', userId = '') {
         const tbody = document.querySelector('#tableTim2 tbody');
         const idx = tim2Counter++;
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td class="text-center fw-bold row-num"></td>
-            <td><input type="text" name="tim_audit_tahap_2[${idx}][nama]" class="form-control form-control-sm" value="${nama}"></td>
+            <td></td>
+            <td><input type="text" name="tim_audit_tahap_2[${idx}][nama]" class="form-control form-control-sm inp-tim-nama"></td>
             <td>
-                <select name="tim_audit_tahap_2[${idx}][jabatan]" class="form-select form-select-sm">
+                <select name="tim_audit_tahap_2[${idx}][jabatan]" class="form-select form-select-sm sel-tim-jabatan">
                     <option value="" ${!jabatan ? 'selected' : ''}>-- Pilih Jabatan --</option>
                     <option value="Ketua Tim Audit" ${jabatan === 'Ketua Tim Audit' ? 'selected' : ''}>Ketua Tim Audit</option>
                     <option value="Auditor" ${jabatan === 'Auditor' ? 'selected' : ''}>Auditor</option>
-                    <option value="Observer" ${jabatan === 'Observer' ? 'selected' : ''}>Observer</option>
                 </select>
             </td>
-            <td><input type="text" name="tim_audit_tahap_2[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace" value="${reg}"></td>
+            <td><input type="text" name="tim_audit_tahap_2[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg"></td>
             <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-row"><i class="bi bi-trash"></i></button></td>
         `;
+        tr.children[1].appendChild(buildUserSelect(`tim_audit_tahap_2[${idx}][user_id]`, userId));
+        const inpNama = tr.querySelector('.inp-tim-nama');
+        const inpReg = tr.querySelector('.inp-tim-reg');
+        if (inpNama) {
+            inpNama.value = nama;
+            if (userId) inpNama.readOnly = true;
+        }
+        if (inpReg) inpReg.value = reg;
         tbody.appendChild(tr);
         renumberTable(document.getElementById('tableTim2'));
     }
@@ -1462,12 +1534,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const tbody2 = document.querySelector('#tableTim2 tbody');
         tbody2.innerHTML = '';
         document.querySelectorAll('#tableTim1 tbody tr').forEach(tr1 => {
-            const inputs = tr1.querySelectorAll('input');
-            const select = tr1.querySelector('select');
-            const nama = inputs[0] ? inputs[0].value : '';
-            const reg = inputs[1] ? inputs[1].value : '';
-            const jab = select ? select.value : '';
-            appendTim2Row(nama, jab, reg);
+            const uid = tr1.querySelector('.sel-tim-user')?.value || '';
+            const nama = tr1.querySelector('.inp-tim-nama')?.value || '';
+            const reg = tr1.querySelector('.inp-tim-reg')?.value || '';
+            const jab = tr1.querySelector('.tim1-jabatan')?.value || '';
+            appendTim2Row(nama, jab, reg, uid);
         });
     });
 

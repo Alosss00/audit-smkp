@@ -11,6 +11,7 @@ use App\Models\AuditRencana;
 use App\Models\AuditRencanaJadwal;
 use App\Models\AuditSesi;
 use App\Services\LaporanAuditWorkflowService;
+use App\Services\LaporanDataResolver;
 use App\Services\RadarChartSvg;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -21,8 +22,10 @@ use InvalidArgumentException;
 
 class AuditLaporanController extends Controller
 {
-    public function __construct(protected LaporanAuditWorkflowService $workflow)
-    {
+    public function __construct(
+        protected LaporanAuditWorkflowService $workflow,
+        protected LaporanDataResolver $resolver
+    ) {
     }
 
     /**
@@ -37,6 +40,8 @@ class AuditLaporanController extends Controller
         $statusSelesai = $laporan->auditDinyatakanSelesai();
         $integrity = $laporan->verifyLatestSnapshotIntegrity();
         $kelengkapanDokumen = $sesi->getKelengkapanDokumenWajib();
+        $resolverPeringatan = $this->resolver->peringatan($laporan);
+        $resolverTim = $this->resolver->timAuditor($sesi);
         $isReadOnly = false;
 
         return view('admin.audit-sesi.laporan', compact(
@@ -45,6 +50,8 @@ class AuditLaporanController extends Controller
             'statusSelesai',
             'integrity',
             'kelengkapanDokumen',
+            'resolverPeringatan',
+            'resolverTim',
             'isReadOnly'
         ));
     }
@@ -100,20 +107,26 @@ class AuditLaporanController extends Controller
         }
 
         $validated = $request->validate([
-            'nomor_laporan'         => 'nullable|string|max:120',
-            'tanggal_laporan'       => 'nullable|date',
-            'tempat_penerbitan'     => 'nullable|string|max:150',
-            'penanggung_jawab_nama' => 'nullable|string|max:150',
-            'batas_waktu_pelaporan' => 'nullable|date',
+            'nomor_laporan'           => 'nullable|string|max:120',
+            'tanggal_laporan'         => 'nullable|date',
+            'periode_diaudit_mulai'   => 'nullable|date',
+            'periode_diaudit_selesai' => 'nullable|date|after_or_equal:periode_diaudit_mulai',
+            'tempat_penerbitan'       => 'nullable|string|max:150',
+            'penanggung_jawab_nama'   => 'nullable|string|max:150',
+            'batas_waktu_pelaporan'   => 'nullable|date',
+        ], [
+            'periode_diaudit_selesai.after_or_equal' => 'Tanggal selesai periode yang diaudit tidak boleh lebih awal dari tanggal mulai.',
         ]);
 
         $old = $laporan->toArray();
         $laporan->update([
-            'nomor_laporan'         => isset($validated['nomor_laporan']) && trim((string) $validated['nomor_laporan']) !== '' ? trim((string) $validated['nomor_laporan']) : null,
-            'tanggal_laporan'       => $validated['tanggal_laporan'] ?? null,
-            'tempat_penerbitan'     => isset($validated['tempat_penerbitan']) && trim((string) $validated['tempat_penerbitan']) !== '' ? trim((string) $validated['tempat_penerbitan']) : null,
-            'penanggung_jawab_nama' => isset($validated['penanggung_jawab_nama']) && trim((string) $validated['penanggung_jawab_nama']) !== '' ? trim((string) $validated['penanggung_jawab_nama']) : null,
-            'batas_waktu_pelaporan' => $validated['batas_waktu_pelaporan'] ?? $laporan->batas_waktu_pelaporan,
+            'nomor_laporan'           => isset($validated['nomor_laporan']) && trim((string) $validated['nomor_laporan']) !== '' ? trim((string) $validated['nomor_laporan']) : null,
+            'tanggal_laporan'         => $validated['tanggal_laporan'] ?? null,
+            'periode_diaudit_mulai'   => array_key_exists('periode_diaudit_mulai', $validated) ? $validated['periode_diaudit_mulai'] : $laporan->periode_diaudit_mulai,
+            'periode_diaudit_selesai' => array_key_exists('periode_diaudit_selesai', $validated) ? $validated['periode_diaudit_selesai'] : $laporan->periode_diaudit_selesai,
+            'tempat_penerbitan'       => isset($validated['tempat_penerbitan']) && trim((string) $validated['tempat_penerbitan']) !== '' ? trim((string) $validated['tempat_penerbitan']) : null,
+            'penanggung_jawab_nama'   => isset($validated['penanggung_jawab_nama']) && trim((string) $validated['penanggung_jawab_nama']) !== '' ? trim((string) $validated['penanggung_jawab_nama']) : null,
+            'batas_waktu_pelaporan'   => $validated['batas_waktu_pelaporan'] ?? $laporan->batas_waktu_pelaporan,
         ]);
 
         AuditLog::create([
@@ -136,6 +149,11 @@ class AuditLaporanController extends Controller
     {
         $sesi = AuditSesi::findOrFail($id);
         $laporan = AuditLaporan::getOrCreateForSesi($sesi);
+
+        if (! $laporan->periode_diaudit_mulai || ! $laporan->periode_diaudit_selesai) {
+            return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
+                ->with('error', 'Periode yang diaudit (tanggal mulai dan selesai) wajib diisi sebelum mengajukan tinjauan.');
+        }
 
         try {
             $this->workflow->ajukanTinjauan($laporan, auth()->user());

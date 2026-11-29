@@ -25,6 +25,7 @@ class Perusahaan extends Model
     protected $fillable = [
         'nama_perusahaan',
         'kode_perusahaan',
+        'nama_jobsite',
         'kategori',
         'jenis_usaha',
         'jenis_perizinan',

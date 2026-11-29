@@ -71,6 +71,18 @@ $hariTersisa = $laporan->getHariTersisa();
 
 <!-- Checklist Definisi Audit Selesai -->
 <?php echo view('partials.perangkat_audit_nav', ['sesi' => $sesi, 'activeStep' => 'laporan'])->render(); ?>
+
+<?php if (! empty($resolverPeringatan)): ?>
+<div class="alert alert-warning rounded-4 shadow-sm mb-4 small">
+    <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Peringatan Kelengkapan Data Laporan (hanya tampil di editor):</div>
+    <ul class="mb-0 ps-3">
+        <?php foreach ($resolverPeringatan as $pw): ?>
+            <li><?php echo e($pw); ?></li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
 <div class="card card-custom p-4 mb-4">
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
         <h5 class="fw-bold text-slate-800 mb-0">
@@ -116,6 +128,14 @@ $hariTersisa = $laporan->getHariTersisa();
                         <input type="date" name="tanggal_laporan" class="form-control" value="<?php echo e($laporan->tanggal_laporan ? $laporan->tanggal_laporan->format('Y-m-d') : ''); ?>">
                     </div>
                     <div class="col-md-6">
+                        <label class="form-label small fw-bold">Periode Diaudit — Mulai</label>
+                        <input type="date" name="periode_diaudit_mulai" class="form-control" value="<?php echo e($laporan->periode_diaudit_mulai ? $laporan->periode_diaudit_mulai->format('Y-m-d') : ''); ?>">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Periode Diaudit — Selesai</label>
+                        <input type="date" name="periode_diaudit_selesai" class="form-control" value="<?php echo e($laporan->periode_diaudit_selesai ? $laporan->periode_diaudit_selesai->format('Y-m-d') : ''); ?>">
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label small fw-bold">Tempat Penerbitan</label>
                         <input type="text" name="tempat_penerbitan" class="form-control" value="<?php echo e($laporan->tempat_penerbitan ?? ''); ?>" placeholder="Contoh: Jakarta / Site Tambang">
                     </div>
@@ -140,6 +160,22 @@ $hariTersisa = $laporan->getHariTersisa();
                     </button>
                 </div>
                 </form>
+            <?php endif; ?>
+
+            <?php if (! empty($resolverTim)): ?>
+                <div class="mt-3 pt-3 border-top small">
+                    <div class="fw-bold text-slate-800 mb-2">Tim Auditor (dari Tahap Awal):</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <?php foreach ($resolverTim as $rt): ?>
+                            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
+                                <strong><?php echo e($rt['label_jabatan']); ?>:</strong> <?php echo e($rt['nama']); ?>
+                                <?php if (empty($rt['user_id'])): ?>
+                                    <span class="text-warning-emphasis ms-1">(Belum tertaut akun)</span>
+                                <?php endif; ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
             <?php endif; ?>
         </div>
     </div>

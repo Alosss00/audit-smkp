@@ -219,6 +219,10 @@ ob_start();
                                     <input type="text" name="kode_perusahaan" class="form-control" value="<?php echo e($perusahaan->kode_perusahaan); ?>" placeholder="Contoh: PT-MSM">
                                 </div>
                                 <div class="col-md-6">
+                                    <label class="form-label fw-semibold text-slate-800">Nama Jobsite (Kontraktor/Subkontraktor)</label>
+                                    <input type="text" name="nama_jobsite" class="form-control" maxlength="150" value="<?php echo e($perusahaan->nama_jobsite ?? ''); ?>" placeholder="Contoh: Toka Tindung Project">
+                                </div>
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold text-slate-800">Kategori Perusahaan <span class="text-danger">*</span></label>
                                     <select name="kategori" class="form-select" required>
                                         <option value="Pemegang IUP" <?php echo $perusahaan->kategori == 'Pemegang IUP' ? 'selected' : ''; ?>>Pemegang IUP</option>
@@ -398,6 +402,10 @@ ob_start();
                         <div class="col-md-4">
                             <label class="form-label fw-semibold text-slate-800">Kode Perusahaan (Opsional)</label>
                             <input type="text" name="kode_perusahaan" class="form-control" placeholder="Contoh: MSM">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-slate-800">Nama Jobsite (Kontraktor/Subkontraktor)</label>
+                            <input type="text" name="nama_jobsite" class="form-control" maxlength="150" placeholder="Contoh: Toka Tindung Project">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-slate-800">Kategori Perusahaan <span class="text-danger">*</span></label>

@@ -28,7 +28,12 @@ class AuditLaporan extends Model
         'audit_sesi_id',
         'nomor_laporan',
         'tanggal_laporan',
+        'periode_diaudit_mulai',
+        'periode_diaudit_selesai',
         'tempat_penerbitan',
+        'tempat_penutup',
+        'tanggal_penutup',
+        'penutup_tim_snapshot',
         'status',
         'diajukan_oleh',
         'tanggal_diajukan',
@@ -45,14 +50,18 @@ class AuditLaporan extends Model
     ];
 
     protected $casts = [
-        'tanggal_laporan'       => 'date',
-        'tanggal_diajukan'      => 'datetime',
-        'tanggal_ditinjau'      => 'datetime',
-        'tanggal_pengesahan'    => 'datetime',
-        'tanggal_dilaporkan'    => 'date',
-        'batas_waktu_pelaporan' => 'date',
-        'teks_override'         => 'array',
-        'revisi_ke'             => 'integer',
+        'tanggal_laporan'         => 'date',
+        'periode_diaudit_mulai'   => 'date',
+        'periode_diaudit_selesai' => 'date',
+        'tanggal_penutup'         => 'date',
+        'penutup_tim_snapshot'    => 'array',
+        'tanggal_diajukan'        => 'datetime',
+        'tanggal_ditinjau'        => 'datetime',
+        'tanggal_pengesahan'      => 'datetime',
+        'tanggal_dilaporkan'      => 'date',
+        'batas_waktu_pelaporan'   => 'date',
+        'teks_override'           => 'array',
+        'revisi_ke'               => 'integer',
     ];
 
     protected function casts(): array
@@ -138,13 +147,17 @@ class AuditLaporan extends Model
             }
 
             $batasWaktu = self::hitungBatasWaktuUntukPeriode($sesi->tahun_periode);
+            $periodeMulai = $sesi->tahun_periode ? Carbon::create((int) $sesi->tahun_periode, 1, 1)->toDateString() : null;
+            $periodeSelesai = $sesi->tahun_periode ? Carbon::create((int) $sesi->tahun_periode, 12, 31)->toDateString() : null;
 
             $laporan = self::create([
-                'audit_sesi_id'         => $sesi->id,
-                'status'                => 'draft',
-                'penanggung_jawab_nama' => $leadName,
-                'batas_waktu_pelaporan' => $batasWaktu,
-                'revisi_ke'             => 0,
+                'audit_sesi_id'           => $sesi->id,
+                'periode_diaudit_mulai'   => $periodeMulai,
+                'periode_diaudit_selesai' => $periodeSelesai,
+                'status'                  => 'draft',
+                'penanggung_jawab_nama'   => $leadName,
+                'batas_waktu_pelaporan'   => $batasWaktu,
+                'revisi_ke'               => 0,
             ]);
         }
 
