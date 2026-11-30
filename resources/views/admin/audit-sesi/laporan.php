@@ -290,6 +290,42 @@ $hariTersisa = $laporan->getHariTersisa();
 <?php endif; ?>
 
 <!-- Isian Manual Bab II (Gambaran Umum Bertingkat) & Bab III (Daftar Poin Lingkup Audit) -->
+<style nonce="<?php echo e($cspNonce ?? ''); ?>">
+    .laporan-word-editor {
+        width: 100%;
+        font-size: 0.95rem;
+        line-height: 1.65;
+        padding: 0.75rem 0.95rem;
+        tab-size: 4;
+        -moz-tab-size: 4;
+        resize: vertical;
+        background-color: #ffffff;
+    }
+    .laporan-word-editor--subbab {
+        min-height: 210px;
+    }
+    .laporan-word-editor--subpoin {
+        min-height: 165px;
+    }
+    .js-word-wrap.is-expanded {
+        position: fixed;
+        inset: 1.5rem;
+        z-index: 1060;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        padding: 1.25rem;
+        box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35);
+        display: flex;
+        flex-direction: column;
+    }
+    .js-word-wrap.is-expanded .laporan-word-editor {
+        flex: 1 1 auto;
+        min-height: 65vh !important;
+        height: 100% !important;
+        font-size: 1rem;
+    }
+</style>
 <?php
 $guItems = is_array($laporan->gambaran_umum_items) ? $laporan->gambaran_umum_items : [];
 $lkItems = is_array($laporan->lingkup_items) ? $laporan->lingkup_items : [];
@@ -337,52 +373,62 @@ $canEditBab = (! $isReadOnly && $laporan->status === 'draft');
                                 <?php endif; ?>
                             </div>
                             <div class="mb-2">
-                                <input type="text" name="gambaran_umum_items[<?php echo e($gi); ?>][judul]" class="form-control form-control-sm" value="<?php echo e((string) ($gu['judul'] ?? '')); ?>" placeholder="Judul poin (opsional, mis. Domisili &amp; Legalitas Perusahaan)">
+                                <input type="text" name="gambaran_umum_items[<?php echo e($gi); ?>][judul]" class="form-control fw-semibold" value="<?php echo e((string) ($gu['judul'] ?? '')); ?>" placeholder="Judul sub-bab (opsional, mis. Domisili &amp; Legalitas Perusahaan)">
                             </div>
-                            <div class="mb-2 js-word-wrap">
+                            <div class="mb-3 js-word-wrap">
                                 <?php if ($canEditBab): ?>
-                                    <div class="btn-toolbar gap-1 mb-1 js-word-toolbar" role="toolbar" aria-label="Format teks">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="indent" title="Tab / Baris pertama masuk (atau tekan tombol Tab)"><i class="bi bi-text-indent-left"></i> Tab</button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="outdent" title="Kurangi indentasi (Shift+Tab)"><i class="bi bi-text-indent-right"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="bullet" title="Daftar Poin (•)"><i class="bi bi-list-ul"></i> Poin</button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="number" title="Penomoran Angka (1. 2. 3.)"><i class="bi bi-list-ol"></i> 1.</button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="alpha" title="Penomoran Huruf (a. b. c.)">a.</button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fw-bold js-rt-btn" data-rt="bold" title="Tebal (**teks**)">B</button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fst-italic js-rt-btn" data-rt="italic" title="Miring (*teks*)">I</button>
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">
+                                        <div class="btn-toolbar gap-1 js-word-toolbar" role="toolbar" aria-label="Format teks">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="indent" title="Tab / Baris pertama masuk (atau tekan tombol Tab)"><i class="bi bi-text-indent-left"></i> Tab</button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="outdent" title="Kurangi indentasi (Shift+Tab)"><i class="bi bi-text-indent-right"></i></button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="bullet" title="Daftar Poin (•)"><i class="bi bi-list-ul"></i> Poin</button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="number" title="Penomoran Angka (1. 2. 3.)"><i class="bi bi-list-ol"></i> 1.</button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="alpha" title="Penomoran Huruf (a. b. c.)">a.</button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 fw-bold js-rt-btn" data-rt="bold" title="Tebal (**teks**)">B</button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 fst-italic js-rt-btn" data-rt="italic" title="Miring (*teks*)">I</button>
+                                        </div>
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2 js-toggle-expand" title="Perluas / Kecilkan area ketik">
+                                            <i class="bi bi-arrows-fullscreen me-1"></i><span>Perluas</span>
+                                        </button>
                                     </div>
                                 <?php endif; ?>
-                                <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][isi]" class="form-control form-control-sm js-word-editor" rows="4" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Uraian poin gambaran umum (tanpa batas karakter; tekan Tab untuk indentasi, Enter melanjutkan poin/nomor)..."><?php echo e((string) ($gu['isi'] ?? '')); ?></textarea>
+                                <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][isi]" class="form-control js-word-editor laporan-word-editor laporan-word-editor--subbab" rows="8" placeholder="Uraian sub-bab gambaran umum (tanpa batas karakter; tekan Tab untuk indentasi, Enter melanjutkan poin/nomor)..."><?php echo e((string) ($gu['isi'] ?? '')); ?></textarea>
                             </div>
-                            <div class="ps-3 border-start border-2 border-primary-subtle">
+                            <div class="ps-2 border-start border-3 border-primary-subtle">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <small class="fw-semibold text-muted">Sub-Poin (2.<?php echo e($gi + 1); ?>.1, dst. — opsional, tanpa batas karakter)</small>
+                                    <small class="fw-semibold text-muted">Sub-Sub Bab (2.<?php echo e($gi + 1); ?>.1, dst. — opsional, tanpa batas karakter)</small>
                                     <?php if ($canEditBab): ?>
-                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none js-add-subpoin">+ Tambah Sub-Poin</button>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold js-add-subpoin">+ Tambah Sub-Sub Bab</button>
                                     <?php endif; ?>
                                 </div>
-                                <div class="d-flex flex-column gap-2 js-subpoin-list">
+                                <div class="d-flex flex-column gap-3 js-subpoin-list">
                                     <?php foreach ((array) ($gu['sub_poin'] ?? []) as $si => $sp): ?>
-                                        <div class="border rounded-2 p-2 bg-white js-subpoin-row js-word-wrap">
-                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                        <div class="border rounded-3 p-3 bg-white js-subpoin-row js-word-wrap">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                                 <div class="d-flex flex-wrap align-items-center gap-1">
                                                     <span class="badge bg-secondary-subtle text-dark border js-sp-badge">2.<?php echo e($gi + 1); ?>.<?php echo e($si + 1); ?></span>
                                                     <?php if ($canEditBab): ?>
                                                         <div class="btn-toolbar gap-1 js-word-toolbar" role="toolbar">
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="indent" title="Tab / Baris pertama masuk"><i class="bi bi-text-indent-left"></i> Tab</button>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="outdent" title="Kurangi indentasi (Shift+Tab)"><i class="bi bi-text-indent-right"></i></button>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="bullet" title="Daftar Poin (•)"><i class="bi bi-list-ul"></i> Poin</button>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="number" title="Penomoran Angka (1. 2. 3.)"><i class="bi bi-list-ol"></i> 1.</button>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="alpha" title="Penomoran Huruf (a. b. c.)">a.</button>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fw-bold js-rt-btn" data-rt="bold" title="Tebal">B</button>
-                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fst-italic js-rt-btn" data-rt="italic" title="Miring">I</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="indent" title="Tab / Baris pertama masuk"><i class="bi bi-text-indent-left"></i> Tab</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="outdent" title="Kurangi indentasi (Shift+Tab)"><i class="bi bi-text-indent-right"></i></button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="bullet" title="Daftar Poin (•)"><i class="bi bi-list-ul"></i> Poin</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="number" title="Penomoran Angka (1. 2. 3.)"><i class="bi bi-list-ol"></i> 1.</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 js-rt-btn" data-rt="alpha" title="Penomoran Huruf (a. b. c.)">a.</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 fw-bold js-rt-btn" data-rt="bold" title="Tebal">B</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 fst-italic js-rt-btn" data-rt="italic" title="Miring">I</button>
                                                         </div>
                                                     <?php endif; ?>
                                                 </div>
-                                                <?php if ($canEditBab): ?>
-                                                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-remove-subpoin" title="Hapus sub-poin">&times;</button>
-                                                <?php endif; ?>
+                                                <div class="d-flex align-items-center gap-1">
+                                                    <?php if ($canEditBab): ?>
+                                                        <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2 js-toggle-expand" title="Perluas / Kecilkan area ketik">
+                                                            <i class="bi bi-arrows-fullscreen me-1"></i><span>Perluas</span>
+                                                        </button>
+                                                        <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 js-remove-subpoin" title="Hapus sub-sub bab">&times;</button>
+                                                    <?php endif; ?>
+                                                </div>
                                             </div>
-                                            <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][sub_poin][]" class="form-control form-control-sm js-word-editor" rows="3" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Isi sub-poin (tanpa batas karakter; dukung Tab, poin •, dan penomoran)..."><?php echo e((string) $sp); ?></textarea>
+                                            <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][sub_poin][]" class="form-control js-word-editor laporan-word-editor laporan-word-editor--subpoin" rows="6" placeholder="Isi sub-sub bab (tanpa batas karakter; dukung Tab, poin •, dan penomoran)..."><?php echo e((string) $sp); ?></textarea>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
@@ -412,9 +458,9 @@ $canEditBab = (! $isReadOnly && $laporan->status === 'draft');
                     <div class="text-muted small fst-italic js-lk-empty">Belum ada poin Lingkup Audit manual. Klik "Tambah Poin Bab III" untuk menambahkan.</div>
                 <?php else: ?>
                     <?php foreach ($lkItems as $li => $lk): ?>
-                        <div class="input-group input-group-sm js-lk-row">
+                        <div class="input-group js-lk-row">
                             <span class="input-group-text fw-semibold js-lk-badge">3.<?php echo e($li + 1); ?></span>
-                            <input type="text" name="lingkup_items[]" class="form-control" value="<?php echo e((string) $lk); ?>" placeholder="Contoh: Kegiatan penambangan / pengolahan / pemeliharaan...">
+                            <textarea name="lingkup_items[]" class="form-control" rows="2" style="resize: vertical;" placeholder="Contoh: Kegiatan penambangan / pengolahan / pemeliharaan..."><?php echo e((string) $lk); ?></textarea>
                             <?php if ($canEditBab): ?>
                                 <button type="button" class="btn btn-outline-danger js-remove-lk" title="Hapus poin">&times;</button>
                             <?php endif; ?>
@@ -550,16 +596,19 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!list) return;
         var sIdx = list.querySelectorAll('.js-subpoin-row').length;
         var wrap = document.createElement('div');
-        wrap.className = 'border rounded-2 p-2 bg-white js-subpoin-row js-word-wrap';
+        wrap.className = 'border rounded-3 p-3 bg-white js-subpoin-row js-word-wrap';
         wrap.innerHTML =
-            '<div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">' +
+            '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">' +
                 '<div class="d-flex flex-wrap align-items-center gap-1">' +
                     '<span class="badge bg-secondary-subtle text-dark border js-sp-badge">2.' + (idx + 1) + '.' + (sIdx + 1) + '</span>' +
                     buildWordToolbarHtml() +
                 '</div>' +
-                '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-remove-subpoin" title="Hapus sub-poin">&times;</button>' +
+                '<div class="d-flex align-items-center gap-1">' +
+                    '<button type="button" class="btn btn-outline-primary btn-sm py-1 px-2 js-toggle-expand" title="Perluas / Kecilkan area ketik"><i class="bi bi-arrows-fullscreen me-1"></i><span>Perluas</span></button>' +
+                    '<button type="button" class="btn btn-outline-danger btn-sm py-1 px-2 js-remove-subpoin" title="Hapus sub-sub bab">&times;</button>' +
+                '</div>' +
             '</div>' +
-            '<textarea name="gambaran_umum_items[' + idx + '][sub_poin][]" class="form-control form-control-sm js-word-editor" rows="3" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Isi sub-poin (tanpa batas karakter; dukung Tab, poin •, dan penomoran)..."></textarea>';
+            '<textarea name="gambaran_umum_items[' + idx + '][sub_poin][]" class="form-control js-word-editor laporan-word-editor laporan-word-editor--subpoin" rows="6" placeholder="Isi sub-sub bab (tanpa batas karakter; dukung Tab, poin •, dan penomoran)..."></textarea>';
         var ta = wrap.querySelector('textarea');
         if (ta) ta.value = val || '';
         list.appendChild(wrap);
@@ -578,18 +627,21 @@ document.addEventListener('DOMContentLoaded', function () {
                 '<button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 js-remove-gu">Hapus Poin</button>' +
             '</div>' +
             '<div class="mb-2">' +
-                '<input type="text" name="gambaran_umum_items[' + idx + '][judul]" class="form-control form-control-sm" placeholder="Judul poin (opsional, mis. Domisili & Legalitas Perusahaan)">' +
+                '<input type="text" name="gambaran_umum_items[' + idx + '][judul]" class="form-control fw-semibold" placeholder="Judul sub-bab (opsional, mis. Domisili & Legalitas Perusahaan)">' +
             '</div>' +
-            '<div class="mb-2 js-word-wrap">' +
-                '<div class="mb-1">' + buildWordToolbarHtml() + '</div>' +
-                '<textarea name="gambaran_umum_items[' + idx + '][isi]" class="form-control form-control-sm js-word-editor" rows="4" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Uraian poin gambaran umum (tanpa batas karakter; tekan Tab untuk indentasi, Enter melanjutkan poin/nomor)..."></textarea>' +
-            '</div>' +
-            '<div class="ps-3 border-start border-2 border-primary-subtle">' +
-                '<div class="d-flex justify-content-between align-items-center mb-2">' +
-                    '<small class="fw-semibold text-muted">Sub-Poin (opsional, tanpa batas karakter)</small>' +
-                    '<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none js-add-subpoin">+ Tambah Sub-Poin</button>' +
+            '<div class="mb-3 js-word-wrap">' +
+                '<div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">' +
+                    buildWordToolbarHtml() +
+                    '<button type="button" class="btn btn-outline-primary btn-sm py-1 px-2 js-toggle-expand" title="Perluas / Kecilkan area ketik"><i class="bi bi-arrows-fullscreen me-1"></i><span>Perluas</span></button>' +
                 '</div>' +
-                '<div class="d-flex flex-column gap-2 js-subpoin-list"></div>' +
+                '<textarea name="gambaran_umum_items[' + idx + '][isi]" class="form-control js-word-editor laporan-word-editor laporan-word-editor--subbab" rows="8" placeholder="Uraian sub-bab gambaran umum (tanpa batas karakter; tekan Tab untuk indentasi, Enter melanjutkan poin/nomor)..."></textarea>' +
+            '</div>' +
+            '<div class="ps-2 border-start border-3 border-primary-subtle">' +
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                    '<small class="fw-semibold text-muted">Sub-Sub Bab (opsional, tanpa batas karakter)</small>' +
+                    '<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold js-add-subpoin">+ Tambah Sub-Sub Bab</button>' +
+                '</div>' +
+                '<div class="d-flex flex-column gap-3 js-subpoin-list"></div>' +
             '</div>';
         guContainer.appendChild(div);
     }
@@ -599,14 +651,15 @@ document.addEventListener('DOMContentLoaded', function () {
         if (empty) empty.remove();
         var idx = lkContainer.querySelectorAll('.js-lk-row').length;
         var wrap = document.createElement('div');
-        wrap.className = 'input-group input-group-sm js-lk-row';
+        wrap.className = 'input-group js-lk-row';
         var span = document.createElement('span');
         span.className = 'input-group-text fw-semibold js-lk-badge';
         span.textContent = '3.' + (idx + 1);
-        var inp = document.createElement('input');
-        inp.type = 'text';
+        var inp = document.createElement('textarea');
         inp.name = 'lingkup_items[]';
         inp.className = 'form-control';
+        inp.rows = 2;
+        inp.style.resize = 'vertical';
         inp.placeholder = 'Contoh: Kegiatan penambangan / pengolahan / pemeliharaan...';
         inp.value = val || '';
         var btn = document.createElement('button');
@@ -618,6 +671,38 @@ document.addEventListener('DOMContentLoaded', function () {
         wrap.appendChild(btn);
         lkContainer.appendChild(wrap);
     }
+
+    // Toggle Perluas / Mode Fokus untuk area ketik Sub-Bab & Sub-Sub Bab
+    guContainer.addEventListener('click', function (e) {
+        var expBtn = e.target.closest('.js-toggle-expand');
+        if (!expBtn) return;
+        var wrap = expBtn.closest('.js-word-wrap');
+        if (!wrap) return;
+        var expanded = wrap.classList.toggle('is-expanded');
+        var icon = expBtn.querySelector('i');
+        var label = expBtn.querySelector('span');
+        if (icon) icon.className = expanded ? 'bi bi-fullscreen-exit me-1' : 'bi bi-arrows-fullscreen me-1';
+        if (label) label.textContent = expanded ? 'Kecilkan' : 'Perluas';
+        if (expanded) {
+            var ta = wrap.querySelector('textarea.js-word-editor');
+            if (ta) ta.focus();
+        }
+    });
+
+    // Tekan Escape untuk keluar dari Mode Fokus (Perluas)
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var expandedWrap = guContainer.querySelector('.js-word-wrap.is-expanded');
+        if (!expandedWrap) return;
+        expandedWrap.classList.remove('is-expanded');
+        var expBtn = expandedWrap.querySelector('.js-toggle-expand');
+        if (expBtn) {
+            var icon = expBtn.querySelector('i');
+            var label = expBtn.querySelector('span');
+            if (icon) icon.className = 'bi bi-arrows-fullscreen me-1';
+            if (label) label.textContent = 'Perluas';
+        }
+    });
 
     if (btnAddGu) btnAddGu.addEventListener('click', appendGuRow);
     if (btnAddLk) btnAddLk.addEventListener('click', function () { appendLkRow(''); });
