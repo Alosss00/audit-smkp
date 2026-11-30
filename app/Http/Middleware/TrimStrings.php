@@ -16,4 +16,16 @@ class TrimStrings extends Middleware
         'password',
         'password_confirmation',
     ];
+
+    /**
+     * Pertahankan indentasi Tab (\t) awal baris pada uraian & sub-poin Bab II laporan.
+     */
+    protected function transform($key, $value)
+    {
+        if (is_string($key) && str_starts_with($key, 'gambaran_umum_items.') && (str_ends_with($key, '.isi') || str_contains($key, '.sub_poin.'))) {
+            return $value;
+        }
+
+        return parent::transform($key, $value);
+    }
 }

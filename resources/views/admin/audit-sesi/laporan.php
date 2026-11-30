@@ -339,23 +339,50 @@ $canEditBab = (! $isReadOnly && $laporan->status === 'draft');
                             <div class="mb-2">
                                 <input type="text" name="gambaran_umum_items[<?php echo e($gi); ?>][judul]" class="form-control form-control-sm" value="<?php echo e((string) ($gu['judul'] ?? '')); ?>" placeholder="Judul poin (opsional, mis. Domisili &amp; Legalitas Perusahaan)">
                             </div>
-                            <div class="mb-2">
-                                <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][isi]" class="form-control form-control-sm" rows="3" placeholder="Uraian poin gambaran umum..."><?php echo e((string) ($gu['isi'] ?? '')); ?></textarea>
+                            <div class="mb-2 js-word-wrap">
+                                <?php if ($canEditBab): ?>
+                                    <div class="btn-toolbar gap-1 mb-1 js-word-toolbar" role="toolbar" aria-label="Format teks">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="indent" title="Tab / Baris pertama masuk (atau tekan tombol Tab)"><i class="bi bi-text-indent-left"></i> Tab</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="outdent" title="Kurangi indentasi (Shift+Tab)"><i class="bi bi-text-indent-right"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="bullet" title="Daftar Poin (•)"><i class="bi bi-list-ul"></i> Poin</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="number" title="Penomoran Angka (1. 2. 3.)"><i class="bi bi-list-ol"></i> 1.</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="alpha" title="Penomoran Huruf (a. b. c.)">a.</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fw-bold js-rt-btn" data-rt="bold" title="Tebal (**teks**)">B</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fst-italic js-rt-btn" data-rt="italic" title="Miring (*teks*)">I</button>
+                                    </div>
+                                <?php endif; ?>
+                                <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][isi]" class="form-control form-control-sm js-word-editor" rows="4" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Uraian poin gambaran umum (tanpa batas karakter; tekan Tab untuk indentasi, Enter melanjutkan poin/nomor)..."><?php echo e((string) ($gu['isi'] ?? '')); ?></textarea>
                             </div>
                             <div class="ps-3 border-start border-2 border-primary-subtle">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <small class="fw-semibold text-muted">Sub-Poin (2.<?php echo e($gi + 1); ?>.1, dst. — opsional)</small>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <small class="fw-semibold text-muted">Sub-Poin (2.<?php echo e($gi + 1); ?>.1, dst. — opsional, tanpa batas karakter)</small>
                                     <?php if ($canEditBab): ?>
                                         <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none js-add-subpoin">+ Tambah Sub-Poin</button>
                                     <?php endif; ?>
                                 </div>
                                 <div class="d-flex flex-column gap-2 js-subpoin-list">
-                                    <?php foreach ((array) ($gu['sub_poin'] ?? []) as $sp): ?>
-                                        <div class="input-group input-group-sm js-subpoin-row">
-                                            <input type="text" name="gambaran_umum_items[<?php echo e($gi); ?>][sub_poin][]" class="form-control" value="<?php echo e((string) $sp); ?>" placeholder="Isi sub-poin...">
-                                            <?php if ($canEditBab): ?>
-                                                <button type="button" class="btn btn-outline-danger js-remove-subpoin" title="Hapus sub-poin">&times;</button>
-                                            <?php endif; ?>
+                                    <?php foreach ((array) ($gu['sub_poin'] ?? []) as $si => $sp): ?>
+                                        <div class="border rounded-2 p-2 bg-white js-subpoin-row js-word-wrap">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                                    <span class="badge bg-secondary-subtle text-dark border js-sp-badge">2.<?php echo e($gi + 1); ?>.<?php echo e($si + 1); ?></span>
+                                                    <?php if ($canEditBab): ?>
+                                                        <div class="btn-toolbar gap-1 js-word-toolbar" role="toolbar">
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="indent" title="Tab / Baris pertama masuk"><i class="bi bi-text-indent-left"></i> Tab</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="outdent" title="Kurangi indentasi (Shift+Tab)"><i class="bi bi-text-indent-right"></i></button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="bullet" title="Daftar Poin (•)"><i class="bi bi-list-ul"></i> Poin</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="number" title="Penomoran Angka (1. 2. 3.)"><i class="bi bi-list-ol"></i> 1.</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="alpha" title="Penomoran Huruf (a. b. c.)">a.</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fw-bold js-rt-btn" data-rt="bold" title="Tebal">B</button>
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fst-italic js-rt-btn" data-rt="italic" title="Miring">I</button>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <?php if ($canEditBab): ?>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-remove-subpoin" title="Hapus sub-poin">&times;</button>
+                                                <?php endif; ?>
+                                            </div>
+                                            <textarea name="gambaran_umum_items[<?php echo e($gi); ?>][sub_poin][]" class="form-control form-control-sm js-word-editor" rows="3" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Isi sub-poin (tanpa batas karakter; dukung Tab, poin •, dan penomoran)..."><?php echo e((string) $sp); ?></textarea>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
@@ -417,6 +444,79 @@ document.addEventListener('DOMContentLoaded', function () {
     var btnAddLk = document.getElementById('btnAddLingkup');
     var btnCopyRencana = document.getElementById('btnCopyRencanaLingkup');
 
+    function buildWordToolbarHtml() {
+        return '<div class="btn-toolbar gap-1 js-word-toolbar" role="toolbar" aria-label="Format teks">' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="indent" title="Tab / Baris pertama masuk (atau tekan tombol Tab)"><i class="bi bi-text-indent-left"></i> Tab</button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="outdent" title="Kurangi indentasi (Shift+Tab)"><i class="bi bi-text-indent-right"></i></button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="bullet" title="Daftar Poin (•)"><i class="bi bi-list-ul"></i> Poin</button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="number" title="Penomoran Angka (1. 2. 3.)"><i class="bi bi-list-ol"></i> 1.</button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-rt-btn" data-rt="alpha" title="Penomoran Huruf (a. b. c.)">a.</button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fw-bold js-rt-btn" data-rt="bold" title="Tebal (**teks**)">B</button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 fst-italic js-rt-btn" data-rt="italic" title="Miring (*teks*)">I</button>' +
+        '</div>';
+    }
+
+    function applyLineTransform(ta, transformer) {
+        var val = ta.value;
+        var start = ta.selectionStart;
+        var end = ta.selectionEnd;
+        var lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        var lineEnd = val.indexOf('\n', end);
+        if (lineEnd === -1) lineEnd = val.length;
+        var block = val.slice(lineStart, lineEnd);
+        var lines = block.split('\n');
+        var nextLines = lines.map(function (ln, i) { return transformer(ln, i); });
+        var replaced = nextLines.join('\n');
+        ta.value = val.slice(0, lineStart) + replaced + val.slice(lineEnd);
+        ta.focus();
+        ta.setSelectionRange(lineStart, lineStart + replaced.length);
+    }
+
+    function applyWordAction(ta, action) {
+        if (!ta) return;
+        var val = ta.value;
+        var start = ta.selectionStart;
+        var end = ta.selectionEnd;
+
+        if (action === 'indent') {
+            if (start === end) {
+                ta.value = val.slice(0, start) + '\t' + val.slice(end);
+                ta.focus();
+                ta.setSelectionRange(start + 1, start + 1);
+            } else {
+                applyLineTransform(ta, function (ln) { return '\t' + ln; });
+            }
+        } else if (action === 'outdent') {
+            applyLineTransform(ta, function (ln) {
+                if (ln.indexOf('\t') === 0) return ln.slice(1);
+                if (ln.indexOf('    ') === 0) return ln.slice(4);
+                return ln;
+            });
+        } else if (action === 'bullet') {
+            applyLineTransform(ta, function (ln) {
+                var clean = ln.replace(/^(\t*)(?:•\s+|-\s+|[0-9]{1,3}[\.\)]\s+|[a-zA-Z][\.\)]\s+)?/, '$1');
+                return clean.replace(/^(\t*)/, '$1• ');
+            });
+        } else if (action === 'number') {
+            applyLineTransform(ta, function (ln, i) {
+                var clean = ln.replace(/^(\t*)(?:•\s+|-\s+|[0-9]{1,3}[\.\)]\s+|[a-zA-Z][\.\)]\s+)?/, '$1');
+                return clean.replace(/^(\t*)/, '$1' + (i + 1) + '. ');
+            });
+        } else if (action === 'alpha') {
+            applyLineTransform(ta, function (ln, i) {
+                var clean = ln.replace(/^(\t*)(?:•\s+|-\s+|[0-9]{1,3}[\.\)]\s+|[a-zA-Z][\.\)]\s+)?/, '$1');
+                var letter = String.fromCharCode(97 + (i % 26));
+                return clean.replace(/^(\t*)/, '$1' + letter + '. ');
+            });
+        } else if (action === 'bold' || action === 'italic') {
+            var mark = action === 'bold' ? '**' : '*';
+            var sel = val.slice(start, end) || 'teks';
+            ta.value = val.slice(0, start) + mark + sel + mark + val.slice(end);
+            ta.focus();
+            ta.setSelectionRange(start + mark.length, start + mark.length + sel.length);
+        }
+    }
+
     function reindexGu() {
         var rows = guContainer.querySelectorAll('.js-gu-row');
         rows.forEach(function (row, idx) {
@@ -427,8 +527,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (judulInp) judulInp.name = 'gambaran_umum_items[' + idx + '][judul]';
             var isiTa = row.querySelector('textarea[name*="[isi]"]');
             if (isiTa) isiTa.name = 'gambaran_umum_items[' + idx + '][isi]';
-            row.querySelectorAll('input[name*="[sub_poin]"]').forEach(function (sp) {
-                sp.name = 'gambaran_umum_items[' + idx + '][sub_poin][]';
+            row.querySelectorAll('.js-subpoin-row').forEach(function (spRow, sIdx) {
+                var spBadge = spRow.querySelector('.js-sp-badge');
+                if (spBadge) spBadge.textContent = '2.' + (idx + 1) + '.' + (sIdx + 1);
+                var spTa = spRow.querySelector('textarea[name*="[sub_poin]"]');
+                if (spTa) spTa.name = 'gambaran_umum_items[' + idx + '][sub_poin][]';
             });
         });
     }
@@ -442,23 +545,23 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function appendSubPoin(row, val) {
-        var idx = row.getAttribute('data-gu-index') || '0';
+        var idx = parseInt(row.getAttribute('data-gu-index') || '0', 10);
         var list = row.querySelector('.js-subpoin-list');
         if (!list) return;
+        var sIdx = list.querySelectorAll('.js-subpoin-row').length;
         var wrap = document.createElement('div');
-        wrap.className = 'input-group input-group-sm js-subpoin-row';
-        var inp = document.createElement('input');
-        inp.type = 'text';
-        inp.name = 'gambaran_umum_items[' + idx + '][sub_poin][]';
-        inp.className = 'form-control';
-        inp.placeholder = 'Isi sub-poin...';
-        inp.value = val || '';
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-outline-danger js-remove-subpoin';
-        btn.textContent = '\u00d7';
-        wrap.appendChild(inp);
-        wrap.appendChild(btn);
+        wrap.className = 'border rounded-2 p-2 bg-white js-subpoin-row js-word-wrap';
+        wrap.innerHTML =
+            '<div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">' +
+                '<div class="d-flex flex-wrap align-items-center gap-1">' +
+                    '<span class="badge bg-secondary-subtle text-dark border js-sp-badge">2.' + (idx + 1) + '.' + (sIdx + 1) + '</span>' +
+                    buildWordToolbarHtml() +
+                '</div>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 js-remove-subpoin" title="Hapus sub-poin">&times;</button>' +
+            '</div>' +
+            '<textarea name="gambaran_umum_items[' + idx + '][sub_poin][]" class="form-control form-control-sm js-word-editor" rows="3" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Isi sub-poin (tanpa batas karakter; dukung Tab, poin •, dan penomoran)..."></textarea>';
+        var ta = wrap.querySelector('textarea');
+        if (ta) ta.value = val || '';
         list.appendChild(wrap);
     }
 
@@ -477,12 +580,13 @@ document.addEventListener('DOMContentLoaded', function () {
             '<div class="mb-2">' +
                 '<input type="text" name="gambaran_umum_items[' + idx + '][judul]" class="form-control form-control-sm" placeholder="Judul poin (opsional, mis. Domisili & Legalitas Perusahaan)">' +
             '</div>' +
-            '<div class="mb-2">' +
-                '<textarea name="gambaran_umum_items[' + idx + '][isi]" class="form-control form-control-sm" rows="3" placeholder="Uraian poin gambaran umum..."></textarea>' +
+            '<div class="mb-2 js-word-wrap">' +
+                '<div class="mb-1">' + buildWordToolbarHtml() + '</div>' +
+                '<textarea name="gambaran_umum_items[' + idx + '][isi]" class="form-control form-control-sm js-word-editor" rows="4" style="tab-size: 4; -moz-tab-size: 4;" placeholder="Uraian poin gambaran umum (tanpa batas karakter; tekan Tab untuk indentasi, Enter melanjutkan poin/nomor)..."></textarea>' +
             '</div>' +
             '<div class="ps-3 border-start border-2 border-primary-subtle">' +
-                '<div class="d-flex justify-content-between align-items-center mb-1">' +
-                    '<small class="fw-semibold text-muted">Sub-Poin (opsional)</small>' +
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                    '<small class="fw-semibold text-muted">Sub-Poin (opsional, tanpa batas karakter)</small>' +
                     '<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none js-add-subpoin">+ Tambah Sub-Poin</button>' +
                 '</div>' +
                 '<div class="d-flex flex-column gap-2 js-subpoin-list"></div>' +
@@ -518,18 +622,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnAddGu) btnAddGu.addEventListener('click', appendGuRow);
     if (btnAddLk) btnAddLk.addEventListener('click', function () { appendLkRow(''); });
 
-    if (btnCopyRencana) {
-        btnCopyRencana.addEventListener('click', function () {
-            try {
-                var areas = JSON.parse(btnCopyRencana.getAttribute('data-areas') || '[]');
-                if (Array.isArray(areas) && areas.length > 0) {
-                    areas.forEach(function (a) { appendLkRow(String(a)); });
-                }
-            } catch (e) {}
-        });
-    }
-
     guContainer.addEventListener('click', function (e) {
+        var rtBtn = e.target.closest('.js-rt-btn');
+        if (rtBtn) {
+            var wrap = rtBtn.closest('.js-word-wrap');
+            var ta = wrap ? wrap.querySelector('textarea.js-word-editor') : null;
+            applyWordAction(ta, rtBtn.getAttribute('data-rt'));
+            return;
+        }
         if (e.target.classList.contains('js-remove-gu')) {
             var row = e.target.closest('.js-gu-row');
             if (row) { row.remove(); reindexGu(); }
@@ -538,7 +638,63 @@ document.addEventListener('DOMContentLoaded', function () {
             if (row) appendSubPoin(row, '');
         } else if (e.target.classList.contains('js-remove-subpoin')) {
             var spRow = e.target.closest('.js-subpoin-row');
-            if (spRow) spRow.remove();
+            if (spRow) { spRow.remove(); reindexGu(); }
+        }
+    });
+
+    // Dukungan tombol Tab, Shift+Tab, dan auto-lanjut daftar saat Enter di textarea editor
+    guContainer.addEventListener('keydown', function (e) {
+        var ta = e.target;
+        if (!ta || !ta.classList || !ta.classList.contains('js-word-editor')) return;
+
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            applyWordAction(ta, e.shiftKey ? 'outdent' : 'indent');
+        } else if (e.key === 'Enter' && !e.shiftKey) {
+            var val = ta.value;
+            var pos = ta.selectionStart;
+            if (pos !== ta.selectionEnd) return;
+            var lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+            var curLine = val.slice(lineStart, pos);
+
+            var mBullet = curLine.match(/^(\t*)(•|-)\s+(.*)$/);
+            var mNum = curLine.match(/^(\t*)(\d{1,3})([\.\)])\s+(.*)$/);
+            var mAlpha = curLine.match(/^(\t*)([a-zA-Z])([\.\)])\s+(.*)$/);
+
+            if (mBullet) {
+                e.preventDefault();
+                if (mBullet[3].trim() === '') {
+                    ta.value = val.slice(0, lineStart) + val.slice(pos);
+                    ta.setSelectionRange(lineStart, lineStart);
+                } else {
+                    var ins = '\n' + mBullet[1] + mBullet[2] + ' ';
+                    ta.value = val.slice(0, pos) + ins + val.slice(pos);
+                    ta.setSelectionRange(pos + ins.length, pos + ins.length);
+                }
+            } else if (mNum) {
+                e.preventDefault();
+                if (mNum[4].trim() === '') {
+                    ta.value = val.slice(0, lineStart) + val.slice(pos);
+                    ta.setSelectionRange(lineStart, lineStart);
+                } else {
+                    var nextNum = parseInt(mNum[2], 10) + 1;
+                    var insNum = '\n' + mNum[1] + nextNum + mNum[3] + ' ';
+                    ta.value = val.slice(0, pos) + insNum + val.slice(pos);
+                    ta.setSelectionRange(pos + insNum.length, pos + insNum.length);
+                }
+            } else if (mAlpha) {
+                e.preventDefault();
+                if (mAlpha[4].trim() === '') {
+                    ta.value = val.slice(0, lineStart) + val.slice(pos);
+                    ta.setSelectionRange(lineStart, lineStart);
+                } else {
+                    var code = mAlpha[2].charCodeAt(0);
+                    var nextChar = String.fromCharCode(code + 1);
+                    var insAlp = '\n' + mAlpha[1] + nextChar + mAlpha[3] + ' ';
+                    ta.value = val.slice(0, pos) + insAlp + val.slice(pos);
+                    ta.setSelectionRange(pos + insAlp.length, pos + insAlp.length);
+                }
+            }
         }
     });
 

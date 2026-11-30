@@ -361,6 +361,23 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
             color: #475569;
             word-break: break-all;
         }
+        .rt-tab {
+            display: inline-block;
+            width: 1.25cm;
+        }
+        .rt-line {
+            margin-bottom: 2px;
+        }
+        .rt-blank {
+            height: 6px;
+        }
+        .rt-list-item {
+            margin-bottom: 2px;
+        }
+        .rt-marker {
+            display: inline-block;
+            min-width: 16px;
+        }
         .page-break {
             page-break-before: always;
         }
@@ -517,7 +534,7 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                                             <?php endif; ?>
                                             <?php if (! empty($gu['isi'])): ?>
                                                 <?php if (! empty($gu['judul'])): ?><br><?php endif; ?>
-                                                <?php echo nl2br(e((string) $gu['isi'])); ?>
+                                                <?php echo \App\Support\LaporanRichText::render((string) $gu['isi']); ?>
                                             <?php endif; ?>
                                         </div>
                                         <?php if (! empty($gu['sub_poin']) && is_array($gu['sub_poin'])): ?>
@@ -525,7 +542,8 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
                                                 <?php foreach ($gu['sub_poin'] as $si => $sp): ?>
                                                     <?php if (trim((string) $sp) !== ''): ?>
                                                         <div class="body-p mb-1">
-                                                            2.<?php echo e($gi + 1); ?>.<?php echo e($si + 1); ?> &nbsp;<?php echo e((string) $sp); ?>
+                                                            <strong>2.<?php echo e($gi + 1); ?>.<?php echo e($si + 1); ?></strong>
+                                                            <div><?php echo \App\Support\LaporanRichText::render((string) $sp); ?></div>
                                                         </div>
                                                     <?php endif; ?>
                                                 <?php endforeach; ?>

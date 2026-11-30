@@ -145,4 +145,51 @@ class FaseM4Bab1Sampai4Test extends TestCase
 
         $this->assertCount(2, $laporan->fresh()->lingkup_items);
     }
+
+    public function test_tanpa_batas_karakter_dan_format_word_tab_bullet_penomoran_aman_xss(): void
+    {
+        $this->seed(MasterTemplateLaporanSeeder::class);
+        $auditorSmkp = $this->makeUser('auditor_smkp');
+        $pt = Perusahaan::create([
+            'nama_perusahaan' => 'PT Contoh Panjang',
+            'kategori'        => 'Pemegang IUP',
+            'is_active'       => true,
+        ]);
+        $sesi = AuditSesi::create([
+            'perusahaan_id'   => $pt->id,
+            'user_id'         => $auditorSmkp->id,
+            'tahun_periode'   => 2025,
+            'tanggal_mulai'   => '2025-12-22',
+            'tanggal_selesai' => '2025-12-26',
+            'area_audit'      => $pt->nama_perusahaan,
+            'status'          => 'draft',
+            'skor_akhir'      => 0,
+        ]);
+
+        $longIsi = "\tParagraf pembuka **tebal** dan *miring* " . str_repeat('uraian panjang ', 500);
+        $longSubPoin = "\tParagraf sub-poin masuk:\n• Poin satu\n1. Nomor satu\na. Huruf satu <script>alert(1)</script> " . str_repeat('detail ', 450);
+
+        $this->actingAs($auditorSmkp)->put(route('admin.audit-sesi.laporan.konten-bab', $sesi->id), [
+            'gambaran_umum_items' => [
+                [
+                    'judul'    => 'Uraian Sangat Panjang',
+                    'isi'      => $longIsi,
+                    'sub_poin' => [$longSubPoin],
+                ],
+            ],
+            'lingkup_items' => [str_repeat('Lingkup panjang ', 60)],
+        ])->assertRedirect(route('admin.audit-sesi.laporan.show', $sesi->id))
+            ->assertSessionHas('success');
+
+        $cetak = $this->actingAs($auditorSmkp)->get(route('admin.audit-sesi.laporan.cetak', $sesi->id));
+        $cetak->assertStatus(200);
+        $cetak->assertSee('<span class="rt-tab"></span>', false);
+        $cetak->assertSee('<strong>tebal</strong>', false);
+        $cetak->assertSee('<em>miring</em>', false);
+        $cetak->assertSee('<span class="rt-marker">•</span>', false);
+        $cetak->assertSee('<span class="rt-marker">1.</span>', false);
+        $cetak->assertSee('<span class="rt-marker">a.</span>', false);
+        $cetak->assertDontSee('<script>alert(1)</script>', false);
+        $cetak->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
+    }
 }

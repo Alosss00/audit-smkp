@@ -174,31 +174,25 @@ class AuditLaporanController extends Controller
         }
 
         $validated = $request->validate([
-            'gambaran_umum_items'              => 'nullable|array|max:30',
-            'gambaran_umum_items.*.judul'      => 'nullable|string|max:200',
-            'gambaran_umum_items.*.isi'        => 'nullable|string|max:5000',
-            'gambaran_umum_items.*.sub_poin'   => 'nullable|array|max:30',
-            'gambaran_umum_items.*.sub_poin.*' => 'nullable|string|max:2000',
-            'lingkup_items'                    => 'nullable|array|max:50',
-            'lingkup_items.*'                  => 'nullable|string|max:500',
-        ], [
-            'gambaran_umum_items.max'            => 'Maksimal 30 poin utama untuk Gambaran Umum Perusahaan.',
-            'gambaran_umum_items.*.judul.max'    => 'Judul poin Gambaran Umum maksimal 200 karakter.',
-            'gambaran_umum_items.*.isi.max'      => 'Uraian poin Gambaran Umum maksimal 5000 karakter.',
-            'gambaran_umum_items.*.sub_poin.max' => 'Maksimal 30 sub-poin per poin Gambaran Umum.',
-            'lingkup_items.max'                  => 'Maksimal 50 poin Lingkup Audit.',
-            'lingkup_items.*.max'                => 'Setiap poin Lingkup Audit maksimal 500 karakter.',
+            'gambaran_umum_items'              => 'nullable|array',
+            'gambaran_umum_items.*.judul'      => 'nullable|string',
+            'gambaran_umum_items.*.isi'        => 'nullable|string',
+            'gambaran_umum_items.*.sub_poin'   => 'nullable|array',
+            'gambaran_umum_items.*.sub_poin.*' => 'nullable|string',
+            'lingkup_items'                    => 'nullable|array',
+            'lingkup_items.*'                  => 'nullable|string',
         ]);
 
         $cleanGambaran = [];
         foreach ((array) ($validated['gambaran_umum_items'] ?? []) as $item) {
             $judul = trim((string) ($item['judul'] ?? ''));
-            $isi = trim((string) ($item['isi'] ?? ''));
+            $isiRaw = rtrim((string) ($item['isi'] ?? ''), " \r\n");
+            $isi = trim($isiRaw) !== '' ? $isiRaw : '';
             $subs = [];
             foreach ((array) ($item['sub_poin'] ?? []) as $sp) {
-                $spTrim = trim((string) $sp);
-                if ($spTrim !== '') {
-                    $subs[] = $spTrim;
+                $spRaw = rtrim((string) $sp, " \r\n");
+                if (trim($spRaw) !== '') {
+                    $subs[] = $spRaw;
                 }
             }
             if ($judul !== '' || $isi !== '' || ! empty($subs)) {
@@ -212,9 +206,9 @@ class AuditLaporanController extends Controller
 
         $cleanLingkup = [];
         foreach ((array) ($validated['lingkup_items'] ?? []) as $lk) {
-            $lkTrim = trim((string) $lk);
-            if ($lkTrim !== '') {
-                $cleanLingkup[] = $lkTrim;
+            $lkRaw = rtrim((string) $lk, " \r\n");
+            if (trim($lkRaw) !== '') {
+                $cleanLingkup[] = $lkRaw;
             }
         }
 
