@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\AuditSesi;
 use App\Models\AuditTahapAwal;
+use App\Models\MasterHariKerjaAudit;
 use App\Models\Perusahaan;
 use App\Models\User;
 use App\Services\HariKerjaAuditService;
@@ -189,6 +190,8 @@ class AuditTahapAwalController extends Controller
             ->whereIn('role', $allowedRoles)
             ->orderBy('name')
             ->get(['id', 'name', 'username', 'role']);
+        $masterHariKerjaList = MasterHariKerjaAudit::orderBy('jumlah_min')
+            ->get(['id', 'jumlah_min', 'jumlah_max', 'hari_tinggi', 'hari_menengah', 'hari_rendah', 'is_verified']);
 
         return view('admin.audit-sesi.tahap-awal', compact(
             'sesi',
@@ -201,7 +204,8 @@ class AuditTahapAwalController extends Controller
             'isKontraktor',
             'pemegangIupList',
             'saranKelasRisiko',
-            'penandatanganUsers'
+            'penandatanganUsers',
+            'masterHariKerjaList'
         ));
     }
 
@@ -490,7 +494,8 @@ class AuditTahapAwalController extends Controller
      */
     public function hitungHariKerja(Request $request, int|string $id, HariKerjaAuditService $service): JsonResponse
     {
-        AuditSesi::findOrFail($id);
+        $sesi = AuditSesi::findOrFail($id);
+        $tahapAwal = AuditTahapAwal::where('audit_sesi_id', $sesi->id)->first();
 
         $validated = $request->validate([
             'jumlah_pekerja'          => 'required|integer|min:1',
@@ -498,6 +503,9 @@ class AuditTahapAwalController extends Controller
             'faktor_penyesuaian_hari' => 'nullable|numeric|min:-365|max:365',
             'kondisi_ya'              => 'nullable|array',
             'kondisi_ya.*'            => 'integer|min:1|max:7',
+            'auto_faktor_penyesuaian' => 'nullable|boolean',
+            'jumlah_auditor_tahap_1'  => 'nullable|integer|min:1|max:100',
+            'jumlah_auditor_tahap_2'  => 'nullable|integer|min:1|max:100',
         ], [
             'jumlah_pekerja.required' => 'Jumlah pekerja auditi wajib diisi.',
             'jumlah_pekerja.integer'  => 'Jumlah pekerja harus berupa bilangan bulat.',
@@ -506,12 +514,29 @@ class AuditTahapAwalController extends Controller
             'kelas_risiko.in'         => 'Kelas risiko tidak valid.',
         ]);
 
+        $countTim = function (?array $tim): int {
+            if (empty($tim)) {
+                return 1;
+            }
+            $filled = count(array_filter($tim, fn ($r) => is_array($r) && (trim((string) ($r['nama'] ?? '')) !== '' || ! empty($r['user_id']))));
+            return max(1, $filled ?: count($tim));
+        };
+
+        $jmlAud1 = (int) ($validated['jumlah_auditor_tahap_1'] ?? $countTim($tahapAwal?->tim_audit_tahap_1));
+        $jmlAud2 = (int) ($validated['jumlah_auditor_tahap_2'] ?? $countTim($tahapAwal?->tim_audit_tahap_2));
+        $autoFaktor = array_key_exists('auto_faktor_penyesuaian', $validated)
+            ? (bool) $validated['auto_faktor_penyesuaian']
+            : (! array_key_exists('faktor_penyesuaian_hari', $validated) || $validated['faktor_penyesuaian_hari'] === null);
+
         try {
             $result = $service->hitung(
                 (int) $validated['jumlah_pekerja'],
                 (string) $validated['kelas_risiko'],
                 (float) ($validated['faktor_penyesuaian_hari'] ?? 0),
-                $validated['kondisi_ya'] ?? []
+                $validated['kondisi_ya'] ?? [],
+                $autoFaktor,
+                $jmlAud1,
+                $jmlAud2
             );
 
             return response()->json([

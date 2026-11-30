@@ -414,7 +414,7 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                                             <?php echo !empty($kondisiYaAwal) ? e(count($kondisiYaAwal) . ' kondisi bernilai "Ya" (No. ' . implode(', ', $kondisiYaAwal) . ')') : 'Tidak ada kondisi bernilai "Ya"'; ?>
                                         </span>
                                     </div>
-                                    <span class="text-muted">Isi kolom <strong>Faktor Penyesuaian (Hari)</strong> (+ / -) bila ada penyesuaian durasi.</span>
+                                    <span class="text-muted">Otomatis <strong>+10% dari Mandays (Hari)</strong> jika minimal 1 kondisi bernilai "Ya" (tetap dapat disesuaikan manual).</span>
                                 </div>
                             </div>
 
@@ -424,6 +424,7 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                                     <input type="number" step="0.1" name="alokasi_tahap_1" id="inpAlokasiTahap1" class="form-control" value="<?php echo e($tahapAwal->alokasi_tahap_1 ?? ''); ?>">
                                     <span class="input-group-text">Hari</span>
                                 </div>
+                                <div class="mt-2 text-muted small" id="hintAlokasiTahap1"></div>
                             </div>
                             <div class="col-md-8">
                                 <label class="form-label small fw-bold">Alokasi Mandays Tahap II (Min. 90% Total & Rincian Auditor)</label>
@@ -1393,23 +1394,17 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Calculator for Mandays
+    // Calculator for Mandays (delegates to unified sync engine defined below)
     const btnCalc = document.getElementById('btnHitungMandaysOtomatis');
     if (btnCalc) {
         btnCalc.addEventListener('click', function () {
-            const mandays = parseFloat(document.getElementById('inpMandaysAwal').value) || 0;
-            const faktor = parseFloat(document.getElementById('inpFaktorHari').value) || 0;
-            const total = mandays + faktor;
-            const tahap1 = Math.round(total * 0.1);
-            const tahap2 = (total - tahap1).toFixed(1).replace('.', ',');
-            const jmlAuditor = document.querySelectorAll('#tableTim2 tbody tr').length || 1;
-            const hariPerAuditor = ((total - tahap1) / jmlAuditor).toFixed(1);
-
-            document.getElementById('inpTotalMandays').value = total.toFixed(1);
-            document.getElementById('inpAlokasiTahap1').value = tahap1;
-            document.getElementById('inpAlokasiTahap2').value = `${tahap2} Hari ( ${hariPerAuditor} Hari, ${jmlAuditor} Auditor)`;
-            if (typeof syncTanggalSelesaiOtomatis === 'function') {
-                syncTanggalSelesaiOtomatis();
+            if (typeof window.recalculateMandaysAndAlokasi === 'function') {
+                const jmlPekerjaVal = parseInt(document.getElementById('inpJumlahPekerja')?.value || '', 10);
+                window.recalculateMandaysAndAlokasi({
+                    fromMaster: !isNaN(jmlPekerjaVal) && jmlPekerjaVal >= 1,
+                    autoFaktor: true,
+                    showFeedback: true,
+                });
             }
         });
     }
@@ -2147,7 +2142,18 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Hitung Hari Kerja Audit dari Tabel Acuan via fetch + CSRF
+    // Hitung & Sinkronisasi Otomatis Hari Kerja Audit (Master Hari Kerja + 7 Kondisi + Jumlah Auditor)
+    const masterHariKerjaRows = <?php echo json_encode(($masterHariKerjaList ?? collect())->map(fn ($r) => [
+        'id'            => $r->id,
+        'jumlah_min'    => (int) $r->jumlah_min,
+        'jumlah_max'    => $r->jumlah_max !== null ? (int) $r->jumlah_max : null,
+        'hari_tinggi'   => (float) $r->hari_tinggi,
+        'hari_menengah' => (float) $r->hari_menengah,
+        'hari_rendah'   => (float) $r->hari_rendah,
+        'is_verified'   => (bool) $r->is_verified,
+    ])->values()->all(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;
+    const defaultKelasRisiko = <?php echo json_encode($saranKelasRisiko ?: 'Tinggi', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;
+
     const btnHitungAcuan = document.getElementById('btnHitungDariTabelAcuan');
     const alertHitungAcuan = document.getElementById('alertHitungAcuan');
     const inpSumberPerhitungan = document.getElementById('inpSumberPerhitungan');
@@ -2172,11 +2178,42 @@ document.addEventListener('DOMContentLoaded', function () {
         alertHitungAcuan.textContent = message;
     }
 
-    document.querySelectorAll('.mandays-manual-watch').forEach(inp => {
-        inp.addEventListener('input', function () {
-            setSumberPerhitungan('manual');
+    function hideAlertAcuan() {
+        if (!alertHitungAcuan) return;
+        alertHitungAcuan.className = 'alert d-none py-2 px-3 small mb-3 rounded-3';
+        alertHitungAcuan.textContent = '';
+    }
+
+    function round1(val) {
+        return Math.round((Number(val) + Number.EPSILON) * 10) / 10;
+    }
+
+    function countAuditorsInTable(tableSelector) {
+        const rows = document.querySelectorAll(`${tableSelector} tbody tr`);
+        if (!rows.length) return 1;
+        let filled = 0;
+        rows.forEach(tr => {
+            const nama = (tr.querySelector('.inp-tim-nama')?.value || '').trim();
+            const uid = (tr.querySelector('.sel-tim-user')?.value || '').trim();
+            if (nama !== '' || uid !== '') filled++;
         });
-    });
+        return Math.max(1, filled || rows.length);
+    }
+
+    function findMasterHariKerjaRow(jumlahPekerja) {
+        if (isNaN(jumlahPekerja) || jumlahPekerja < 1) return null;
+        return masterHariKerjaRows.find(r =>
+            r.jumlah_min <= jumlahPekerja && (r.jumlah_max === null || r.jumlah_max >= jumlahPekerja)
+        ) || null;
+    }
+
+    function getMandaysByKelas(row, kelasRisiko) {
+        const k = String(kelasRisiko || '').trim().toLowerCase();
+        if (k === 'tinggi') return row.hari_tinggi;
+        if (k === 'menengah' || k === 'sedang') return row.hari_menengah;
+        if (k === 'rendah') return row.hari_rendah;
+        return null;
+    }
 
     function getSelectedKondisiYa() {
         const list = [];
@@ -2192,22 +2229,162 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!infoEl) return;
         const yaList = getSelectedKondisiYa();
         infoEl.textContent = yaList.length > 0
-            ? `${yaList.length} kondisi bernilai "Ya" (No. ${yaList.join(', ')})`
+            ? `${yaList.length} kondisi bernilai "Ya" (No. ${yaList.join(', ')}) — Penyesuaian otomatis +10%`
             : 'Tidak ada kondisi bernilai "Ya"';
     }
 
+    function updateTahap1Hint(tahap1Val, jmlAud1) {
+        const hintEl = document.getElementById('hintAlokasiTahap1');
+        if (!hintEl) return;
+        if (isNaN(tahap1Val) || tahap1Val <= 0) {
+            hintEl.textContent = '';
+            return;
+        }
+        const perAud1 = (tahap1Val / Math.max(1, jmlAud1)).toFixed(1);
+        hintEl.innerHTML = `<i class="bi bi-people text-primary me-1"></i>Rincian Tahap I: <strong>${perAud1} Hari/Auditor</strong> (${jmlAud1} Auditor Tahap I).`;
+    }
+
+    function recalculateMandaysAndAlokasi(opts = {}) {
+        const fromMaster = Boolean(opts.fromMaster);
+        const autoFaktor = Boolean(opts.autoFaktor);
+        const showFeedback = Boolean(opts.showFeedback);
+
+        const inpPekerja = document.getElementById('inpJumlahPekerja');
+        const inpKelas = document.getElementById('inpKelasRisiko');
+        const inpMandays = document.getElementById('inpMandaysAwal');
+        const inpFaktor = document.getElementById('inpFaktorHari');
+        const inpTotal = document.getElementById('inpTotalMandays');
+        const inpT1 = document.getElementById('inpAlokasiTahap1');
+        const inpT2 = document.getElementById('inpAlokasiTahap2');
+
+        const jumlahPekerja = parseInt(inpPekerja?.value || '', 10);
+
+        if (fromMaster && !isNaN(jumlahPekerja) && jumlahPekerja >= 1) {
+            if (inpKelas && !inpKelas.value) {
+                inpKelas.value = defaultKelasRisiko || 'Tinggi';
+            }
+            const row = findMasterHariKerjaRow(jumlahPekerja);
+            if (row && inpKelas && inpKelas.value) {
+                const mandaysFromTable = getMandaysByKelas(row, inpKelas.value);
+                if (mandaysFromTable !== null && inpMandays) {
+                    inpMandays.value = round1(mandaysFromTable).toFixed(1);
+                    setSumberPerhitungan('tabel');
+                    const rentang = row.jumlah_max !== null ? `${row.jumlah_min}-${row.jumlah_max} orang` : `>= ${row.jumlah_min} orang`;
+                    if (showFeedback) {
+                        showAlertAcuan('success', `Tersinkronisasi otomatis dengan Master Hari Kerja Audit (${rentang}, Risiko ${inpKelas.value}).`);
+                    } else {
+                        hideAlertAcuan();
+                    }
+                }
+            } else if (!row && showFeedback) {
+                showAlertAcuan('warning', `Rentang untuk ${jumlahPekerja} pekerja belum ditemukan di Master Hari Kerja Audit.`);
+            }
+        }
+
+        const mandays = parseFloat(inpMandays?.value || '');
+        if (isNaN(mandays)) {
+            updateTahap1Hint(0, countAuditorsInTable('#tableTim1'));
+            return;
+        }
+
+        const kondisiYa = getSelectedKondisiYa();
+        let faktor = parseFloat(inpFaktor?.value || '0');
+        if (isNaN(faktor)) faktor = 0;
+
+        if (autoFaktor) {
+            faktor = kondisiYa.length >= 1 ? round1(mandays * 0.10) : 0.0;
+            if (inpFaktor) inpFaktor.value = faktor.toFixed(1);
+        }
+
+        const total = round1(Math.max(0, mandays + faktor));
+        if (inpTotal) inpTotal.value = total.toFixed(1);
+
+        const jmlAud1 = countAuditorsInTable('#tableTim1');
+        const jmlAud2 = countAuditorsInTable('#tableTim2');
+        const tahap1 = round1(total * 0.10);
+        const tahap2 = round1(Math.max(0, total - tahap1));
+        const hariPerAud2 = (tahap2 / jmlAud2).toFixed(1);
+
+        if (inpT1) inpT1.value = tahap1.toFixed(1);
+        updateTahap1Hint(tahap1, jmlAud1);
+        if (inpT2) inpT2.value = `${tahap2.toFixed(1).replace('.', ',')} Hari (${hariPerAud2} Hari, ${jmlAud2} Auditor)`;
+
+        if (typeof syncTanggalSelesaiOtomatis === 'function') {
+            syncTanggalSelesaiOtomatis();
+        }
+    }
+    window.recalculateMandaysAndAlokasi = recalculateMandaysAndAlokasi;
+
+    // Auto-sync when Jumlah Pekerja Auditi or Kelas Risiko changes
+    document.getElementById('inpJumlahPekerja')?.addEventListener('input', function () {
+        recalculateMandaysAndAlokasi({ fromMaster: true, autoFaktor: true });
+    });
+    document.getElementById('inpJumlahPekerja')?.addEventListener('change', function () {
+        recalculateMandaysAndAlokasi({ fromMaster: true, autoFaktor: true });
+    });
+    document.getElementById('inpKelasRisiko')?.addEventListener('change', function () {
+        recalculateMandaysAndAlokasi({ fromMaster: true, autoFaktor: true });
+    });
+
+    // Auto-sync 10% adjustment when any of the 7 Kondisi radios changes
     document.querySelectorAll('.kondisi-radio').forEach(el => {
-        el.addEventListener('change', updateKondisiSyncBadge);
+        el.addEventListener('change', function () {
+            updateKondisiSyncBadge();
+            recalculateMandaysAndAlokasi({ fromMaster: false, autoFaktor: true });
+        });
     });
     updateKondisiSyncBadge();
+
+    // Manual override on Mandays / Faktor Penyesuaian -> keep Total & Alokasi synced
+    document.querySelectorAll('#inpMandaysAwal, #inpFaktorHari').forEach(inp => {
+        inp.addEventListener('input', function () {
+            setSumberPerhitungan('manual');
+            recalculateMandaysAndAlokasi({ fromMaster: false, autoFaktor: false });
+        });
+    });
+    document.getElementById('inpTotalMandays')?.addEventListener('input', function () {
+        setSumberPerhitungan('manual');
+    });
+
+    // Auto-sync Alokasi Tahap I & II whenever auditor count in Tim 1 or Tim 2 changes
+    const refreshAlokasiFromAuditors = () => {
+        const mandaysVal = parseFloat(document.getElementById('inpMandaysAwal')?.value || '');
+        if (!isNaN(mandaysVal) && mandaysVal > 0) {
+            recalculateMandaysAndAlokasi({ fromMaster: false, autoFaktor: false });
+        } else {
+            const t1Val = parseFloat(document.getElementById('inpAlokasiTahap1')?.value || '0');
+            updateTahap1Hint(t1Val, countAuditorsInTable('#tableTim1'));
+        }
+    };
+    document.getElementById('btnAddTim1')?.addEventListener('click', () => setTimeout(refreshAlokasiFromAuditors, 30));
+    document.getElementById('btnAddTim2')?.addEventListener('click', () => setTimeout(refreshAlokasiFromAuditors, 30));
+    document.getElementById('btnCopyFromTim1')?.addEventListener('click', () => setTimeout(refreshAlokasiFromAuditors, 30));
+    document.body.addEventListener('click', function (e) {
+        if (e.target && e.target.closest('.btn-remove-row') && (e.target.closest('#tableTim1') || e.target.closest('#tableTim2'))) {
+            setTimeout(refreshAlokasiFromAuditors, 30);
+        }
+    });
+    document.body.addEventListener('change', function (e) {
+        if (e.target && (e.target.closest('#tableTim1') || e.target.closest('#tableTim2'))) {
+            setTimeout(refreshAlokasiFromAuditors, 30);
+        }
+    });
+
+    // Update initial Tahap I hint on load
+    updateTahap1Hint(parseFloat(document.getElementById('inpAlokasiTahap1')?.value || '0'), countAuditorsInTable('#tableTim1'));
 
     if (btnHitungAcuan) {
         btnHitungAcuan.addEventListener('click', async function () {
             const endpoint = this.getAttribute('data-endpoint');
+            const inpKelas = document.getElementById('inpKelasRisiko');
             const jumlahPekerja = parseInt(document.getElementById('inpJumlahPekerja')?.value || '', 10);
-            const kelasRisiko = document.getElementById('inpKelasRisiko')?.value || '';
-            const faktorHariInput = parseFloat(document.getElementById('inpFaktorHari')?.value || '0') || 0;
+            if (inpKelas && !inpKelas.value && !isNaN(jumlahPekerja) && jumlahPekerja >= 1) {
+                inpKelas.value = defaultKelasRisiko || 'Tinggi';
+            }
+            const kelasRisiko = inpKelas?.value || '';
             const kondisiYa = getSelectedKondisiYa();
+            const jmlAud1 = countAuditorsInTable('#tableTim1');
+            const jmlAud2 = countAuditorsInTable('#tableTim2');
 
             if (isNaN(jumlahPekerja) || jumlahPekerja < 1) {
                 showAlertAcuan('danger', 'Isi Jumlah Pekerja Auditi (minimal 1) sebelum menghitung dari tabel acuan.');
@@ -2234,8 +2411,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     body: JSON.stringify({
                         jumlah_pekerja: jumlahPekerja,
                         kelas_risiko: kelasRisiko,
-                        faktor_penyesuaian_hari: faktorHariInput,
                         kondisi_ya: kondisiYa,
+                        auto_faktor_penyesuaian: true,
+                        jumlah_auditor_tahap_1: jmlAud1,
+                        jumlah_auditor_tahap_2: jmlAud2,
                     }),
                 });
                 const payload = await res.json();
@@ -2252,14 +2431,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (inpFaktor) inpFaktor.value = Number(d.faktor_hari).toFixed(1);
                 if (inpTotal) inpTotal.value = Number(d.total_mandays).toFixed(1);
 
-                const tahap1 = Math.round(Number(d.total_mandays) * 0.1 * 10) / 10;
-                const sisa = Math.max(0, Number(d.total_mandays) - tahap1);
-                const jmlAuditor = document.querySelectorAll('#tableTim2 tbody tr').length || 1;
-                const hariPerAuditor = (sisa / jmlAuditor).toFixed(1);
                 const inpT1 = document.getElementById('inpAlokasiTahap1');
                 const inpT2 = document.getElementById('inpAlokasiTahap2');
-                if (inpT1) inpT1.value = tahap1.toFixed(1);
-                if (inpT2) inpT2.value = `${sisa.toFixed(1).replace('.', ',')} Hari ( ${hariPerAuditor} Hari, ${jmlAuditor} Auditor)`;
+                if (inpT1) inpT1.value = Number(d.alokasi_tahap_1).toFixed(1);
+                updateTahap1Hint(Number(d.alokasi_tahap_1), Number(d.jumlah_auditor_tahap_1 || jmlAud1));
+                if (inpT2) inpT2.value = d.alokasi_tahap_2_text;
 
                 setSumberPerhitungan('tabel');
                 if (typeof syncTanggalSelesaiOtomatis === 'function') {
