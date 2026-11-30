@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\AuditSesi;
 use App\Models\Elemen;
+use App\Services\KriteriaRelasiKonsistensiService;
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -27,18 +28,24 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
      */
     public static function downloadTemplateWithScores(AuditSesi $sesi, string $fileName): StreamedResponse
     {
-        $templatePath = base_path('TT-MGT-FRS-026B Formulir Kriteria Audit SMKP_Rev.xlsx');
+        $templateCandidates = [
+            base_path('TT-MGT-FRS-026B Formulir Kriteria Audit SMKP_Rev.xlsx'),
+            base_path('TT-MGT-FRS-026B Formulir Kriteria Audit SMKP_Rev/TT-MGT-FRS-026B Formulir Kriteria Audit SMKP_Rev.xlsx'),
+            base_path('docs/pdf/TT-MGT-FRS-026B Formulir Kriteria Audit SMKP_Rev.xlsx'),
+        ];
 
-        if (!file_exists($templatePath)) {
-            // Check in subdirectory if needed
-            $subPath = base_path('TT-MGT-FRS-026B Formulir Kriteria Audit SMKP_Rev/TT-MGT-FRS-026B Formulir Kriteria Audit SMKP_Rev.xlsx');
-            if (file_exists($subPath)) {
-                $templatePath = $subPath;
+        $templatePath = $templateCandidates[0];
+        foreach ($templateCandidates as $candidate) {
+            if (file_exists($candidate)) {
+                $templatePath = $candidate;
+                break;
             }
         }
 
         $spreadsheet = IOFactory::load($templatePath);
         $sheet = $spreadsheet->getSheetByName('CHECKLIST') ?? $spreadsheet->getActiveSheet();
+
+        $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
 
         // Header Metadata
         $perusahaanNama = $sesi->perusahaan->nama_perusahaan ?? $sesi->area_audit;
@@ -79,8 +86,16 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
                     } else {
                         $sheet->setCellValue("K{$row}", (float)$d->nilai);
                     }
-                    if (!empty($d->catatan)) {
-                        $sheet->setCellValue("O{$row}", $d->catatan);
+                    $catatanText = !empty($d->catatan) ? trim((string) $d->catatan) : '';
+                    $warn = (!$d->is_na && isset($relasiWarnings[$colC])) ? $relasiWarnings[$colC] : null;
+                    if ($warn) {
+                        $warnLine = 'WARNING: ' . $warn['ringkasan'];
+                        $cellVal = $catatanText !== '' ? ($catatanText . "\n" . $warnLine) : $warnLine;
+                        $sheet->setCellValue("O{$row}", $cellVal);
+                        $sheet->getStyle("O{$row}")->getFont()->setBold(true)->getColor()->setARGB('FFDC2626');
+                        $sheet->getStyle("O{$row}")->getAlignment()->setWrapText(true);
+                    } elseif ($catatanText !== '') {
+                        $sheet->setCellValue("O{$row}", $catatanText);
                     } else {
                         $sheet->setCellValue("O{$row}", null);
                     }
@@ -111,8 +126,16 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
                     } else {
                         $sheet->setCellValue("L{$row}", (float)$d->nilai);
                     }
-                    if (!empty($d->catatan)) {
-                        $sheet->setCellValue("O{$row}", $d->catatan);
+                    $catatanText = !empty($d->catatan) ? trim((string) $d->catatan) : '';
+                    $warn = (!$d->is_na && isset($relasiWarnings[$colD])) ? $relasiWarnings[$colD] : null;
+                    if ($warn) {
+                        $warnLine = 'WARNING: ' . $warn['ringkasan'];
+                        $cellVal = $catatanText !== '' ? ($catatanText . "\n" . $warnLine) : $warnLine;
+                        $sheet->setCellValue("O{$row}", $cellVal);
+                        $sheet->getStyle("O{$row}")->getFont()->setBold(true)->getColor()->setARGB('FFDC2626');
+                        $sheet->getStyle("O{$row}")->getAlignment()->setWrapText(true);
+                    } elseif ($catatanText !== '') {
+                        $sheet->setCellValue("O{$row}", $catatanText);
                     } else {
                         $sheet->setCellValue("O{$row}", null);
                     }
@@ -162,6 +185,7 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
         $rekapElemen = $sesi->getRekapPerElemen();
         $rekapSub = $sesi->getRekapPerSubElemen();
         $skorAkhir = $sesi->skor_akhir ?? $sesi->hitungSkorAkhir();
+        $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
 
         return view('exports.audit-sesi-rekap', compact(
             'sesi',
@@ -169,7 +193,8 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
             'details',
             'rekapElemen',
             'rekapSub',
-            'skorAkhir'
+            'skorAkhir',
+            'relasiWarnings'
         ));
     }
 

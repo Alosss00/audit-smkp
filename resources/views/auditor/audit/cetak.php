@@ -288,6 +288,12 @@
         </table>
 
         <div class="section-title">I. Rincian Penilaian & Rekapitulasi Nilai Audit SMKP (Format Kepdirjen 185)</div>
+        <?php if (!empty($relasiWarnings)): ?>
+            <div class="mb-2 px-3 py-2 rounded border" style="background-color: #fef2f2; border-color: #fca5a5 !important; color: #b91c1c; font-size: 9.5px;">
+                <strong><i class="bi bi-exclamation-triangle-fill me-1"></i>WARNING KONSISTENSI ANTAR-ELEMEN:</strong>
+                Terdeteksi <strong><?php echo e(count($relasiWarnings)); ?></strong> elemen/kriteria dengan indikasi ketidaksesuaian penilaian antar-elemen terkait (ditandai teks merah <strong>WARNING</strong> pada kolom Keterangan).
+            </div>
+        <?php endif; ?>
         <table class="table-hierarki mb-3">
             <thead>
                 <tr>
@@ -347,6 +353,10 @@
                                 <td class="text-center text-muted">-</td>
                                 <td class="<?php echo !empty($sub['direct_detail']['is_na']) ? 'text-center' : 'text-start'; ?> small text-secondary" style="white-space: pre-line; word-break: break-word;">
                                     <?php echo e(!empty($sub['direct_detail']['is_na']) ? 'N/A' : ($sub['direct_detail']['catatan'] ?? '')); ?>
+                                    <?php $subWarn = ($relasiWarnings ?? [])[trim((string) $sub['kode_sub'])] ?? null; ?>
+                                    <?php if (!empty($subWarn) && empty($sub['direct_detail']['is_na'])): ?>
+                                        <div style="color: #dc2626; font-weight: 700; margin-top: 2px;">WARNING: <?php echo e($subWarn['ringkasan']); ?></div>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -393,6 +403,10 @@
                                     <td class="text-center text-muted">-</td>
                                     <td class="<?php echo !empty($d['is_na']) ? 'text-center' : 'text-start'; ?> small text-muted" style="font-size: 8.5px; white-space: pre-line; word-break: break-word;">
                                         <?php echo e($d['is_na'] ? 'N/A' : ($d['catatan'] ?? '')); ?>
+                                        <?php $kriWarn = ($relasiWarnings ?? [])[trim((string) $d['kode_kriteria'])] ?? null; ?>
+                                        <?php if (!empty($kriWarn) && empty($d['is_na'])): ?>
+                                            <div style="color: #dc2626; font-weight: 700; margin-top: 2px;">WARNING: <?php echo e($kriWarn['ringkasan']); ?></div>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

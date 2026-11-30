@@ -12,6 +12,7 @@ use App\Models\Kriteria;
 use App\Models\Perusahaan;
 use App\Models\Pica;
 use App\Services\GatingRuleService;
+use App\Services\KriteriaRelasiKonsistensiService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -153,7 +154,7 @@ class AuditSesiAdminController extends Controller
         }
 
         $existingDetailKriteriaIds = AuditDetail::where('audit_sesi_id', $sesi->id)->pluck('kriteria_id')->toArray();
-        $missingKriterias = Kriteria::whereNotIn('id', $existingDetailKriteriaIds)->get();
+        $missingKriterias = Kriteria::with('subElemen')->whereNotIn('id', $existingDetailKriteriaIds)->get();
         foreach ($missingKriterias as $k) {
             $isNaDefault = (bool) ($k->is_na || ($k->subElemen && $k->subElemen->is_na));
             AuditDetail::create([
@@ -176,9 +177,50 @@ class AuditSesiAdminController extends Controller
             ]);
         }])->orderBy('kode_elemen')->get();
 
+        // Wariskan relasi dari kode_sub induk (mis. III.2 -> III.2.1..III.2.3, IV.1 -> IV.1.1..)
+        $subCodes = $elemens->flatMap(fn ($e) => $e->subElemens->pluck('kode_sub'))->unique()->filter()->values();
+        $subRelasiByKode = \App\Models\KriteriaRelasi::whereIn('kriteria_asal_kode', $subCodes)
+            ->get()
+            ->groupBy('kriteria_asal_kode');
+
+        foreach ($elemens as $el) {
+            foreach ($el->subElemens as $sub) {
+                $parentRels = $subRelasiByKode->get($sub->kode_sub);
+                if (! $parentRels || $parentRels->isEmpty()) {
+                    continue;
+                }
+                $parentKunci = $parentRels->where('jenis_relasi', 'kunci');
+                $parentRef   = $parentRels->where('jenis_relasi', 'referensi');
+
+                foreach ($sub->kriterias as $k) {
+                    if ($k->kode_kriteria === $sub->kode_sub) {
+                        continue;
+                    }
+                    if ($parentKunci->isNotEmpty()) {
+                        $mergedKunci = $k->relasiKunci->concat($parentKunci)->unique('kriteria_tujuan_kode')->values();
+                        $k->setRelation('relasiKunci', $mergedKunci);
+                    }
+                    if ($parentRef->isNotEmpty()) {
+                        $mergedRef = $k->relasiReferensi->concat($parentRef)->unique('kriteria_tujuan_kode')->values();
+                        $k->setRelation('relasiReferensi', $mergedRef);
+                    }
+                }
+            }
+        }
+
         $rekap = $sesi->getRekapPerElemen();
 
-        return view('auditor.audit.matrix', compact('sesi', 'elemens', 'rekap'));
+        $konsistensiService = app(KriteriaRelasiKonsistensiService::class);
+        $relasiWarningsByKriteria = $konsistensiService->evaluateByKriteriaId($sesi);
+        $relasiGraphPayload = $konsistensiService->getClientGraphPayload();
+
+        return view('auditor.audit.matrix', compact(
+            'sesi',
+            'elemens',
+            'rekap',
+            'relasiWarningsByKriteria',
+            'relasiGraphPayload'
+        ));
     }
 
     /**
@@ -361,6 +403,12 @@ class AuditSesiAdminController extends Controller
             $sesi->hitungSkorAkhir();
             DB::commit();
 
+            // Evaluasi ketidaksesuaian antar-elemen (non-blocking: tetap bisa disimpan)
+            $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
+            $relasiWarningFlash = count($relasiWarnings) > 0
+                ? 'Terdapat ' . count($relasiWarnings) . ' elemen/kriteria dengan peringatan (WARNING) ketidaksesuaian penilaian antar-elemen terkait. Data tetap berhasil disimpan.'
+                : null;
+
             if (!empty($changedDetails)) {
                 AuditLog::create([
                     'user_id'         => auth()->id(),
@@ -375,14 +423,18 @@ class AuditSesiAdminController extends Controller
             if ($request->has('save_and_rekap')) {
                 $redirect = redirect()->route('admin.audit-sesi.rekap', $sesi->id)
                     ->with('success', 'Matriks penilaian berhasil disimpan!');
-                if (!empty($softFlagWarnings)) {
+                if ($relasiWarningFlash) {
+                    $redirect->with('warning', $relasiWarningFlash);
+                } elseif (!empty($softFlagWarnings)) {
                     $redirect->with('warning', 'Peringatan Inkonsistensi Gating: ' . implode(' | ', $softFlagWarnings));
                 }
                 return $redirect;
             }
 
             $back = back()->with('success', 'Matriks penilaian audit berhasil diperbarui!');
-            if (!empty($softFlagWarnings)) {
+            if ($relasiWarningFlash) {
+                $back->with('warning', $relasiWarningFlash);
+            } elseif (!empty($softFlagWarnings)) {
                 $back->with('warning', 'Peringatan Inkonsistensi Gating: ' . implode(' | ', $softFlagWarnings));
             }
             return $back;
@@ -414,8 +466,9 @@ class AuditSesiAdminController extends Controller
         $rekap     = $sesi->getRekapPerElemen();
         $hierarki  = $sesi->getRekapHierarkis();
         $skorAkhir = $sesi->hitungSkorAkhir();
+        $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
 
-        return view('auditor.audit.cetak', compact('sesi', 'rekap', 'hierarki', 'skorAkhir'));
+        return view('auditor.audit.cetak', compact('sesi', 'rekap', 'hierarki', 'skorAkhir', 'relasiWarnings'));
     }
 
     /**
@@ -514,6 +567,7 @@ class AuditSesiAdminController extends Controller
         $temuanKategori = $companyReport['temuanKategori'];
         $skorAkhir      = $companyReport['skorAkhir'];
         $selectedYear   = $companyReport['selectedYear'];
+        $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
 
         return view('laporan.cetak_lengkap', compact(
             'sesi',
@@ -522,7 +576,8 @@ class AuditSesiAdminController extends Controller
             'praktekBaik',
             'temuanKategori',
             'skorAkhir',
-            'selectedYear'
+            'selectedYear',
+            'relasiWarnings'
         ));
     }
 

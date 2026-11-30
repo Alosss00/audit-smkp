@@ -119,7 +119,12 @@
                                 <?php echo e((!empty($directDetail) && $directDetail->is_na) ? 'N/A' : 'SUB ELEMEN'); ?>
 
                             </td>
-                            <td style="border: 1px solid #000000;"><?php echo e($directDetail->catatan ?? ''); ?></td>
+                            <td style="border: 1px solid #000000;<?php echo (!empty($relasiWarnings[$sub->kode_sub]) && empty($directDetail?->is_na)) ? ' color: #dc2626; font-weight: bold;' : ''; ?>">
+                                <?php echo e($directDetail->catatan ?? ''); ?>
+                                <?php if (!empty($relasiWarnings[$sub->kode_sub]) && empty($directDetail?->is_na)): ?>
+                                    <?php echo (!empty($directDetail->catatan) ? "\n" : '') . 'WARNING: ' . e($relasiWarnings[$sub->kode_sub]['ringkasan']); ?>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php else: ?>
                         <tr style="background-color: #f1f5f9; font-weight: bold;">
@@ -160,7 +165,12 @@
                                 <td style="border: 1px solid #000000;">-</td>
                                 <td style="border: 1px solid #000000;">-</td>
                                 <td style="text-align: center; border: 1px solid #000000;"><?php echo e($isNa ? 'N/A' : 'KRITERIA'); ?></td>
-                                <td style="border: 1px solid #000000;"><?php echo e($catatan); ?></td>
+                                <td style="border: 1px solid #000000;<?php echo (!empty($relasiWarnings[$kriteria->kode_kriteria]) && !$isNa) ? ' color: #dc2626; font-weight: bold;' : ''; ?>">
+                                    <?php echo e($catatan); ?>
+                                    <?php if (!empty($relasiWarnings[$kriteria->kode_kriteria]) && !$isNa): ?>
+                                        <?php echo ($catatan !== '' ? "\n" : '') . 'WARNING: ' . e($relasiWarnings[$kriteria->kode_kriteria]['ringkasan']); ?>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditSesi;
 use App\Models\Perusahaan;
 use App\Models\Pica;
+use App\Services\KriteriaRelasiKonsistensiService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
@@ -69,8 +70,9 @@ class AuditSesiController extends Controller
         $rekap     = $sesi->getRekapPerElemen();
         $hierarki  = $sesi->getRekapHierarkis();
         $skorAkhir = $sesi->hitungSkorAkhir();
+        $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
 
-        return view('auditor.audit.cetak', compact('sesi', 'rekap', 'hierarki', 'skorAkhir'));
+        return view('auditor.audit.cetak', compact('sesi', 'rekap', 'hierarki', 'skorAkhir', 'relasiWarnings'));
     }
 
     /**
@@ -174,6 +176,7 @@ class AuditSesiController extends Controller
         $temuanKategori = $companyReport['temuanKategori'];
         $skorAkhir      = $companyReport['skorAkhir'];
         $selectedYear   = $companyReport['selectedYear'];
+        $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
 
         return view('laporan.cetak_lengkap', compact(
             'sesi',
@@ -182,7 +185,8 @@ class AuditSesiController extends Controller
             'praktekBaik',
             'temuanKategori',
             'skorAkhir',
-            'selectedYear'
+            'selectedYear',
+            'relasiWarnings'
         ));
     }
 

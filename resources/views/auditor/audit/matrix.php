@@ -103,6 +103,8 @@ ob_start();
                                             ?>
                                             <tr class="kriteria-row"
                                                 data-kriteria-id="<?php echo e($kriteria->id); ?>"
+                                                data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>"
+                                                data-kode-sub="<?php echo e($sub->kode_sub); ?>"
                                                 data-nilai-maksimal="<?php echo e((int) $kriteria->nilai_maksimal); ?>">
                                                 <td class="fw-bold align-top pt-3">
                                                     <span class="badge bg-dark font-monospace fs-6 py-1 px-2"><?php echo e($kriteria->kode_kriteria); ?></span>
@@ -114,6 +116,18 @@ ob_start();
                                                     <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-2 py-0" data-bs-toggle="modal" data-bs-target="#rubricModal<?php echo e($kriteria->id); ?>">
                                                         <i class="bi bi-info-circle me-1"></i> Pedoman Penilaian & Bukti Dokumen
                                                     </button>
+
+                                                    <?php $kWarning = ($relasiWarningsByKriteria ?? [])[$kriteria->id] ?? null; ?>
+                                                    <div class="relasi-konsistensi-warning mt-2 <?php echo empty($kWarning) ? 'd-none' : ''; ?>"
+                                                         data-kriteria-id="<?php echo e($kriteria->id); ?>"
+                                                         data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>"
+                                                         data-kode-sub="<?php echo e($sub->kode_sub); ?>">
+                                                        <div class="text-danger fw-semibold small" style="line-height: 1.45;">
+                                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                                            <strong>WARNING:</strong>
+                                                            <span class="relasi-warning-text"><?php echo e($kWarning['ringkasan'] ?? ''); ?></span>
+                                                        </div>
+                                                    </div>
                                                 </td>
                                                 <td class="text-center fw-bold align-top pt-3">
                                                     <span class="badge bg-light text-dark border font-monospace fs-6 px-2 py-1">
@@ -611,6 +625,7 @@ ob_start();
     });
 </script>
 
+<script type="application/json" id="relasiKonsistensiGraph"><?php echo json_encode($relasiGraphPayload ?? ['relations' => []], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
 <?php echo view('partials._relasi_js_engine')->render(); ?>
 <?php
 $content = ob_get_clean();

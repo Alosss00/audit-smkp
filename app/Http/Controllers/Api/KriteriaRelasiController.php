@@ -3,69 +3,41 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Kriteria;
 use App\Models\KriteriaRelasi;
 use Illuminate\Http\JsonResponse;
 
 /**
  * KriteriaRelasiController
  *
- * Menyediakan endpoint API untuk mengambil data relasi antar kriteria SMKP.
- * Digunakan oleh frontend JavaScript pada halaman matrix penilaian untuk
- * merender dua komponen UI:
- *   1. Banner Peringatan Konsistensi (jenis_relasi = 'kunci')
- *   2. Panel Referensi Pasif / Popover (jenis_relasi = 'referensi')
- *
- * REGISTRASI ROUTE (tambahkan di routes/api.php atau routes/web.php):
- *
- *   // Di routes/api.php — akses via /api/kriteria/{kode}/relasi
- *   Route::get('/kriteria/{kode}/relasi', [KriteriaRelasiController::class, 'show'])
- *       ->middleware('auth:sanctum')
- *       ->name('api.kriteria.relasi');
- *
- *   // ATAU di routes/web.php sebagai internal API endpoint
- *   Route::get('/admin/api/kriteria/{kode}/relasi', [KriteriaRelasiController::class, 'show'])
- *       ->middleware(['auth', 'prevent-back-history'])
- *       ->name('api.kriteria.relasi');
+ * Menyediakan endpoint API untuk mengambil data relasi antar kriteria SMKP
+ * (mencakup relasi langsung pada kode kriteria maupun warisan dari Sub-Elemen induk).
  */
 class KriteriaRelasiController extends Controller
 {
     /**
      * GET /api/kriteria/{kode}/relasi
-     *
-     * Mengembalikan daftar relasi untuk suatu kriteria, dikelompokkan
-     * berdasarkan jenis_relasi ('kunci' dan 'referensi') agar mudah
-     * dikonsumsi oleh komponen frontend JavaScript.
-     *
-     * @param  string $kode  Kode kriteria, e.g. "I.1.1" (URL-encoded: "I.1.1")
-     * @return JsonResponse
-     *
-     * @example Response:
-     * {
-     *   "kode": "I.1.1",
-     *   "kunci": [
-     *     {
-     *       "kriteria_tujuan_kode": "II.4.2",
-     *       "deskripsi_keterkaitan": "Ketidaksesuaian di I.1.1 berpotensi memengaruhi..."
-     *     }
-     *   ],
-     *   "referensi": [
-     *     { "kriteria_tujuan_kode": "I.2.1", "deskripsi_keterkaitan": null },
-     *     { "kriteria_tujuan_kode": "III.1.3", "deskripsi_keterkaitan": "..." }
-     *   ],
-     *   "total": 15
-     * }
      */
     public function show(string $kode): JsonResponse
     {
-        // Decode URL encoding (e.g. "I%2E1%2E1" -> "I.1.1")
-        $kodeDecoded = urldecode($kode);
+        $kodeDecoded = trim(urldecode($kode));
+        $lookupCodes = [$kodeDecoded];
 
-        // Ambil semua relasi dari kode ini dalam satu query, lalu group di PHP
-        // (lebih efisien daripada dua query terpisah karena memanfaatkan indeks komposit)
-        $relasi = KriteriaRelasi::where('kriteria_asal_kode', $kodeDecoded)
-            ->orderBy('jenis_relasi')         // 'kunci' < 'referensi' secara alfabetis
+        // Sertakan kode_sub induk agar kriteria seperti III.2.1..III.2.3 & IV.1.1.. tetap terhubung
+        $kriteria = Kriteria::with('subElemen')->where('kode_kriteria', $kodeDecoded)->first();
+        if ($kriteria && $kriteria->subElemen) {
+            $kodeSub = trim((string) $kriteria->subElemen->kode_sub);
+            if ($kodeSub !== '' && ! in_array($kodeSub, $lookupCodes, true)) {
+                $lookupCodes[] = $kodeSub;
+            }
+        }
+
+        $relasi = KriteriaRelasi::whereIn('kriteria_asal_kode', $lookupCodes)
+            ->orderBy('jenis_relasi')
             ->orderBy('kriteria_tujuan_kode')
-            ->get(['kriteria_tujuan_kode', 'jenis_relasi', 'deskripsi_keterkaitan']);
+            ->get(['kriteria_asal_kode', 'kriteria_tujuan_kode', 'jenis_relasi', 'deskripsi_keterkaitan'])
+            ->unique(fn ($r) => $r->jenis_relasi . '|' . $r->kriteria_tujuan_kode)
+            ->values();
 
         $grouped = $relasi->groupBy('jenis_relasi');
 
