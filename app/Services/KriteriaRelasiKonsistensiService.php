@@ -117,9 +117,8 @@ class KriteriaRelasiKonsistensiService
             ];
         }
 
-        // 3. Load all inter-element relations (kunci prioritized before referensi)
-        $relations = KriteriaRelasi::orderByRaw("CASE WHEN jenis_relasi = 'kunci' THEN 0 ELSE 1 END")
-            ->get();
+        // 3. Load ONLY Sheet 2 (Hubungan Kunci) inter-element relations
+        $relations = KriteriaRelasi::where('jenis_relasi', 'kunci')->get();
 
         // Store warnings per node code, keyed by partner code to avoid duplicates
         $warningsMap = [];
@@ -127,7 +126,7 @@ class KriteriaRelasiKonsistensiService
         foreach ($relations as $rel) {
             $asal = trim((string) $rel->kriteria_asal_kode);
             $tujuan = trim((string) $rel->kriteria_tujuan_kode);
-            $jenis = $rel->jenis_relasi === 'kunci' ? 'kunci' : 'referensi';
+            $jenis = 'kunci';
 
             if ($asal === '' || $tujuan === '' || $asal === $tujuan) {
                 continue;
@@ -172,16 +171,14 @@ class KriteriaRelasiKonsistensiService
 
             $parts = [];
             foreach (array_slice($items, 0, 3) as $it) {
-                $tag = $it['jenis_relasi'] === 'kunci' ? ' [Kunci]' : '';
                 $parts[] = sprintf(
-                    '%s (nilai %s/%s vs %s: %s/%s)%s',
+                    '%s (nilai %s/%s vs %s: %s/%s)',
                     $it['kode_terkait'],
                     $this->formatNum($it['nilai_terkait']),
                     $this->formatNum($it['maks_terkait']),
                     $kode,
                     $this->formatNum($it['nilai_sendiri']),
-                    $this->formatNum($it['maks_sendiri']),
-                    $tag
+                    $this->formatNum($it['maks_sendiri'])
                 );
             }
 
@@ -219,7 +216,8 @@ class KriteriaRelasiKonsistensiService
     }
 
     /**
-     * Build lightweight JSON-serializable relation graph for client-side live evaluation in Matrix UI.
+     * Build lightweight JSON-serializable relation graph (Sheet 2: Hubungan Kunci only)
+     * for client-side live evaluation in Matrix UI.
      */
     public function getClientGraphPayload(): array
     {
@@ -228,12 +226,12 @@ class KriteriaRelasiKonsistensiService
             'kriteria_tujuan_kode',
             'jenis_relasi',
         ])
-            ->orderByRaw("CASE WHEN jenis_relasi = 'kunci' THEN 0 ELSE 1 END")
+            ->where('jenis_relasi', 'kunci')
             ->get()
             ->map(fn ($r) => [
                 'a' => trim((string) $r->kriteria_asal_kode),
                 't' => trim((string) $r->kriteria_tujuan_kode),
-                'j' => $r->jenis_relasi === 'kunci' ? 'k' : 'r',
+                'j' => 'k',
             ])
             ->values()
             ->all();
@@ -245,35 +243,17 @@ class KriteriaRelasiKonsistensiService
     }
 
     /**
-     * Determine whether an upstream (asal) -> downstream (tujuan) score pair is inconsistent.
+     * Determine whether an upstream (asal) -> downstream (tujuan) Hubungan Kunci (Sheet 2) pair is inconsistent.
      *
-     * Rules:
-     * - Hubungan Kunci (Sheet 2, 19 pasangan):
-     *   Upstream rendah & downstream jauh lebih tinggi:
-     *   (rasio_tujuan - rasio_asal >= 0.50) DAN (rasio_tujuan >= 0.50).
-     *   Contoh: I.1 = 1/4 (25%) & I.2 = 4/4 (100%) -> selisih 75% -> WARNING.
-     *   Contoh: I.1 = 0/4 (0%) & I.2 = 3/4 (75%) -> selisih 75% -> WARNING.
-     * - Hubungan Referensi (Sheet 1, 699 pasangan):
-     *   Kedua elemen sudah terisi (> 0) DAN salah satu rendah (<= 25%) sementara pasangannya tinggi (>= 75%),
-     *   sehingga selisih rasio >= 0.50.
-     *   Contoh: I.1 = 1/4 (25%) & I.3 = 4/4 (100%) -> WARNING.
+     * Triggered when downstream compliance ratio is >= 50% AND at least 50 percentage points higher
+     * than the upstream prerequisite (e.g., I.1 = 1/4 [25%] & I.2 = 4/4 [100%]).
      */
     protected function isInconsistentPair(array $asal, array $tujuan, string $jenis): bool
     {
         $rasioAsal = (float) $asal['rasio'];
         $rasioTujuan = (float) $tujuan['rasio'];
 
-        if ($jenis === 'kunci') {
-            return $rasioTujuan >= 0.50 && ($rasioTujuan - $rasioAsal) >= 0.50;
-        }
-
-        // Referensi: require both sides scored > 0 to avoid noisy alerts while filling a fresh form
-        if ((float) $asal['nilai'] <= 0 || (float) $tujuan['nilai'] <= 0) {
-            return false;
-        }
-
-        return ($rasioAsal <= 0.25 && $rasioTujuan >= 0.75)
-            || ($rasioTujuan <= 0.25 && $rasioAsal >= 0.75);
+        return $rasioTujuan >= 0.50 && ($rasioTujuan - $rasioAsal) >= 0.50;
     }
 
     /**

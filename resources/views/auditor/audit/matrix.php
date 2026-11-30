@@ -108,7 +108,6 @@ ob_start();
                                                 data-nilai-maksimal="<?php echo e((int) $kriteria->nilai_maksimal); ?>">
                                                 <td class="fw-bold align-top pt-3">
                                                     <span class="badge bg-dark font-monospace fs-6 py-1 px-2"><?php echo e($kriteria->kode_kriteria); ?></span>
-                                                    <?php echo view('partials._relasi_referensi_icon', ['kriteria' => $kriteria])->render(); ?>
                                                 </td>
                                                 <td class="align-top pt-3">
                                                     <div class="fw-semibold text-slate-800 mb-2"><?php echo e($kriteria->deskripsi); ?></div>

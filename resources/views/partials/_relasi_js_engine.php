@@ -19,22 +19,6 @@
 */
 ?>
 <style nonce="<?php echo e($cspNonce ?? ''); ?>">
-/* -- Popover Relasi Referensi — Override Bootstrap -- */
-.relasi-referensi-popover {
-    --bs-popover-max-width: 340px;
-    --bs-popover-border-color: rgba(6, 182, 212, 0.3);
-    --bs-popover-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-.relasi-referensi-popover .popover-header {
-    background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
-    border-bottom: 1px solid rgba(6, 182, 212, 0.2);
-    font-size: 0.8rem;
-    padding: 8px 12px;
-}
-.relasi-referensi-popover .popover-body {
-    padding: 10px 12px;
-}
-
 /* -- Banner Animasi Slide-Down -- */
 .relasi-kunci-banner-row {
     animation: slideDownBanner 0.25s ease-out;
@@ -42,11 +26,6 @@
 @keyframes slideDownBanner {
     from { opacity: 0; transform: translateY(-6px); }
     to   { opacity: 1; transform: translateY(0); }
-}
-
-/* -- Ikon Referensi hover effect -- */
-.btn-relasi-referensi:hover .badge {
-    background-color: rgba(6, 182, 212, 0.25) !important;
 }
 </style>
 
@@ -144,40 +123,7 @@
         }
     });
 
-    // -- 3. Inisialisasi Bootstrap Popover Referensi ---------------------------
-
-    function initRelasiReferensiPopover() {
-        const popoverTriggers = document.querySelectorAll('[data-bs-toggle="popover"].btn-relasi-referensi');
-
-        popoverTriggers.forEach(function (el) {
-            // Inisialisasi Bootstrap Popover
-            const popover = new bootstrap.Popover(el, {
-                sanitize: false, // Izinkan HTML di content (sudah di-escape)
-            });
-
-            // Auto-tutup popover lain saat satu dibuka (satu sekaligus)
-            el.addEventListener('shown.bs.popover', function () {
-                document.querySelectorAll('[data-bs-toggle="popover"].btn-relasi-referensi').forEach(
-                    function (other) {
-                        if (other !== el) {
-                            bootstrap.Popover.getInstance(other)?.hide();
-                        }
-                    }
-                );
-            });
-        });
-
-        // Tutup semua popover saat klik di luar
-        document.addEventListener('click', function (e) {
-            if (!e.target.closest('.btn-relasi-referensi') && !e.target.closest('.popover')) {
-                document.querySelectorAll('[data-bs-toggle="popover"].btn-relasi-referensi').forEach(
-                    function (el) { bootstrap.Popover.getInstance(el)?.hide(); }
-                );
-            }
-        });
-    }
-
-    // -- 4. Evaluasi Konsistensi Nilai Antar-Elemen (Real-time Red WARNING) ----
+    // -- 3. Evaluasi Konsistensi Nilai Antar-Elemen (Sheet 2: Hubungan Kunci) --
 
     function initRelasiKonsistensiWarning() {
         const graphEl = document.getElementById('relasiKonsistensiGraph');
@@ -197,24 +143,13 @@
             return Number.isInteger(n) ? String(n) : n.toFixed(1);
         }
 
-        function isInconsistentPair(asal, tujuan, jenis) {
-            if (jenis === 'k') {
-                return tujuan.rasio >= 0.50 && (tujuan.rasio - asal.rasio) >= 0.50;
-            }
-            if (asal.nilai <= 0 || tujuan.nilai <= 0) {
-                return false;
-            }
-            return (asal.rasio <= 0.25 && tujuan.rasio >= 0.75)
-                || (tujuan.rasio <= 0.25 && asal.rasio >= 0.75);
+        function isInconsistentPair(asal, tujuan) {
+            return tujuan.rasio >= 0.50 && (tujuan.rasio - asal.rasio) >= 0.50;
         }
 
         function mergePartner(warningsMap, targetKode, partnerKode, entry) {
             if (!warningsMap[targetKode]) warningsMap[targetKode] = {};
             if (!warningsMap[targetKode][partnerKode]) {
-                warningsMap[targetKode][partnerKode] = entry;
-                return;
-            }
-            if (warningsMap[targetKode][partnerKode].j !== 'k' && entry.j === 'k') {
                 warningsMap[targetKode][partnerKode] = entry;
             }
         }
@@ -244,7 +179,7 @@
                 }
             });
 
-            // Aggregate Sub-Elemen scores (e.g. III.2, IV.1..IV.5, II.2, V.1)
+            // Aggregate Sub-Elemen scores (e.g. IV.1..IV.5)
             Object.keys(subChildren).forEach(function (kodeSub) {
                 if (nodeScores[kodeSub]) return;
                 let sumNilai = 0;
@@ -272,13 +207,12 @@
             relations.forEach(function (rel) {
                 const asal = rel.a;
                 const tujuan = rel.t;
-                const jenis = rel.j;
                 const sA = nodeScores[asal];
                 const sT = nodeScores[tujuan];
                 if (!sA || !sT || sA.isNa || sT.isNa) return;
-                if (!isInconsistentPair(sA, sT, jenis)) return;
+                if (!isInconsistentPair(sA, sT)) return;
 
-                const entryA = { kodeTerkait: tujuan, j: jenis, ns: sA.nilai, ms: sA.maks, nt: sT.nilai, mt: sT.maks };
+                const entryA = { kodeTerkait: tujuan, ns: sA.nilai, ms: sA.maks, nt: sT.nilai, mt: sT.maks };
                 mergePartner(warningsMap, asal, tujuan, entryA);
                 if (subChildren[asal]) {
                     subChildren[asal].forEach(function (ck) {
@@ -286,7 +220,7 @@
                     });
                 }
 
-                const entryT = { kodeTerkait: asal, j: jenis, ns: sT.nilai, ms: sT.maks, nt: sA.nilai, mt: sA.maks };
+                const entryT = { kodeTerkait: asal, ns: sT.nilai, ms: sT.maks, nt: sA.nilai, mt: sA.maks };
                 mergePartner(warningsMap, tujuan, asal, entryT);
                 if (subChildren[tujuan]) {
                     subChildren[tujuan].forEach(function (ck) {
@@ -308,13 +242,11 @@
                 }
 
                 partners.sort(function (a, b) {
-                    if (a.j !== b.j) return a.j === 'k' ? -1 : 1;
                     return a.kodeTerkait.localeCompare(b.kodeTerkait, undefined, { numeric: true });
                 });
 
                 const parts = partners.slice(0, 3).map(function (it) {
-                    const tag = it.j === 'k' ? ' [Kunci]' : '';
-                    return it.kodeTerkait + ' (nilai ' + fmtNum(it.nt) + '/' + fmtNum(it.mt) + ' vs ' + kode + ': ' + fmtNum(it.ns) + '/' + fmtNum(it.ms) + ')' + tag;
+                    return it.kodeTerkait + ' (nilai ' + fmtNum(it.nt) + '/' + fmtNum(it.mt) + ' vs ' + kode + ': ' + fmtNum(it.ns) + '/' + fmtNum(it.ms) + ')';
                 });
                 const extra = partners.length > 3 ? ' (+' + (partners.length - 3) + ' elemen terkait lainnya)' : '';
                 const summary = 'Ketidaksesuaian penilaian dengan ' + parts.join('; ') + extra + '.';
@@ -346,12 +278,10 @@
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             initRelasiKunciBanner();
-            initRelasiReferensiPopover();
             initRelasiKonsistensiWarning();
         });
     } else {
         initRelasiKunciBanner();
-        initRelasiReferensiPopover();
         initRelasiKonsistensiWarning();
     }
 

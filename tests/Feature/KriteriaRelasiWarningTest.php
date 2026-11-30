@@ -118,11 +118,14 @@ class KriteriaRelasiWarningTest extends TestCase
         $this->assertStringContainsString('I.1', $warnings['I.2']['ringkasan']);
 
         // 3. Matrix UI displays red WARNING below "Pedoman Penilaian & Bukti Dokumen"
+        //    and MUST NOT render the removed "Elemen Referensi" button
         $respMatrix = $this->actingAs($admin)->get(route('admin.audit-sesi.matrix', $sesi->id));
         $respMatrix->assertOk();
         $respMatrix->assertSee('relasi-konsistensi-warning', false);
         $respMatrix->assertSee('WARNING:', false);
         $respMatrix->assertSee('Ketidaksesuaian penilaian dengan I.2', false);
+        $respMatrix->assertDontSee('btn-relasi-referensi', false);
+        $respMatrix->assertDontSee('Elemen Referensi', false);
 
         // 4. Print / PDF views (cetak & cetak-lengkap) include WARNING
         $respCetak = $this->actingAs($admin)->get(route('admin.audit-sesi.cetak', $sesi->id));
@@ -180,19 +183,26 @@ class KriteriaRelasiWarningTest extends TestCase
         $this->assertArrayNotHasKey('I.2', $warnings);
     }
 
-    public function test_sub_elemen_fallback_connects_iii_2_1_and_propagates_iv_1_warning(): void
+    public function test_sheet1_referensi_is_ignored_and_sheet2_kunci_sub_elemen_propagates(): void
     {
         $f = $this->seedMinimalSmkpFixtures();
         $sesi = $f['sesi'];
 
-        // API fallback for III.2.1 -> inherits III.2 relations
+        // Sheet 1 (referensi) relation III.2 -> I.1 MUST be ignored by API and consistency service
         $controller = new KriteriaRelasiController();
         $jsonResp = $controller->show('III.2.1');
         $payload = $jsonResp->getData(true);
-        $this->assertGreaterThan(0, $payload['total']);
-        $this->assertEquals('I.1', $payload['referensi'][0]['kriteria_tujuan_kode']);
+        $this->assertEquals(0, $payload['total']);
+        $this->assertEmpty($payload['referensi']);
 
-        // Key relation II.2.4 -> IV.1 (IV.1 is a Sub-Elemen with child criteria IV.1.1 & IV.1.2)
+        AuditDetail::create(['audit_sesi_id' => $sesi->id, 'kriteria_id' => $f['kIII21']->id, 'nilai' => 1, 'is_na' => false]);
+        AuditDetail::create(['audit_sesi_id' => $sesi->id, 'kriteria_id' => $f['kI1']->id, 'nilai' => 4, 'is_na' => false]);
+
+        $warningsRefOnly = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi->fresh('auditDetails.kriteria.subElemen'));
+        $this->assertArrayNotHasKey('III.2.1', $warningsRefOnly);
+        $this->assertArrayNotHasKey('I.1', $warningsRefOnly);
+
+        // Sheet 2 (kunci) relation II.2.4 -> IV.1 (IV.1 is a Sub-Elemen with child criteria IV.1.1 & IV.1.2)
         AuditDetail::create(['audit_sesi_id' => $sesi->id, 'kriteria_id' => $f['kII24']->id, 'nilai' => 1, 'is_na' => false]);
         AuditDetail::create(['audit_sesi_id' => $sesi->id, 'kriteria_id' => $f['kIV11']->id, 'nilai' => 4, 'is_na' => false]);
         AuditDetail::create(['audit_sesi_id' => $sesi->id, 'kriteria_id' => $f['kIV12']->id, 'nilai' => 4, 'is_na' => false]);

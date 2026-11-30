@@ -33,26 +33,20 @@ class KriteriaRelasiController extends Controller
         }
 
         $relasi = KriteriaRelasi::whereIn('kriteria_asal_kode', $lookupCodes)
-            ->orderBy('jenis_relasi')
+            ->where('jenis_relasi', 'kunci')
             ->orderBy('kriteria_tujuan_kode')
             ->get(['kriteria_asal_kode', 'kriteria_tujuan_kode', 'jenis_relasi', 'deskripsi_keterkaitan'])
-            ->unique(fn ($r) => $r->jenis_relasi . '|' . $r->kriteria_tujuan_kode)
+            ->unique('kriteria_tujuan_kode')
             ->values();
-
-        $grouped = $relasi->groupBy('jenis_relasi');
 
         return response()->json([
             'kode'      => $kodeDecoded,
-            'kunci'     => $grouped->get('kunci', collect())
+            'kunci'     => $relasi
                 ->map(fn ($r) => [
                     'kriteria_tujuan_kode'  => $r->kriteria_tujuan_kode,
                     'deskripsi_keterkaitan' => $r->deskripsi_keterkaitan,
                 ])->values(),
-            'referensi' => $grouped->get('referensi', collect())
-                ->map(fn ($r) => [
-                    'kriteria_tujuan_kode'  => $r->kriteria_tujuan_kode,
-                    'deskripsi_keterkaitan' => $r->deskripsi_keterkaitan,
-                ])->values(),
+            'referensi' => [],
             'total'     => $relasi->count(),
         ]);
     }

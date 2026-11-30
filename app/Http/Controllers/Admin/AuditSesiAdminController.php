@@ -172,38 +172,30 @@ class AuditSesiAdminController extends Controller
                 'auditDetails' => function ($q) use ($sesi) {
                     $q->where('audit_sesi_id', $sesi->id);
                 },
-                'relasiKunci',     // Relasi kunci: trigger banner peringatan konsistensi
-                'relasiReferensi', // Relasi referensi: popover pasif elemen terkait
+                'relasiKunci', // Relasi kunci (Sheet 2): banner & peringatan konsistensi
             ]);
         }])->orderBy('kode_elemen')->get();
 
-        // Wariskan relasi dari kode_sub induk (mis. III.2 -> III.2.1..III.2.3, IV.1 -> IV.1.1..)
+        // Wariskan relasi KUNCI (Sheet 2) dari kode_sub induk (mis. IV.1 -> IV.1.1.., IV.2 -> IV.2.1..)
         $subCodes = $elemens->flatMap(fn ($e) => $e->subElemens->pluck('kode_sub'))->unique()->filter()->values();
-        $subRelasiByKode = \App\Models\KriteriaRelasi::whereIn('kriteria_asal_kode', $subCodes)
+        $subRelasiKunciByKode = \App\Models\KriteriaRelasi::whereIn('kriteria_asal_kode', $subCodes)
+            ->where('jenis_relasi', 'kunci')
             ->get()
             ->groupBy('kriteria_asal_kode');
 
         foreach ($elemens as $el) {
             foreach ($el->subElemens as $sub) {
-                $parentRels = $subRelasiByKode->get($sub->kode_sub);
-                if (! $parentRels || $parentRels->isEmpty()) {
+                $parentKunci = $subRelasiKunciByKode->get($sub->kode_sub);
+                if (! $parentKunci || $parentKunci->isEmpty()) {
                     continue;
                 }
-                $parentKunci = $parentRels->where('jenis_relasi', 'kunci');
-                $parentRef   = $parentRels->where('jenis_relasi', 'referensi');
 
                 foreach ($sub->kriterias as $k) {
                     if ($k->kode_kriteria === $sub->kode_sub) {
                         continue;
                     }
-                    if ($parentKunci->isNotEmpty()) {
-                        $mergedKunci = $k->relasiKunci->concat($parentKunci)->unique('kriteria_tujuan_kode')->values();
-                        $k->setRelation('relasiKunci', $mergedKunci);
-                    }
-                    if ($parentRef->isNotEmpty()) {
-                        $mergedRef = $k->relasiReferensi->concat($parentRef)->unique('kriteria_tujuan_kode')->values();
-                        $k->setRelation('relasiReferensi', $mergedRef);
-                    }
+                    $mergedKunci = $k->relasiKunci->concat($parentKunci)->unique('kriteria_tujuan_kode')->values();
+                    $k->setRelation('relasiKunci', $mergedKunci);
                 }
             }
         }
