@@ -151,7 +151,6 @@ class FaseL5IntegrasiLaporanTest extends TestCase
 
         foreach ([
             'perusahaan_legalitas',
-            'audit_rencana_areas',
             'audit_laporans',
             'audit_laporan_profils',
             'audit_laporan_peralatans',

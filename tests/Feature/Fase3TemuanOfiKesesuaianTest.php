@@ -233,51 +233,6 @@ class Fase3TemuanOfiKesesuaianTest extends TestCase
         $this->assertSame('selesai', $this->sesi->fresh()->status);
     }
 
-    public function test_ofi_crud_numbering_scoping_and_print(): void
-    {
-        // Create OFI #1
-        $this->actingAs($this->auditorSmkp)
-            ->post(route('admin.audit-sesi.ofi.store', $this->sesi->id), [
-                'sub_elemen_id' => $this->subSesuai->id,
-                'deskripsi'     => 'Digitalisasi formulir inspeksi',
-                'rekomendasi'   => 'Gunakan aplikasi mobile inspeksi',
-                'referensi'     => 'Elemen I.1',
-            ])
-            ->assertRedirect(route('admin.audit-sesi.ofi.index', $this->sesi->id));
-
-        $ofi1 = AuditOfi::where('audit_sesi_id', $this->sesi->id)->first();
-        $this->assertSame(1, $ofi1->nomor_urut);
-
-        // Delete OFI #1 -> create OFI baru harus #2
-        $this->actingAs($this->auditorSmkp)
-            ->delete(route('admin.audit-sesi.ofi.destroy', [$this->sesi->id, $ofi1->id]))
-            ->assertRedirect();
-
-        $this->actingAs($this->auditorSmkp)
-            ->post(route('admin.audit-sesi.ofi.store', $this->sesi->id), [
-                'deskripsi'   => 'Peningkatan sosialisasi SMKP',
-                'rekomendasi' => 'Tambahkan papan informasi di pit',
-            ])
-            ->assertRedirect();
-
-        $ofi2 = AuditOfi::where('audit_sesi_id', $this->sesi->id)->first();
-        $this->assertSame(2, $ofi2->nomor_urut);
-
-        // Auditor area cocok boleh baca & cetak TT-MGT-FRS-026G
-        $this->flushSession();
-        $this->actingAs($this->auditorMatch)
-            ->get(route('auditor.audit-sesi.ofi.cetak', $this->sesi->id))
-            ->assertOk()
-            ->assertSee('TT-MGT-FRS-026G')
-            ->assertSee('Peningkatan sosialisasi SMKP');
-
-        // Auditor area lain ditolak 404
-        $this->flushSession();
-        $this->actingAs($this->auditorOther)
-            ->get(route('auditor.audit-sesi.ofi.cetak', $this->sesi->id))
-            ->assertNotFound();
-    }
-
     public function test_cetak_kesesuaian_lists_only_full_compliance_and_warns_early_date(): void
     {
         // Ubah detailTemuan1 jadi nilai kurang dari maks agar subTemuan tidak 100%

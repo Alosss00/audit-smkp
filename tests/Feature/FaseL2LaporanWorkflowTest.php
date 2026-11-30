@@ -256,51 +256,17 @@ class FaseL2LaporanWorkflowTest extends TestCase
         $auditorSmkp = $this->makeUser('auditor_smkp');
         $perusahaanA = $this->makePerusahaan('PT Selesai Alfa');
         $perusahaanB = $this->makePerusahaan('PT Selesai Beta');
-        $sesiA = $this->makeSesi($perusahaanA, $auditorSmkp, 2026, 'selesai');
+        $sesiA = $this->makeSesi($perusahaanA, $auditorSmkp, 2026, 'berjalan');
         $sesiB = $this->makeSesi($perusahaanB, $auditorSmkp, 2026, 'selesai');
 
         $laporanA = AuditLaporan::getOrCreateForSesi($sesiA);
         AuditLaporan::getOrCreateForSesi($sesiB);
 
-        // Belum ada jadwal -> belum selesai
+        // Status masih berjalan dan progress 0% -> belum selesai
         $this->assertFalse($laporanA->auditDinyatakanSelesai()['selesai']);
 
-        $rencana = AuditRencana::create([
-            'audit_sesi_id' => $sesiA->id,
-            'no_dokumen'    => 'TT-MGT-FRS-026A',
-            'status'        => 'draft',
-        ]);
-        $j1 = AuditRencanaJadwal::create([
-            'audit_rencana_id'   => $rencana->id,
-            'hari_ke'            => 1,
-            'tanggal'            => '2026-11-01',
-            'jam_mulai'          => '08:00',
-            'jam_selesai'        => '09:00',
-            'jenis_kegiatan'     => 'rapat_pembukaan',
-            'kegiatan'           => 'Rapat Pembukaan',
-            'status_pelaksanaan' => 'direncanakan',
-        ]);
-        $j2 = AuditRencanaJadwal::create([
-            'audit_rencana_id'   => $rencana->id,
-            'hari_ke'            => 2,
-            'tanggal'            => '2026-11-02',
-            'jam_mulai'          => '15:00',
-            'jam_selesai'        => '16:00',
-            'jenis_kegiatan'     => 'rapat_penutupan',
-            'kegiatan'           => 'Rapat Penutupan',
-            'status_pelaksanaan' => 'direncanakan',
-        ]);
-
-        $this->assertFalse($laporanA->fresh()->auditDinyatakanSelesai()['selesai']);
-
-        // Update status jadwal ke terlaksana via controller
-        $this->actingAs($auditorSmkp)->patch(route('admin.audit-sesi.laporan.jadwal-status', $sesiA->id), [
-            'statuses' => [
-                $j1->id => 'terlaksana',
-                $j2->id => 'terlaksana',
-            ],
-        ])->assertRedirect(route('admin.audit-sesi.laporan.show', $sesiA->id));
-
+        // Setelah sesi berstatus selesai -> audit dinyatakan selesai
+        $sesiA->update(['status' => 'selesai']);
         $this->assertTrue($laporanA->fresh()->auditDinyatakanSelesai()['selesai']);
 
         // Auditor area scoping

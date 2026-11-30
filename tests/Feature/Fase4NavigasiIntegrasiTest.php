@@ -71,37 +71,22 @@ class Fase4NavigasiIntegrasiTest extends TestCase
         ]);
     }
 
-    public function test_perangkat_audit_7_steps_status_and_navigation_rendering(): void
+    public function test_perangkat_audit_6_steps_status_and_navigation_rendering(): void
     {
-        AuditRencana::getOrInitializeForSesi($this->sesi);
-        $ofi = new AuditOfi([
-            'deskripsi'   => 'OFI Uji',
-            'rekomendasi' => 'Rekomendasi Uji',
-            'dibuat_oleh' => $this->admin->id,
-        ]);
-        $ofi->audit_sesi_id = $this->sesi->id;
-        $ofi->nomor_urut = 1;
-        $ofi->save();
-
         $steps = $this->sesi->getPerangkatAuditSteps();
-        $this->assertCount(8, $steps);
-        $this->assertSame(['tahap_awal', 'rencana', 'matrix', 'kesesuaian', 'pica', 'ofi', 'rekap', 'laporan'], array_column($steps, 'key'));
+        $this->assertCount(6, $steps);
+        $this->assertSame(['tahap_awal', 'matrix', 'kesesuaian', 'pica', 'rekap', 'laporan'], array_column($steps, 'key'));
 
-        // Verifikasi panel 8 langkah tampil di Rekap, Rencana, dan OFI
+        // Verifikasi panel 6 langkah tampil di Rekap dan Laporan
         $this->actingAs($this->admin)
             ->get(route('admin.audit-sesi.rekap', $this->sesi->id))
             ->assertOk()
-            ->assertSee('8 Langkah');
+            ->assertSee('6 Langkah');
 
         $this->actingAs($this->admin)
-            ->get(route('admin.audit-sesi.rencana.edit', $this->sesi->id))
+            ->get(route('admin.audit-sesi.laporan.show', $this->sesi->id))
             ->assertOk()
-            ->assertSee('8 Langkah');
-
-        $this->actingAs($this->admin)
-            ->get(route('admin.audit-sesi.ofi.index', $this->sesi->id))
-            ->assertOk()
-            ->assertSee('8 Langkah');
+            ->assertSee('6 Langkah');
     }
 
     public function test_cetak_lengkap_includes_available_forms_checklist(): void
@@ -110,7 +95,6 @@ class Fase4NavigasiIntegrasiTest extends TestCase
             ->get(route('admin.audit-sesi.cetak-lengkap', $this->sesi->id))
             ->assertOk()
             ->assertSee('Daftar Formulir Perangkat Audit Tersedia')
-            ->assertSee('Rencana Audit')
             ->assertSee('Kesesuaian');
     }
 }

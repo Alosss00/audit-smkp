@@ -113,31 +113,6 @@ class FaseL1LaporanProfilTest extends TestCase
             ->assertStatus(403);
     }
 
-    public function test_rencana_audit_saves_structured_areas_and_pemandu_role(): void
-    {
-        $auditorSmkp = $this->makeUser('auditor_smkp');
-        $perusahaan = $this->makePerusahaan('PT Contoh Rencana');
-        $sesi = $this->makeSesi($perusahaan, $auditorSmkp, 2026);
-
-        $res = $this->actingAs($auditorSmkp)->put(route('admin.audit-sesi.rencana.update', $sesi->id), [
-            'no_dokumen'    => 'TT-MGT-FRS-026A',
-            'jenis_audit'   => 'Audit Internal SMKP Minerba',
-            'ruang_lingkup' => 'Seluruh area operasional tambang.',
-            'areas'         => ['Area Pit Tambang', 'Workshop Mekanik', 'Gudang Bahan Peledak'],
-            'tims'          => [
-                ['nama' => 'Ketua Contoh', 'jabatan' => 'Lead Auditor', 'peran' => 'lead_auditor'],
-                ['nama' => 'Pemandu Contoh', 'jabatan' => 'KTT Delegate', 'peran' => 'pemandu'],
-            ],
-        ]);
-
-        $res->assertRedirect(route('admin.audit-sesi.rencana.edit', $sesi->id));
-
-        $rencana = AuditRencana::where('audit_sesi_id', $sesi->id)->with(['areas', 'tims'])->first();
-        $this->assertNotNull($rencana);
-        $this->assertEquals(['Area Pit Tambang', 'Workshop Mekanik', 'Gudang Bahan Peledak'], $rencana->areas->pluck('nama_area')->all());
-        $this->assertTrue($rencana->tims->contains(fn ($t) => $t->peran === 'pemandu' && $t->nama === 'Pemandu Contoh'));
-    }
-
     public function test_profil_laporan_saves_data_peralatans_totals_narasi_and_uploads_struktur_organisasi(): void
     {
         Storage::fake('attachments');

@@ -5,11 +5,9 @@ namespace Tests\Feature;
 use App\Models\AuditDaftarHadir;
 use App\Models\AuditLaporan;
 use App\Models\AuditLaporanIujp;
-use App\Models\AuditRencana;
-use App\Models\AuditRencanaPengesahan;
-use App\Models\AuditRencanaTim;
 use App\Models\AuditResponManajemen;
 use App\Models\AuditSesi;
+use App\Models\AuditTahapAwal;
 use App\Models\Perusahaan;
 use App\Models\User;
 use Database\Seeders\MasterTemplateLaporanSeeder;
@@ -69,26 +67,15 @@ class FaseL4LampiranLaporanTest extends TestCase
         $perusahaan = $this->makePerusahaan('PT Contoh Hadir');
         $sesi = $this->makeSesi($perusahaan, $auditorSmkp, 2026);
 
-        $rencana = AuditRencana::create([
-            'audit_sesi_id' => $sesi->id,
-            'no_dokumen'    => 'TT-MGT-FRS-026A',
-            'status'        => 'draft',
-        ]);
-        AuditRencanaTim::create([
-            'audit_rencana_id' => $rencana->id,
-            'nama'             => 'Lead Contoh',
-            'jabatan'          => 'Lead Auditor',
-            'peran'            => 'lead_auditor',
-            'urutan'           => 1,
-        ]);
-        AuditRencanaPengesahan::create([
-            'audit_rencana_id' => $rencana->id,
-            'urutan'           => 1,
-            'jabatan'          => 'KTT',
-            'nama'             => 'KTT Contoh',
+        AuditTahapAwal::create([
+            'audit_sesi_id'     => $sesi->id,
+            'tim_audit_tahap_2' => [
+                ['nama' => 'Lead Contoh', 'jabatan' => 'Ketua Tim Audit', 'no_registrasi' => 'R1'],
+                ['nama' => 'Auditor Contoh', 'jabatan' => 'Auditor', 'no_registrasi' => 'R2'],
+            ],
         ]);
 
-        // Prefill Penutupan from Rencana Audit
+        // Prefill Penutupan from Tim Tahap Awal
         $this->actingAs($auditorSmkp)
             ->post(route('admin.audit-sesi.laporan.daftar-hadir.prefill', [$sesi->id, 'penutupan']))
             ->assertRedirect(route('admin.audit-sesi.laporan.lampiran', $sesi->id));
