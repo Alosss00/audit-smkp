@@ -67,9 +67,8 @@ ob_start();
                                         <th style="width: 100px;">Kode</th>
                                         <th>Pertanyaan / Kriteria & Pedoman Kepdirjen 185</th>
                                         <th style="width: 100px;" class="text-center">Nilai Maks</th>
-                                        <th style="width: 220px;" class="text-center">Nilai Audit</th>
+                                        <th style="width: 240px;" class="text-center">Nilai Audit</th>
                                         <th style="width: 90px;" class="text-center">N/A</th>
-                                        <th style="width: 280px;">Catatan Temuan & Bukti Lampiran</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -80,7 +79,7 @@ ob_start();
 
                                         <?php if(!$isPenilaianLangsung): ?>
                                             <tr class="table-light">
-                                                <td colspan="6" class="py-2.5 px-3 fw-bold text-slate-800 bg-slate-100 border-top border-bottom shadow-none">
+                                                <td colspan="5" class="py-2.5 px-3 fw-bold text-slate-800 bg-slate-100 border-top border-bottom shadow-none">
                                                     <div class="d-flex align-items-center justify-content-between">
                                                         <div>
                                                             <span class="badge bg-secondary me-2">Sub <?php echo e($sub->kode_sub); ?></span>
@@ -163,7 +162,7 @@ ob_start();
 
                                                     <div class="pedoman-hint mt-2 p-2 rounded-3 border text-start shadow-sm d-none" style="font-size: 0.78rem;"></div>
                                                 </td>
-                                                <td class="text-center align-top pt-3">
+                                                <td class="text-center align-top pt-3 border-bottom-0">
                                                     <div class="form-check form-switch d-flex justify-content-center">
                                                         <input class="form-check-input check-na na-checkbox" type="checkbox" 
                                                             name="details[<?php echo e($detailId); ?>][is_na]" 
@@ -174,72 +173,85 @@ ob_start();
                                                             <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
                                                     </div>
                                                 </td>
-                                                <td class="align-top pt-2" style="min-width: 270px;">
+                                            </tr>
+                                            <tr class="kriteria-catatan-row" data-for-kriteria="<?php echo e($kriteria->id); ?>">
+                                                <td colspan="5" class="pt-1 pb-3 px-3 border-bottom" style="background-color: #f8fafc;">
                                                     <?php
                                                         $catatanList = $detail ? $detail->catatan_array : [];
                                                         if (empty($catatanList)) {
                                                             $catatanList = [''];
                                                         }
                                                     ?>
-
-                                                    <div class="catatan-wrapper" id="catatanWrapper<?php echo e($detailId); ?>">
-                                                        <?php foreach($catatanList as $cIdx => $cItem): ?>
-                                                            <div class="catatan-item mb-2 p-2 bg-light rounded-2 border position-relative">
-                                                                <div class="d-flex align-items-center justify-content-between mb-1">
-                                                                    <span class="small fw-bold text-slate-700 font-monospace catatan-label">
-                                                                        <i class="bi bi-journal-text me-1 text-primary"></i>Temuan #<?php echo e($cIdx + 1); ?>
-
+                                                    <div class="bg-white border rounded-3 p-3 shadow-sm">
+                                                        <div class="row g-3 align-items-start">
+                                                            <div class="col-lg-8">
+                                                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                                                    <span class="small fw-bold text-slate-800">
+                                                                        <i class="bi bi-journal-text text-primary me-1"></i>Catatan Temuan &amp; Uraian Ketidaksesuaian (<?php echo e($kriteria->kode_kriteria); ?>)
                                                                     </span>
                                                                     <?php if($sesi->status !== 'selesai'): ?>
-                                                                        <button type="button" class="btn btn-xs text-danger p-0 border-0 btn-remove-catatan" title="Hapus catatan ini" style="<?php echo e(count($catatanList) <= 1 ? 'display: none;' : ''); ?>">
-                                                                            <i class="bi bi-trash"></i>
+                                                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-0 btn-add-catatan" data-detail-id="<?php echo e($detailId); ?>">
+                                                                            <i class="bi bi-plus-circle me-1"></i> Tambah Catatan Temuan
                                                                         </button>
                                                                     <?php endif; ?>
                                                                 </div>
-                                                                <textarea name="details[<?php echo e($detailId); ?>][catatans][]" 
-                                                                    class="form-control form-control-sm bg-white" 
-                                                                    rows="2" 
-                                                                    placeholder="Tulis uraian temuan / ketidaksesuaian..."
-                                                                    <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>><?php echo e($cItem); ?></textarea>
-                                                            </div>
-                                                        <?php endforeach; ?>
-                                                    </div>
 
-                                                    <?php if($sesi->status !== 'selesai'): ?>
-                                                        <div class="mb-2">
-                                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 btn-add-catatan" data-detail-id="<?php echo e($detailId); ?>">
-                                                                <i class="bi bi-plus-circle me-1"></i> Tambah Catatan Temuan
-                                                            </button>
+                                                                <div class="catatan-wrapper" id="catatanWrapper<?php echo e($detailId); ?>">
+                                                                    <?php foreach($catatanList as $cIdx => $cItem): ?>
+                                                                        <div class="catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative">
+                                                                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                                                                <span class="small fw-bold text-slate-700 font-monospace catatan-label">
+                                                                                    <i class="bi bi-journal-text me-1 text-primary"></i>Temuan #<?php echo e($cIdx + 1); ?>
+
+                                                                                </span>
+                                                                                <?php if($sesi->status !== 'selesai'): ?>
+                                                                                    <button type="button" class="btn btn-xs text-danger p-0 border-0 btn-remove-catatan" title="Hapus catatan ini" style="<?php echo e(count($catatanList) <= 1 ? 'display: none;' : ''); ?>">
+                                                                                        <i class="bi bi-trash"></i>
+                                                                                    </button>
+                                                                                <?php endif; ?>
+                                                                            </div>
+                                                                            <textarea name="details[<?php echo e($detailId); ?>][catatans][]" 
+                                                                                class="form-control bg-white" 
+                                                                                rows="4" 
+                                                                                style="min-height: 110px; resize: vertical; line-height: 1.55;"
+                                                                                placeholder="Tulis uraian temuan / ketidaksesuaian atau bukti pemenuhan kriteria secara lengkap..."
+                                                                                <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>><?php echo e($cItem); ?></textarea>
+                                                                        </div>
+                                                                    <?php endforeach; ?>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="col-lg-4">
+                                                                <div class="p-3 border rounded-3 bg-light h-100">
+                                                                    <label class="form-label small fw-bold text-slate-800 mb-2 d-block">
+                                                                        <i class="bi bi-paperclip text-info me-1"></i>Bukti Lampiran (Foto/PDF)
+                                                                    </label>
+
+                                                                    <?php if($detail && !empty($detail->lampiran_urls)): ?>
+                                                                        <div class="d-flex flex-column gap-1 mb-2">
+                                                                            <?php foreach($detail->lampiran_urls as $lFile): ?>
+                                                                                <div class="d-flex align-items-center justify-content-between bg-white px-2 py-1 rounded border small">
+                                                                                    <a href="<?php echo e($lFile['url']); ?>" target="_blank" class="text-info text-decoration-none fw-semibold text-truncate me-2" title="<?php echo e($lFile['name']); ?>">
+                                                                                        <i class="bi bi-file-earmark-arrow-down me-1"></i><?php echo e($lFile['name']); ?>
+
+                                                                                    </a>
+                                                                                    <?php if($sesi->status !== 'selesai'): ?>
+                                                                                        <label class="text-danger small m-0 flex-shrink-0" title="Centang untuk menghapus file ini saat simpan" style="font-size: 0.72rem; cursor: pointer;">
+                                                                                            <input type="checkbox" name="details[<?php echo e($detailId); ?>][hapus_lampiran][]" value="<?php echo e($lFile['path']); ?>" class="form-check-input me-1"> Hapus
+                                                                                        </label>
+                                                                                    <?php endif; ?>
+                                                                                </div>
+                                                                            <?php endforeach; ?>
+                                                                        </div>
+                                                                    <?php endif; ?>
+
+                                                                    <?php if($sesi->status !== 'selesai'): ?>
+                                                                        <input type="file" name="details[<?php echo e($detailId); ?>][lampirans][]" class="form-control form-control-sm" accept="image/*,.pdf" multiple>
+                                                                        <div class="text-muted mt-1" style="font-size: 0.72rem;">Bisa pilih lebih dari 1 file lampiran (JPG/PNG/PDF, maks. 5MB/file).</div>
+                                                                    <?php endif; ?>
+                                                                </div>
+                                                            </div>
                                                         </div>
-                                                    <?php endif; ?>
-
-                                                    <div class="p-2 border rounded-2 bg-light mt-2">
-                                                        <label class="form-label small fw-bold text-slate-700 mb-1 d-block" style="font-size: 0.75rem;">
-                                                            <i class="bi bi-paperclip text-info me-1"></i>Bukti Lampiran (Foto/PDF):
-                                                        </label>
-
-                                                        <?php if($detail && !empty($detail->lampiran_urls)): ?>
-                                                            <div class="d-flex flex-column gap-1 mb-2">
-                                                                <?php foreach($detail->lampiran_urls as $lFile): ?>
-                                                                    <div class="d-flex align-items-center justify-content-between bg-white px-2 py-1 rounded border small">
-                                                                        <a href="<?php echo e($lFile['url']); ?>" target="_blank" class="text-info text-decoration-none fw-semibold text-truncate me-2" style="max-width: 170px;" title="<?php echo e($lFile['name']); ?>">
-                                                                            <i class="bi bi-file-earmark-arrow-down me-1"></i><?php echo e($lFile['name']); ?>
-
-                                                                        </a>
-                                                                        <?php if($sesi->status !== 'selesai'): ?>
-                                                                            <label class="text-danger small m-0 cursor-pointer" title="Centang untuk menghapus file ini saat simpan" style="font-size: 0.7rem;">
-                                                                                <input type="checkbox" name="details[<?php echo e($detailId); ?>][hapus_lampiran][]" value="<?php echo e($lFile['path']); ?>" class="form-check-input me-1"> Hapus
-                                                                            </label>
-                                                                        <?php endif; ?>
-                                                                    </div>
-                                                                <?php endforeach; ?>
-                                                            </div>
-                                                        <?php endif; ?>
-
-                                                        <?php if($sesi->status !== 'selesai'): ?>
-                                                            <input type="file" name="details[<?php echo e($detailId); ?>][lampirans][]" class="form-control form-control-sm" accept="image/*,.pdf" multiple>
-                                                            <div class="text-muted" style="font-size: 0.7rem;">Bisa pilih lebih dari 1 file lampiran</div>
-                                                        <?php endif; ?>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -377,7 +389,11 @@ ob_start();
             const maxScore = parseFloat(input.getAttribute('max') || '4') || 4;
             const currentScore = parseFloat(input.value) || 0;
             const isNa = input.disabled && row.querySelector('.na-checkbox')?.checked;
-            const catatanWrapper = row.querySelector('.catatan-wrapper');
+            const kriteriaId = row.dataset.kriteriaId;
+            const catatanRow = kriteriaId
+                ? document.querySelector('.kriteria-catatan-row[data-for-kriteria="' + kriteriaId + '"]')
+                : null;
+            const catatanWrapper = (catatanRow || row).querySelector('.catatan-wrapper');
             
             if (!isNa && currentScore < maxScore && catatanWrapper) {
                 const textareas = catatanWrapper.querySelectorAll('textarea');
@@ -549,7 +565,7 @@ ob_start();
                     const nextNum = currentItems.length + 1;
                     
                     const newItem = document.createElement('div');
-                    newItem.className = 'catatan-item mb-2 p-2 bg-light rounded-2 border position-relative';
+                    newItem.className = 'catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative';
                     newItem.innerHTML = `
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="small fw-bold text-slate-700 font-monospace catatan-label">
@@ -560,9 +576,10 @@ ob_start();
                             </button>
                         </div>
                         <textarea name="details[${detailId}][catatans][]" 
-                            class="form-control form-control-sm bg-white" 
-                            rows="2" 
-                            placeholder="Tulis uraian temuan / ketidaksesuaian..."></textarea>
+                            class="form-control bg-white" 
+                            rows="4" 
+                            style="min-height: 110px; resize: vertical; line-height: 1.55;"
+                            placeholder="Tulis uraian temuan / ketidaksesuaian atau bukti pemenuhan kriteria secara lengkap..."></textarea>
                     `;
                     wrapper.appendChild(newItem);
 

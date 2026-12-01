@@ -2,7 +2,7 @@
 <tr class="relasi-kunci-banner-row"
     data-for-kriteria="<?php echo e($kriteria->id); ?>"
     style="display: none;">
-    <td colspan="6" class="p-0 border-0">
+    <td colspan="5" class="p-0 border-0">
         <div class="relasi-kunci-banner mx-3 mb-2 px-3 py-2 rounded-3 border-start border-4 border-warning"
              style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
                     box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);">
