@@ -146,6 +146,8 @@ ob_start();
                                                             <span class="relasi-warning-text"><?php echo e($kWarning['ringkasan'] ?? ''); ?></span>
                                                         </div>
                                                     </div>
+
+                                                    <?php echo view('partials._relasi_kunci_banner', ['kriteria' => $kriteria])->render(); ?>
                                                 </td>
                                                 <td class="text-center fw-bold align-top pt-3">
                                                     <span class="badge bg-light text-dark border font-monospace fs-6 px-2 py-1">
@@ -284,7 +286,6 @@ ob_start();
                                                     </div>
                                                 </td>
                                             </tr>
-                                            <?php echo view('partials._relasi_kunci_banner', ['kriteria' => $kriteria])->render(); ?>
                                         <?php endforeach; ?>
                                     <?php endforeach; ?>
                                 </tbody>
