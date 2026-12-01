@@ -20,6 +20,12 @@ ob_start();
                     <i class="bi bi-journal-bookmark-fill me-1"></i> Dokumen Tahap Awal
                 </a>
 
+                <?php if($sesi->status !== 'selesai' && !empty($prevMatrixData)): ?>
+                    <button type="button" id="btnCopyAllPrevMatrix" class="btn btn-outline-info rounded-3 px-3 fw-semibold" data-prev-tahun="<?php echo e($prevMatrixTahun ?? 'Sebelumnya'); ?>">
+                        <i class="bi bi-clock-history me-1"></i> Tarik Data Tahun <?php echo e($prevMatrixTahun ?? 'Sebelumnya'); ?>
+                    </button>
+                <?php endif; ?>
+
                 <button type="submit" class="btn btn-primary rounded-3 px-3">
                     <i class="bi bi-save me-1"></i> Simpan Matriks
                 </button>
@@ -41,6 +47,8 @@ ob_start();
         </div>
     <?php endif; ?>
 
+    <div id="prevMatrixAlert" class="alert alert-info d-none rounded-3 mb-4 py-2 px-3 small" role="alert"></div>
+
     <!-- Accordion Matrix per Elemen -->
     <div class="accordion accordion-custom mb-5" id="matrixAccordion">
         <?php foreach($elemens as $eIndex => $elemen): ?>
@@ -60,6 +68,18 @@ ob_start();
                 </h2>
                 <div id="collapseElemen<?php echo e($elemen->id); ?>" class="accordion-collapse collapse <?php echo e($eIndex === 0 ? 'show' : ''); ?>" data-bs-parent="#matrixAccordion">
                     <div class="accordion-body p-0">
+                        <?php if($sesi->status !== 'selesai' && !empty($prevMatrixData)): ?>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 bg-light border-bottom">
+                                <span class="small text-muted">
+                                    <i class="bi bi-clock-history text-info me-1"></i>Tersedia data penilaian tahun <strong><?php echo e($prevMatrixTahun ?? 'Sebelumnya'); ?></strong> untuk Elemen <?php echo e($elemen->kode_elemen); ?>.
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 py-0 fw-semibold btn-copy-prev-elemen"
+                                        data-elemen-id="<?php echo e($elemen->id); ?>"
+                                        data-elemen-kode="<?php echo e($elemen->kode_elemen); ?>">
+                                    <i class="bi bi-download me-1"></i> Tarik Elemen <?php echo e($elemen->kode_elemen); ?> (<?php echo e($prevMatrixTahun ?? 'Sebelumnya'); ?>)
+                                </button>
+                            </div>
+                        <?php endif; ?>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light border-bottom">
@@ -190,9 +210,18 @@ ob_start();
                                                                         <i class="bi bi-journal-text text-primary me-1"></i>Catatan Temuan &amp; Uraian Ketidaksesuaian (<?php echo e($kriteria->kode_kriteria); ?>)
                                                                     </span>
                                                                     <?php if($sesi->status !== 'selesai'): ?>
-                                                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-0 btn-add-catatan" data-detail-id="<?php echo e($detailId); ?>">
-                                                                            <i class="bi bi-plus-circle me-1"></i> Tambah Catatan Temuan
-                                                                        </button>
+                                                                        <div class="d-flex flex-wrap align-items-center gap-1">
+                                                                            <?php if(isset(($prevMatrixData ?? [])[(string) $kriteria->id])): ?>
+                                                                                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 py-0 btn-copy-prev-kriteria"
+                                                                                        data-kriteria-id="<?php echo e($kriteria->id); ?>"
+                                                                                        data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>">
+                                                                                    <i class="bi bi-clock-history me-1"></i> Salin <?php echo e($prevMatrixTahun ?? 'Sebelumnya'); ?>
+                                                                                </button>
+                                                                            <?php endif; ?>
+                                                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-0 btn-add-catatan" data-detail-id="<?php echo e($detailId); ?>">
+                                                                                <i class="bi bi-plus-circle me-1"></i> Tambah Catatan Temuan
+                                                                            </button>
+                                                                        </div>
                                                                     <?php endif; ?>
                                                                 </div>
 
@@ -638,9 +667,141 @@ ob_start();
                 }
             });
         }
+
+        // Tarik data penilaian dari audit tahun sebelumnya (semua, per elemen, atau per kriteria)
+        const prevDataEl = document.getElementById('prevMatrixDataJson');
+        let prevMatrixMap = {};
+        if (prevDataEl) {
+            try {
+                prevMatrixMap = JSON.parse(prevDataEl.textContent || '{}') || {};
+            } catch (e) {
+                prevMatrixMap = {};
+            }
+        }
+
+        function showPrevMatrixNotice(msg) {
+            const alertEl = document.getElementById('prevMatrixAlert');
+            if (!alertEl) return;
+            alertEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>${msg} <strong>Klik "Simpan Matriks" untuk menyimpan perubahan ke sesi ini.</strong>`;
+            alertEl.classList.remove('d-none');
+        }
+
+        function applyPrevDataToKriteria(kriteriaId) {
+            const prev = prevMatrixMap[String(kriteriaId)];
+            if (!prev) return false;
+
+            const row = document.querySelector(`tr.kriteria-row[data-kriteria-id="${kriteriaId}"]`);
+            if (!row) return false;
+
+            const scoreInput = row.querySelector('.nilai-input');
+            const naCheckbox = row.querySelector('.na-checkbox');
+            const maxScore = parseInt(row.dataset.nilaiMaksimal || scoreInput?.getAttribute('max') || '4', 10) || 4;
+
+            if (naCheckbox) {
+                naCheckbox.checked = Boolean(prev.is_na);
+            }
+
+            if (scoreInput) {
+                const clampedVal = prev.is_na ? 0 : Math.min(maxScore, Math.max(0, parseInt(prev.nilai || 0, 10)));
+                scoreInput.disabled = Boolean(prev.is_na);
+                scoreInput.value = clampedVal;
+                scoreInput.dispatchEvent(new Event('input', { bubbles: true }));
+                scoreInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            if (naCheckbox) {
+                naCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            // Re-populate Catatan Temuan
+            const catatanRow = document.querySelector(`tr.kriteria-catatan-row[data-for-kriteria="${kriteriaId}"]`);
+            const wrapper = catatanRow ? catatanRow.querySelector('.catatan-wrapper') : null;
+            if (wrapper) {
+                const addBtn = catatanRow.querySelector('.btn-add-catatan');
+                const detailId = addBtn ? addBtn.dataset.detailId : (wrapper.id || '').replace('catatanWrapper', '');
+                const list = Array.isArray(prev.catatans) && prev.catatans.length > 0 ? prev.catatans : [''];
+
+                wrapper.innerHTML = '';
+                list.forEach(function (txt, idx) {
+                    const item = document.createElement('div');
+                    item.className = 'catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative';
+
+                    const head = document.createElement('div');
+                    head.className = 'd-flex align-items-center justify-content-between mb-1';
+                    head.innerHTML = `
+                        <span class="small fw-bold text-slate-700 font-monospace catatan-label">
+                            <i class="bi bi-journal-text me-1 text-primary"></i>Temuan #${idx + 1}
+                        </span>
+                        <button type="button" class="btn btn-xs text-danger p-0 border-0 btn-remove-catatan" title="Hapus catatan ini" style="${list.length <= 1 ? 'display: none;' : ''}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    `;
+
+                    const ta = document.createElement('textarea');
+                    ta.name = `details[${detailId}][catatans][]`;
+                    ta.className = 'form-control bg-white';
+                    ta.rows = 4;
+                    ta.style.minHeight = '110px';
+                    ta.style.resize = 'vertical';
+                    ta.style.lineHeight = '1.55';
+                    ta.placeholder = 'Tulis uraian temuan / ketidaksesuaian atau bukti pemenuhan kriteria secara lengkap...';
+                    ta.value = String(txt ?? '');
+
+                    item.appendChild(head);
+                    item.appendChild(ta);
+                    wrapper.appendChild(item);
+                });
+            }
+
+            return true;
+        }
+
+        const btnCopyAllPrev = document.getElementById('btnCopyAllPrevMatrix');
+        if (btnCopyAllPrev) {
+            btnCopyAllPrev.addEventListener('click', function () {
+                const tahun = this.dataset.prevTahun || 'sebelumnya';
+                if (!window.confirm(`Tarik seluruh nilai, status N/A, dan catatan temuan dari audit tahun ${tahun} ke formulir saat ini?`)) {
+                    return;
+                }
+                let copied = 0;
+                document.querySelectorAll('tr.kriteria-row[data-kriteria-id]').forEach(function (r) {
+                    if (applyPrevDataToKriteria(r.dataset.kriteriaId)) copied++;
+                });
+                cekKonsistensi();
+                showPrevMatrixNotice(`Berhasil menarik ${copied} kriteria dari audit tahun ${tahun}.`);
+            });
+        }
+
+        document.querySelectorAll('.btn-copy-prev-elemen').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const elemenId = this.dataset.elemenId;
+                const elemenKode = this.dataset.elemenKode || '';
+                const collapseEl = document.getElementById('collapseElemen' + elemenId);
+                if (!collapseEl) return;
+
+                let copied = 0;
+                collapseEl.querySelectorAll('tr.kriteria-row[data-kriteria-id]').forEach(function (r) {
+                    if (applyPrevDataToKriteria(r.dataset.kriteriaId)) copied++;
+                });
+                cekKonsistensi();
+                showPrevMatrixNotice(`Berhasil menarik ${copied} kriteria pada Elemen ${elemenKode} dari audit tahun sebelumnya.`);
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            const btnKri = e.target.closest('.btn-copy-prev-kriteria');
+            if (!btnKri) return;
+            const kId = btnKri.dataset.kriteriaId;
+            const kKode = btnKri.dataset.kodeKriteria || '';
+            if (applyPrevDataToKriteria(kId)) {
+                cekKonsistensi();
+                showPrevMatrixNotice(`Berhasil menyalin nilai & catatan kriteria ${kKode} dari audit tahun sebelumnya.`);
+            }
+        });
     });
 </script>
 
+<script type="application/json" id="prevMatrixDataJson"><?php echo json_encode($prevMatrixData ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
 <script type="application/json" id="relasiKonsistensiGraph"><?php echo json_encode($relasiGraphPayload ?? ['relations' => []], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP); ?></script>
 <?php echo view('partials._relasi_js_engine')->render(); ?>
 <?php

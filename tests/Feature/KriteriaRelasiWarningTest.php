@@ -214,4 +214,44 @@ class KriteriaRelasiWarningTest extends TestCase
         $this->assertStringContainsString('II.2.4', $warnings['IV.1.1']['ringkasan']);
         $this->assertArrayHasKey('IV.1.2', $warnings);
     }
+
+    public function test_matrix_loads_previous_year_data_for_same_company_and_renders_pull_buttons(): void
+    {
+        $f = $this->seedMinimalSmkpFixtures();
+        $admin = $f['admin'];
+        $sesi2026 = $f['sesi'];
+
+        // Without previous year session -> pull button is not rendered
+        $respNoPrev = $this->actingAs($admin)->get(route('admin.audit-sesi.matrix', $sesi2026->id));
+        $respNoPrev->assertOk();
+        $respNoPrev->assertDontSee('id="btnCopyAllPrevMatrix"', false);
+
+        // Create 2025 session for same perusahaan with scores & notes
+        $sesi2025 = AuditSesi::create([
+            'user_id'         => $admin->id,
+            'perusahaan_id'   => $sesi2026->perusahaan_id,
+            'tahun_periode'   => 2025,
+            'tanggal_mulai'   => '2025-01-10',
+            'tanggal_selesai' => '2025-01-15',
+            'area_audit'      => $sesi2026->area_audit,
+            'status'          => 'selesai',
+            'skor_akhir'      => 88,
+        ]);
+
+        AuditDetail::create([
+            'audit_sesi_id' => $sesi2025->id,
+            'kriteria_id'   => $f['kI1']->id,
+            'nilai'         => 3,
+            'is_na'         => false,
+            'catatan'       => 'Temuan tahun 2025 pada I.1',
+        ]);
+
+        $respWithPrev = $this->actingAs($admin)->get(route('admin.audit-sesi.matrix', $sesi2026->id));
+        $respWithPrev->assertOk();
+        $respWithPrev->assertSee('btnCopyAllPrevMatrix', false);
+        $respWithPrev->assertSee('Tarik Data Tahun 2025', false);
+        $respWithPrev->assertSee('Tarik Elemen I (2025)', false);
+        $respWithPrev->assertSee('Salin 2025', false);
+        $respWithPrev->assertSee('Temuan tahun 2025 pada I.1', false);
+    }
 }

@@ -206,12 +206,47 @@ class AuditSesiAdminController extends Controller
         $relasiWarningsByKriteria = $konsistensiService->evaluateByKriteriaId($sesi);
         $relasiGraphPayload = $konsistensiService->getClientGraphPayload();
 
+        // Cari data Matriks Penilaian tahun sebelumnya untuk perusahaan/area yang sama
+        $prevMatrixData = [];
+        $prevMatrixTahun = null;
+        $tahunSaatIni = (int) ($sesi->tahun_periode ?? ($sesi->tanggal_mulai ? $sesi->tanggal_mulai->format('Y') : date('Y')));
+
+        if ($tahunSaatIni > 0) {
+            $prevSesiQuery = AuditSesi::query()
+                ->where('id', '!=', $sesi->id)
+                ->where('tahun_periode', '<', $tahunSaatIni)
+                ->whereHas('auditDetails')
+                ->orderByDesc('tahun_periode')
+                ->orderByDesc('id');
+
+            if ($sesi->perusahaan_id) {
+                $prevSesiQuery->where('perusahaan_id', $sesi->perusahaan_id);
+            } else {
+                $prevSesiQuery->where('area_audit', $sesi->area_audit);
+            }
+
+            $prevSesi = $prevSesiQuery->first();
+            if ($prevSesi) {
+                $prevMatrixTahun = (string) ($prevSesi->tahun_periode ?? ($prevSesi->tanggal_mulai ? $prevSesi->tanggal_mulai->format('Y') : 'Sebelumnya'));
+                $prevDetails = AuditDetail::where('audit_sesi_id', $prevSesi->id)->get();
+                foreach ($prevDetails as $pd) {
+                    $prevMatrixData[(string) $pd->kriteria_id] = [
+                        'nilai'    => (int) $pd->nilai,
+                        'is_na'    => (bool) $pd->is_na,
+                        'catatans' => $pd->catatan_array,
+                    ];
+                }
+            }
+        }
+
         return view('auditor.audit.matrix', compact(
             'sesi',
             'elemens',
             'rekap',
             'relasiWarningsByKriteria',
-            'relasiGraphPayload'
+            'relasiGraphPayload',
+            'prevMatrixData',
+            'prevMatrixTahun'
         ));
     }
 
