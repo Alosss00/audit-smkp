@@ -39,10 +39,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | Batas waktu user tidak aktif (idle) sebelum otomatis dikeluarkan (auto-logout).
-    | Standar audit & keamanan internal: 30 menit.
+    | Standar audit & keamanan internal: 60 menit (1 jam).
     |
     */
-    'idle_timeout' => (int) env('SESSION_IDLE_TIMEOUT', 30),
+    'idle_timeout' => (int) env('SESSION_IDLE_TIMEOUT', 60),
 
     'expire_on_close' => false,
 
