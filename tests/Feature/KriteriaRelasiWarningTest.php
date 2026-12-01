@@ -254,4 +254,45 @@ class KriteriaRelasiWarningTest extends TestCase
         $respWithPrev->assertSee('Salin 2025', false);
         $respWithPrev->assertSee('Temuan tahun 2025 pada I.1', false);
     }
+
+    public function test_score_change_does_not_create_restore_point_or_duplicate_pica_and_logs_actor(): void
+    {
+        $f = $this->seedMinimalSmkpFixtures();
+        $admin = $f['admin'];
+        $sesi = $f['sesi'];
+
+        $dI1 = AuditDetail::create(['audit_sesi_id' => $sesi->id, 'kriteria_id' => $f['kI1']->id, 'nilai' => 0, 'is_na' => false]);
+
+        // 1. Score < max -> creates open PICA
+        $r1 = $this->actingAs($admin)->post(route('admin.audit-sesi.matrix.update', $sesi->id), [
+            'details' => [$dI1->id => ['nilai' => 2]],
+        ]);
+        $r1->assertRedirect();
+        $r1->assertSessionMissing('warning');
+        $this->assertEquals(1, \App\Models\Pica::where('audit_detail_id', $dI1->id)->count());
+
+        // 2. Score == max -> removes auto-generated PICA permanently (NOT soft-deleted in Restore Point)
+        $r2 = $this->actingAs($admin)->post(route('admin.audit-sesi.matrix.update', $sesi->id), [
+            'details' => [$dI1->id => ['nilai' => 4]],
+        ]);
+        $r2->assertRedirect();
+        $r2->assertSessionMissing('warning');
+        $this->assertEquals(0, \App\Models\Pica::withTrashed()->where('audit_detail_id', $dI1->id)->count());
+
+        // 3. Score drops < max again -> succeeds cleanly without Duplicate entry error
+        $r3 = $this->actingAs($admin)->post(route('admin.audit-sesi.matrix.update', $sesi->id), [
+            'details' => [$dI1->id => ['nilai' => 1]],
+        ]);
+        $r3->assertRedirect();
+        $r3->assertSessionHas('success');
+        $r3->assertSessionMissing('warning');
+        $this->assertEquals(1, \App\Models\Pica::where('audit_detail_id', $dI1->id)->count());
+
+        // 4. AuditLog records actor & timestamp
+        $log = \App\Models\AuditLog::where('user_id', $admin->id)->latest('id')->first();
+        $this->assertNotNull($log);
+        $this->assertStringContainsString('Perubahan nilai matriks penilaian', $log->tindakan);
+        $this->assertStringContainsString($admin->name, $log->tindakan);
+        $this->assertNotNull($log->waktu_perubahan);
+    }
 }

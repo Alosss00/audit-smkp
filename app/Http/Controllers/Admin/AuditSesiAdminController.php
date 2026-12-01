@@ -370,9 +370,9 @@ class AuditSesiAdminController extends Controller
                         ];
                     }
 
-                    // PICA Auto-Trigger & Clean Logic
+                    // PICA Auto-Trigger & Clean Logic (perubahan nilai tidak masuk Restore Point)
                     if (!$isNa && $nilai < $max) {
-                        $pica            = $detail->pica;
+                        $pica            = $detail->pica ?? Pica::withTrashed()->where('audit_detail_id', $detail->id)->first();
                         $deskripsiTemuan = !empty($data['catatan'])
                             ? $data['catatan']
                             : ($detail->catatan ?? 'Ketidaksesuaian kriteria ' . ($detail->kriteria ? $detail->kriteria->kode_kriteria : '') . ' (Skor ' . $nilai . ' / ' . $max . ')');
@@ -387,12 +387,15 @@ class AuditSesiAdminController extends Controller
                             $newPica->nomor_urut = Pica::nextNomorUrutForSesi($sesi->id);
                             $newPica->save();
                         } else {
+                            if ($pica->trashed()) {
+                                $pica->restore();
+                            }
                             $pica->update(['deskripsi_temuan' => $deskripsiTemuan]);
                         }
                     } else {
-                        $pica = Pica::where('audit_detail_id', $detail->id)->first();
+                        $pica = Pica::withTrashed()->where('audit_detail_id', $detail->id)->first();
                         if ($pica && $pica->status === 'open' && empty($pica->akar_masalah)) {
-                            $pica->delete();
+                            $pica->forceDelete();
                         }
                     }
                 }
@@ -430,17 +433,12 @@ class AuditSesiAdminController extends Controller
             $sesi->hitungSkorAkhir();
             DB::commit();
 
-            // Evaluasi ketidaksesuaian antar-elemen (non-blocking: tetap bisa disimpan)
-            $relasiWarnings = app(KriteriaRelasiKonsistensiService::class)->evaluateByKode($sesi);
-            $relasiWarningFlash = count($relasiWarnings) > 0
-                ? 'Terdapat ' . count($relasiWarnings) . ' elemen/kriteria dengan peringatan (WARNING) ketidaksesuaian penilaian antar-elemen terkait. Data tetap berhasil disimpan.'
-                : null;
-
             if (!empty($changedDetails)) {
+                $actorName = auth()->user()?->name ?? 'Sistem';
                 AuditLog::create([
                     'user_id'         => auth()->id(),
                     'modul'           => 'Sesi Audit',
-                    'tindakan'        => "Update matriks penilaian: {$sesi->area_audit}",
+                    'tindakan'        => "Perubahan nilai matriks penilaian: {$sesi->area_audit} oleh {$actorName} (" . count($changedDetails) . " kriteria diubah)",
                     'data_lama'       => ['details' => array_column($changedDetails, 'lama')],
                     'data_baru'       => ['details' => array_column($changedDetails, 'baru')],
                     'waktu_perubahan' => now(),
@@ -448,23 +446,11 @@ class AuditSesiAdminController extends Controller
             }
 
             if ($request->has('save_and_rekap')) {
-                $redirect = redirect()->route('admin.audit-sesi.rekap', $sesi->id)
+                return redirect()->route('admin.audit-sesi.rekap', $sesi->id)
                     ->with('success', 'Matriks penilaian berhasil disimpan!');
-                if ($relasiWarningFlash) {
-                    $redirect->with('warning', $relasiWarningFlash);
-                } elseif (!empty($softFlagWarnings)) {
-                    $redirect->with('warning', 'Peringatan Inkonsistensi Gating: ' . implode(' | ', $softFlagWarnings));
-                }
-                return $redirect;
             }
 
-            $back = back()->with('success', 'Matriks penilaian audit berhasil diperbarui!');
-            if ($relasiWarningFlash) {
-                $back->with('warning', $relasiWarningFlash);
-            } elseif (!empty($softFlagWarnings)) {
-                $back->with('warning', 'Peringatan Inkonsistensi Gating: ' . implode(' | ', $softFlagWarnings));
-            }
-            return $back;
+            return back()->with('success', 'Matriks penilaian audit berhasil diperbarui!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
