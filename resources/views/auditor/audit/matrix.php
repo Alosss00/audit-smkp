@@ -67,7 +67,7 @@ ob_start();
                                         <th style="width: 100px;">Kode</th>
                                         <th>Pertanyaan / Kriteria & Pedoman Kepdirjen 185</th>
                                         <th style="width: 100px;" class="text-center">Nilai Maks</th>
-                                        <th style="width: 240px;" class="text-center">Nilai Audit</th>
+                                        <th style="width: 380px; min-width: 340px;" class="text-center">Nilai Audit</th>
                                         <th style="width: 90px;" class="text-center">N/A</th>
                                     </tr>
                                 </thead>
@@ -133,7 +133,7 @@ ob_start();
 
                                                     </span>
                                                 </td>
-                                                <td class="text-center align-top pt-2" style="width: 220px;">
+                                                <td class="text-center align-top pt-2 border-bottom-0" style="width: 380px; min-width: 340px;">
                                                     <?php
                                                         $pedomanJson = json_encode($kriteria->pedoman_array);
                                                         $maxScore = (int) $kriteria->nilai_maksimal;
