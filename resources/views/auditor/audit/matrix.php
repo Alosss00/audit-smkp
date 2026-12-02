@@ -72,20 +72,89 @@ ob_start();
         </div>
     <?php endif; ?>
 
+    <!-- Live Penilaian Aktual Summary Panel -->
+    <?php
+        $rekapByElemen = collect($rekap ?? [])->keyBy('elemen_id');
+        $initSkorAkhir = round(array_sum(array_column($rekap ?? [], 'skor_elemen')), 2);
+        $initTotalAktual = (int) array_sum(array_column($rekap ?? [], 'total_nilai_aktual'));
+        $initTotalMaks = (int) array_sum(array_column($rekap ?? [], 'total_nilai_maks_efektif'));
+        $initBadgeClass = $initSkorAkhir >= 85 ? 'bg-success' : ($initSkorAkhir >= 70 ? 'bg-warning text-dark' : 'bg-danger');
+        $initStatusLabel = $initSkorAkhir >= 85 ? 'Pencapaian Baik' : ($initSkorAkhir >= 70 ? 'Pencapaian Cukup' : 'Perlu Perbaikan');
+    ?>
+    <div class="card card-custom p-3 p-md-4 mb-4 border-start border-4 border-info" id="liveScorePanel">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon-box bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center">
+                    <i class="bi bi-speedometer2 fs-4"></i>
+                </div>
+                <div>
+                    <div class="small text-muted fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Penilaian Aktual Real-Time (Kepdirjen 185)</div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                        <span class="h4 fw-bold text-slate-800 mb-0 font-monospace" id="liveSkorAkhir"><?php echo e(number_format($initSkorAkhir, 2)); ?>%</span>
+                        <span class="badge rounded-pill px-3 py-1 <?php echo e($initBadgeClass); ?>" id="liveSkorStatus"><?php echo e($initStatusLabel); ?></span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-3 text-end">
+                <div class="px-3 py-2 rounded-3 bg-light border">
+                    <div class="small text-muted">Nilai Aktual / Maks</div>
+                    <div class="fw-bold font-monospace text-slate-800" id="liveTotalNilai"><?php echo e($initTotalAktual); ?> / <?php echo e($initTotalMaks); ?></div>
+                </div>
+                <div class="px-3 py-2 rounded-3 bg-light border">
+                    <div class="small text-muted">Kriteria Dinilai / N/A</div>
+                    <div class="fw-bold font-monospace text-slate-800" id="liveKriteriaCount">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="progress mb-3" style="height: 10px; border-radius: 999px;">
+            <div id="liveSkorProgress"
+                 class="progress-bar <?php echo e($initSkorAkhir >= 85 ? 'bg-success' : ($initSkorAkhir >= 70 ? 'bg-warning' : 'bg-danger')); ?>"
+                 role="progressbar"
+                 style="width: <?php echo e(min(100, max(0, $initSkorAkhir))); ?>%;"
+                 aria-valuenow="<?php echo e($initSkorAkhir); ?>" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2" id="liveElemenStrip">
+            <?php foreach($elemens as $elItem): ?>
+                <?php $rEl = $rekapByElemen->get($elItem->id); ?>
+                <div class="px-2.5 py-1.5 rounded-3 bg-light border small d-flex align-items-center gap-2 live-elemen-chip"
+                     data-elemen-id="<?php echo e($elItem->id); ?>">
+                    <span class="badge bg-primary font-monospace"><?php echo e($elItem->kode_elemen); ?></span>
+                    <span class="font-monospace fw-bold text-slate-800 live-chip-skor">
+                        <?php echo e(number_format((float) ($rEl['skor_elemen'] ?? 0), 2)); ?>%
+                    </span>
+                    <span class="text-muted font-monospace" style="font-size: 0.72rem;">/ <?php echo e(number_format((float) $elItem->bobot, 0)); ?>%</span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
     <!-- Accordion Matrix per Elemen -->
     <div class="accordion accordion-custom mb-5" id="matrixAccordion">
         <?php foreach($elemens as $eIndex => $elemen): ?>
-            <div class="accordion-item card card-custom mb-3 border-0 overflow-hidden">
+            <?php $rElemenHeader = $rekapByElemen->get($elemen->id); ?>
+            <div class="accordion-item card card-custom mb-3 border-0 overflow-hidden live-elemen-block"
+                 data-elemen-id="<?php echo e($elemen->id); ?>"
+                 data-bobot="<?php echo e((float) $elemen->bobot); ?>">
                 <h2 class="accordion-header" id="headingElemen<?php echo e($elemen->id); ?>">
                     <button class="accordion-button <?php echo e($eIndex === 0 ? '' : 'collapsed'); ?> fw-bold text-slate-800 bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapseElemen<?php echo e($elemen->id); ?>">
-                        <div class="d-flex align-items-center justify-content-between w-100 me-3">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100 me-3">
                             <div>
                                 <span class="badge bg-primary me-2">ELEMEN <?php echo e($elemen->kode_elemen); ?></span>
                                 <span class="fs-6"><?php echo e($elemen->nama_elemen); ?></span>
                             </div>
-                            <span class="badge bg-info text-dark font-monospace fs-6 px-3">
-                                Bobot: <?php echo e(number_format($elemen->bobot, 2)); ?>%
-                            </span>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="badge bg-white text-slate-800 border font-monospace px-2.5 py-1.5 live-elemen-aktual-badge"
+                                      data-elemen-id="<?php echo e($elemen->id); ?>">
+                                    Aktual: <?php echo e((int) ($rElemenHeader['total_nilai_aktual'] ?? 0)); ?>/<?php echo e((int) ($rElemenHeader['total_nilai_maks_efektif'] ?? 0)); ?>
+                                    (<?php echo e(number_format((float) ($rElemenHeader['persentase'] ?? 0), 2)); ?>%) &bull;
+                                    Skor: <?php echo e(number_format((float) ($rElemenHeader['skor_elemen'] ?? 0), 2)); ?>%
+                                </span>
+                                <span class="badge bg-info text-dark font-monospace fs-6 px-3">
+                                    Bobot: <?php echo e(number_format($elemen->bobot, 2)); ?>%
+                                </span>
+                            </div>
                         </div>
                     </button>
                 </h2>
@@ -335,7 +404,10 @@ ob_start();
                         <div class="small text-slate-300" style="color: #cbd5e1 !important;">Pastikan seluruh kriteria telah diisi sesuai bukti dokumen fisik sebelum difinalisasi.</div>
                     </div>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="px-3 py-1.5 rounded-pill border border-info border-opacity-50 bg-info bg-opacity-10 text-white small font-monospace">
+                        Skor Aktual: <strong class="text-info fs-6" id="footerLiveSkor"><?php echo e(number_format($initSkorAkhir, 2)); ?>%</strong>
+                    </div>
                     <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold shadow-sm">
                         <i class="bi bi-save me-1"></i> Simpan Matriks
                     </button>
@@ -868,6 +940,102 @@ ob_start();
                 });
             });
         }
+
+        // Live Penilaian Aktual (real-time sesuai rumus AuditSesi::getRekapPerElemen & hitungSkorAkhir)
+        function updateLivePenilaianAktual() {
+            const elemenBlocks = document.querySelectorAll('.live-elemen-block[data-elemen-id]');
+            let totalSkorAkhir = 0;
+            let grandAktual = 0;
+            let grandMaks = 0;
+            let totalAktif = 0;
+            let totalNa = 0;
+
+            elemenBlocks.forEach(function (block) {
+                const elemenId = block.dataset.elemenId;
+                const bobot = parseFloat(block.dataset.bobot || '0') || 0;
+                let elAktual = 0;
+                let elMaks = 0;
+
+                block.querySelectorAll('tr.kriteria-row').forEach(function (row) {
+                    const input = row.querySelector('.nilai-input');
+                    const naCb = row.querySelector('.na-checkbox');
+                    const isNa = Boolean(naCb && naCb.checked);
+                    const maks = parseFloat(row.dataset.nilaiMaksimal || input?.getAttribute('max') || '0') || 0;
+
+                    if (isNa) {
+                        totalNa++;
+                    } else {
+                        totalAktif++;
+                        const val = Math.min(maks, Math.max(0, parseFloat(input?.value || '0') || 0));
+                        elAktual += val;
+                        elMaks += maks;
+                    }
+                });
+
+                const elPct = elMaks > 0 ? (elAktual / elMaks) * 100 : 0;
+                const elSkor = elMaks > 0 ? Math.round(((elAktual / elMaks) * bobot) * 100) / 100 : 0;
+
+                totalSkorAkhir += elSkor;
+                grandAktual += Math.round(elAktual);
+                grandMaks += Math.round(elMaks);
+
+                const headerBadge = block.querySelector(`.live-elemen-aktual-badge[data-elemen-id="${elemenId}"]`);
+                if (headerBadge) {
+                    headerBadge.innerHTML = `Aktual: ${Math.round(elAktual)}/${Math.round(elMaks)} (${elPct.toFixed(2)}%) &bull; Skor: ${elSkor.toFixed(2)}%`;
+                }
+
+                const chip = document.querySelector(`.live-elemen-chip[data-elemen-id="${elemenId}"] .live-chip-skor`);
+                if (chip) {
+                    chip.textContent = `${elSkor.toFixed(2)}%`;
+                }
+            });
+
+            const finalScore = Math.round(totalSkorAkhir * 100) / 100;
+            const skorEl = document.getElementById('liveSkorAkhir');
+            const statusEl = document.getElementById('liveSkorStatus');
+            const progEl = document.getElementById('liveSkorProgress');
+            const totalNilaiEl = document.getElementById('liveTotalNilai');
+            const countEl = document.getElementById('liveKriteriaCount');
+            const footerEl = document.getElementById('footerLiveSkor');
+
+            if (skorEl) skorEl.textContent = `${finalScore.toFixed(2)}%`;
+            if (footerEl) footerEl.textContent = `${finalScore.toFixed(2)}%`;
+            if (totalNilaiEl) totalNilaiEl.textContent = `${grandAktual} / ${grandMaks}`;
+            if (countEl) countEl.textContent = `${totalAktif} Aktif / ${totalNa} N/A`;
+
+            const badgeCls = finalScore >= 85 ? 'bg-success' : (finalScore >= 70 ? 'bg-warning text-dark' : 'bg-danger');
+            const statusTxt = finalScore >= 85 ? 'Pencapaian Baik' : (finalScore >= 70 ? 'Pencapaian Cukup' : 'Perlu Perbaikan');
+            const progCls = finalScore >= 85 ? 'bg-success' : (finalScore >= 70 ? 'bg-warning' : 'bg-danger');
+
+            if (statusEl) {
+                statusEl.className = `badge rounded-pill px-3 py-1 ${badgeCls}`;
+                statusEl.textContent = statusTxt;
+            }
+            if (progEl) {
+                progEl.className = `progress-bar ${progCls}`;
+                progEl.style.width = `${Math.min(100, Math.max(0, finalScore))}%`;
+                progEl.setAttribute('aria-valuenow', String(finalScore));
+            }
+        }
+
+        if (matrixForm) {
+            matrixForm.addEventListener('input', function (e) {
+                if (e.target && e.target.classList.contains('nilai-input')) {
+                    updateLivePenilaianAktual();
+                }
+            });
+            matrixForm.addEventListener('change', function (e) {
+                if (e.target && (e.target.classList.contains('nilai-input') || e.target.classList.contains('na-checkbox'))) {
+                    updateLivePenilaianAktual();
+                }
+            });
+            matrixForm.addEventListener('click', function (e) {
+                if (e.target.closest('.btn-score-quick, .btn-copy-prev-kriteria, .btn-copy-prev-elemen, #btnCopyAllPrevMatrix')) {
+                    setTimeout(updateLivePenilaianAktual, 40);
+                }
+            });
+        }
+        updateLivePenilaianAktual();
     });
 </script>
 
