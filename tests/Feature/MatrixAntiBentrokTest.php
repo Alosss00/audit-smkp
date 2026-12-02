@@ -141,4 +141,31 @@ class MatrixAntiBentrokTest extends TestCase
         $res->assertRedirect();
         $res->assertSessionHas('info');
     }
+
+    public function test_matrix_update_with_uploaded_photo_attachment_succeeds_safely(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('attachments');
+        $f = $this->createFixtures();
+
+        $photo = \Illuminate\Http\UploadedFile::fake()->create('bukti_foto.jpg', 120, 'image/jpeg');
+
+        $res = $this->actingAs($f['userA'])->post(route('admin.audit-sesi.matrix.update', $f['sesi']->id), [
+            'details' => [
+                $f['d1']->id => [
+                    'version'   => 1,
+                    'nilai'     => 3,
+                    'catatans'  => ['Bukti foto lapangan terlampir'],
+                    'lampirans' => [$photo],
+                ],
+            ],
+        ]);
+
+        $res->assertRedirect();
+        $res->assertSessionHas('success');
+
+        $fresh = $f['d1']->fresh();
+        $this->assertEquals(3, $fresh->nilai);
+        $this->assertNotEmpty($fresh->lampiran_array);
+        \Illuminate\Support\Facades\Storage::disk('attachments')->assertExists($fresh->lampiran_array[0]);
+    }
 }

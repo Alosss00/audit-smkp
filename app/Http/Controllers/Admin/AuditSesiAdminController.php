@@ -276,6 +276,12 @@ class AuditSesiAdminController extends Controller
         ]);
 
         $submittedDetails = is_array($request->input('details')) ? $request->input('details') : [];
+        $submittedFiles = is_array($request->file('details')) ? $request->file('details') : [];
+        foreach (array_keys($submittedFiles) as $fileDetailId) {
+            if (! array_key_exists($fileDetailId, $submittedDetails)) {
+                $submittedDetails[$fileDetailId] = [];
+            }
+        }
         if (empty($submittedDetails)) {
             if ($request->has('save_and_rekap')) {
                 return redirect()->route('admin.audit-sesi.rekap', $sesi->id)
@@ -360,17 +366,23 @@ class AuditSesiAdminController extends Controller
                         }
                     }
 
-                    // Upload new Lampirans to private attachments disk (supports uploaded files from $request->file)
+                    // Upload new Lampirans to private attachments disk (Windows/Laragon safe)
                     $uploadedLampirans = $request->file("details.{$detailId}.lampirans");
                     $uploadedLampiranSingle = $request->file("details.{$detailId}.lampiran");
                     if (!empty($uploadedLampirans) && is_array($uploadedLampirans)) {
                         foreach ($uploadedLampirans as $file) {
-                            if ($file && $file->isValid()) {
-                                $existingLampirans[] = $file->store('lampiran', 'attachments');
+                            if ($file instanceof \Illuminate\Http\UploadedFile && $file->isValid()) {
+                                $storedPath = $this->storeUploadedLampiran($file);
+                                if ($storedPath !== null) {
+                                    $existingLampirans[] = $storedPath;
+                                }
                             }
                         }
                     } elseif ($uploadedLampiranSingle instanceof \Illuminate\Http\UploadedFile && $uploadedLampiranSingle->isValid()) {
-                        $existingLampirans[] = $uploadedLampiranSingle->store('lampiran', 'attachments');
+                        $storedPath = $this->storeUploadedLampiran($uploadedLampiranSingle);
+                        if ($storedPath !== null) {
+                            $existingLampirans[] = $storedPath;
+                        }
                     }
 
                     $existingLampirans = array_values(array_unique(array_filter($existingLampirans)));
@@ -487,10 +499,49 @@ class AuditSesiAdminController extends Controller
                 $response->with('matrix_conflicts', $conflicts);
             }
             return $response;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan saat menyimpan matriks: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Store an uploaded lampiran file safely on the private `attachments` disk.
+     * Avoids PHP 8.x `ValueError: Path must not be empty` when `getRealPath()` returns false on Windows/Laragon.
+     */
+    private function storeUploadedLampiran(\Illuminate\Http\UploadedFile $file): ?string
+    {
+        $sourcePath = $file->getRealPath();
+        if (! is_string($sourcePath) || $sourcePath === '') {
+            $sourcePath = $file->getPathname();
+        }
+
+        if (! is_string($sourcePath) || $sourcePath === '' || ! is_file($sourcePath)) {
+            return null;
+        }
+
+        $baseName = $file->hashName();
+        $relativePath = 'lampiran/' . $baseName;
+
+        $stream = @fopen($sourcePath, 'rb');
+        if (is_resource($stream)) {
+            try {
+                if (Storage::disk('attachments')->put($relativePath, $stream)) {
+                    return $relativePath;
+                }
+            } finally {
+                fclose($stream);
+            }
+        }
+
+        // Fallback: move directly into attachments/lampiran directory
+        $targetDir = Storage::disk('attachments')->path('lampiran');
+        if (! is_dir($targetDir)) {
+            @mkdir($targetDir, 0755, true);
+        }
+        $file->move($targetDir, $baseName);
+
+        return $relativePath;
     }
 
     /**
