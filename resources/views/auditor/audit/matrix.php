@@ -2,7 +2,7 @@
 $title = 'Matriks Penilaian Audit SMKP';
 ob_start();
 ?>
-<form action="<?php echo e(route('admin.audit-sesi.matrix.update', $sesi->id)); ?>" method="POST" enctype="multipart/form-data">
+<form id="formMatrixPenilaian" action="<?php echo e(route('admin.audit-sesi.matrix.update', $sesi->id)); ?>" method="POST" enctype="multipart/form-data">
     <input type="hidden" name="_token" value="<?php echo csrf_token(); ?>">
 
     <!-- Header Section -->
@@ -48,6 +48,29 @@ ob_start();
     <?php endif; ?>
 
     <div id="prevMatrixAlert" class="alert alert-info d-none rounded-3 mb-4 py-2 px-3 small" role="alert"></div>
+
+    <?php $matrixConflicts = session('matrix_conflicts', []); ?>
+    <?php if (!empty($matrixConflicts) && is_array($matrixConflicts)): ?>
+        <div class="alert alert-danger border-start border-4 border-danger rounded-3 mb-4" role="alert">
+            <div class="fw-bold mb-1">
+                <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                Konflik Penilaian Bersamaan Terdeteksi (<?php echo e(count($matrixConflicts)); ?> Kriteria Tidak Ditimpa)
+            </div>
+            <div class="small mb-2">
+                Kriteria berikut baru saja diperbarui oleh auditor lain saat Anda sedang mengisi. Nilai terbaru dari database sudah dimuat pada formulir di bawah; silakan tinjau kembali sebelum menyimpan ulang:
+            </div>
+            <ul class="small mb-0 ps-3">
+                <?php foreach ($matrixConflicts as $cf): ?>
+                    <li>
+                        <strong><?php echo e($cf['kode_kriteria'] ?? '-'); ?></strong> —
+                        terakhir diubah oleh <strong><?php echo e($cf['updated_by_name'] ?? 'Auditor lain'); ?></strong>
+                        pada <code><?php echo e($cf['updated_at'] ?? '-'); ?></code>
+                        (nilai saat ini di database: <strong><?php echo e($cf['nilai_db'] ?? '-'); ?></strong>).
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
 
     <!-- Accordion Matrix per Elemen -->
     <div class="accordion accordion-custom mb-5" id="matrixAccordion">
@@ -122,11 +145,13 @@ ob_start();
                                             ?>
                                             <tr class="kriteria-row"
                                                 data-kriteria-id="<?php echo e($kriteria->id); ?>"
+                                                data-detail-id="<?php echo e($detailId); ?>"
                                                 data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>"
                                                 data-kode-sub="<?php echo e($sub->kode_sub); ?>"
                                                 data-nilai-maksimal="<?php echo e((int) $kriteria->nilai_maksimal); ?>">
                                                 <td class="fw-bold align-top pt-3">
                                                     <span class="badge bg-dark font-monospace fs-6 py-1 px-2"><?php echo e($kriteria->kode_kriteria); ?></span>
+                                                    <input type="hidden" name="details[<?php echo e($detailId); ?>][version]" value="<?php echo e((int) ($detail->version ?? 1)); ?>">
                                                 </td>
                                                 <td class="align-top pt-3">
                                                     <div class="fw-semibold text-slate-800 mb-2"><?php echo e($kriteria->deskripsi); ?></div>
@@ -196,7 +221,7 @@ ob_start();
                                                     </div>
                                                 </td>
                                             </tr>
-                                            <tr class="kriteria-catatan-row" data-for-kriteria="<?php echo e($kriteria->id); ?>">
+                                            <tr class="kriteria-catatan-row" data-for-kriteria="<?php echo e($kriteria->id); ?>" data-detail-id="<?php echo e($detailId); ?>">
                                                 <td colspan="5" class="pt-1 pb-3 px-3 border-bottom" style="background-color: #f8fafc;">
                                                     <?php
                                                         $catatanList = $detail ? $detail->catatan_array : [];
@@ -799,6 +824,50 @@ ob_start();
                 showPrevMatrixNotice(`Berhasil menyalin nilai & catatan kriteria ${kKode} dari audit tahun sebelumnya.`);
             }
         });
+
+        // Anti-Bentrok Matriks: Dirty-Only Submit (hanya kirim kriteria yang benar-benar diubah user ini)
+        const dirtyDetailIds = new Set();
+        function markDetailDirtyByElement(el) {
+            if (!el) return;
+            const tr = el.closest('tr[data-detail-id]');
+            const dId = tr ? tr.dataset.detailId : null;
+            if (dId) dirtyDetailIds.add(String(dId));
+        }
+
+        const matrixForm = document.getElementById('formMatrixPenilaian');
+        if (matrixForm) {
+            matrixForm.addEventListener('input', function (e) {
+                markDetailDirtyByElement(e.target);
+            });
+            matrixForm.addEventListener('change', function (e) {
+                markDetailDirtyByElement(e.target);
+            });
+            matrixForm.addEventListener('click', function (e) {
+                if (e.target.closest('.btn-score-quick, .btn-add-catatan, .btn-remove-catatan, .btn-copy-prev-kriteria')) {
+                    markDetailDirtyByElement(e.target);
+                } else if (e.target.closest('.btn-copy-prev-elemen')) {
+                    const btn = e.target.closest('.btn-copy-prev-elemen');
+                    const collapseEl = document.getElementById('collapseElemen' + btn.dataset.elemenId);
+                    if (collapseEl) {
+                        collapseEl.querySelectorAll('tr.kriteria-row[data-detail-id]').forEach(r => dirtyDetailIds.add(String(r.dataset.detailId)));
+                    }
+                } else if (e.target.closest('#btnCopyAllPrevMatrix')) {
+                    matrixForm.querySelectorAll('tr.kriteria-row[data-detail-id]').forEach(r => dirtyDetailIds.add(String(r.dataset.detailId)));
+                }
+            });
+
+            matrixForm.addEventListener('submit', function () {
+                const detailInputs = matrixForm.querySelectorAll('[name^="details["]');
+                detailInputs.forEach(function (field) {
+                    const m = (field.name || '').match(/^details\[(\d+)\]/);
+                    if (!m) return;
+                    const dId = m[1];
+                    if (!dirtyDetailIds.has(dId)) {
+                        field.disabled = true;
+                    }
+                });
+            });
+        }
     });
 </script>
 

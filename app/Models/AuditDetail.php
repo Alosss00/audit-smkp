@@ -20,11 +20,14 @@ class AuditDetail extends Model
         'is_na',
         'catatan',
         'lampiran',
+        'version',
+        'updated_by',
     ];
 
     protected $casts = [
-        'nilai'  => 'integer',
-        'is_na'  => 'boolean',
+        'nilai'   => 'integer',
+        'is_na'   => 'boolean',
+        'version' => 'integer',
     ];
 
     /**
@@ -138,5 +141,13 @@ class AuditDetail extends Model
     public function pica(): HasOne
     {
         return $this->hasOne(Pica::class, 'audit_detail_id');
+    }
+
+    /**
+     * User who last updated this audit detail.
+     */
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
     }
 }

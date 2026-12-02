@@ -262,7 +262,8 @@ class AuditSesiAdminController extends Controller
         }
 
         $request->validate([
-            'details'                  => 'required|array',
+            'details'                  => 'nullable|array',
+            'details.*.version'        => 'nullable|integer|min:1',
             'details.*.nilai'          => 'nullable|integer|min:0',
             'details.*.is_na'          => 'nullable|boolean',
             'details.*.catatan'        => 'nullable',
@@ -274,19 +275,43 @@ class AuditSesiAdminController extends Controller
             'details.*.hapus_lampiran' => 'nullable|array',
         ]);
 
+        $submittedDetails = is_array($request->input('details')) ? $request->input('details') : [];
+        if (empty($submittedDetails)) {
+            if ($request->has('save_and_rekap')) {
+                return redirect()->route('admin.audit-sesi.rekap', $sesi->id)
+                    ->with('info', 'Tidak ada perubahan baru pada matriks penilaian.');
+            }
+            return back()->with('info', 'Tidak ada perubahan baru pada matriks penilaian.');
+        }
+
         DB::beginTransaction();
         try {
             $changedDetails = [];
+            $conflicts = [];
 
-            // Preload all details for this session with kriteria & pica to avoid N+1 queries in loop
+            // Lock only the submitted detail rows inside this transaction to prevent race conditions
+            $submittedIds = array_map('intval', array_keys($submittedDetails));
             $existingDetails = AuditDetail::where('audit_sesi_id', $sesi->id)
-                ->with(['kriteria', 'pica'])
+                ->whereIn('id', $submittedIds)
+                ->with(['kriteria', 'pica', 'updatedBy'])
+                ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
 
-            foreach ($request->details as $detailId => $data) {
-                $detail = $existingDetails->get($detailId);
+            foreach ($submittedDetails as $detailId => $data) {
+                $detail = $existingDetails->get((int) $detailId);
                 if ($detail) {
+                    $currentVersion = (int) ($detail->version ?: 1);
+                    if (isset($data['version']) && $data['version'] !== '' && (int) $data['version'] !== $currentVersion) {
+                        $conflicts[] = [
+                            'kode_kriteria'   => $detail->kriteria?->kode_kriteria ?? ('#' . $detail->id),
+                            'updated_by_name' => $detail->updatedBy?->name ?? 'Auditor lain',
+                            'updated_at'      => $detail->updated_at ? $detail->updated_at->format('d/m/Y H:i:s') : '-',
+                            'nilai_db'        => $detail->is_na ? 'N/A' : (string) $detail->nilai,
+                        ];
+                        continue;
+                    }
+
                     $originalValues = $detail->getOriginal();
 
                     $isNa  = isset($data['is_na']) && $data['is_na'] == 1;
@@ -335,15 +360,17 @@ class AuditSesiAdminController extends Controller
                         }
                     }
 
-                    // Upload new Lampirans to private attachments disk
-                    if (!empty($data['lampirans']) && is_array($data['lampirans'])) {
-                        foreach ($data['lampirans'] as $file) {
+                    // Upload new Lampirans to private attachments disk (supports uploaded files from $request->file)
+                    $uploadedLampirans = $request->file("details.{$detailId}.lampirans");
+                    $uploadedLampiranSingle = $request->file("details.{$detailId}.lampiran");
+                    if (!empty($uploadedLampirans) && is_array($uploadedLampirans)) {
+                        foreach ($uploadedLampirans as $file) {
                             if ($file && $file->isValid()) {
                                 $existingLampirans[] = $file->store('lampiran', 'attachments');
                             }
                         }
-                    } elseif (isset($data['lampiran']) && $data['lampiran'] instanceof \Illuminate\Http\UploadedFile && $data['lampiran']->isValid()) {
-                        $existingLampirans[] = $data['lampiran']->store('lampiran', 'attachments');
+                    } elseif ($uploadedLampiranSingle instanceof \Illuminate\Http\UploadedFile && $uploadedLampiranSingle->isValid()) {
+                        $existingLampirans[] = $uploadedLampiranSingle->store('lampiran', 'attachments');
                     }
 
                     $existingLampirans = array_values(array_unique(array_filter($existingLampirans)));
@@ -354,16 +381,18 @@ class AuditSesiAdminController extends Controller
                         $lampiranFinal = json_encode($existingLampirans);
                     }
 
-                    $updatePayload = [
+                    $detail->fill([
                         'nilai'    => $nilai,
                         'is_na'    => $isNa,
                         'catatan'  => $catatanFinal,
                         'lampiran' => $lampiranFinal,
-                    ];
+                    ]);
 
-                    $detail->update($updatePayload);
+                    if ($detail->isDirty(['nilai', 'is_na', 'catatan', 'lampiran'])) {
+                        $detail->version = $currentVersion + 1;
+                        $detail->updated_by = auth()->id();
+                        $detail->save();
 
-                    if ($detail->wasChanged()) {
                         $changedDetails[$detailId] = [
                             'lama' => $originalValues,
                             'baru' => $detail->getChanges(),
@@ -445,12 +474,19 @@ class AuditSesiAdminController extends Controller
                 ]);
             }
 
-            if ($request->has('save_and_rekap')) {
+            if ($request->has('save_and_rekap') && empty($conflicts)) {
                 return redirect()->route('admin.audit-sesi.rekap', $sesi->id)
                     ->with('success', 'Matriks penilaian berhasil disimpan!');
             }
 
-            return back()->with('success', 'Matriks penilaian audit berhasil diperbarui!');
+            $response = back();
+            if (!empty($changedDetails) || empty($conflicts)) {
+                $response->with('success', 'Matriks penilaian audit berhasil diperbarui!');
+            }
+            if (!empty($conflicts)) {
+                $response->with('matrix_conflicts', $conflicts);
+            }
+            return $response;
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
