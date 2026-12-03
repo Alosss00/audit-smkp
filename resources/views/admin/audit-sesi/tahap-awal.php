@@ -694,34 +694,41 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                                 <thead class="table-light text-center">
                                     <tr>
                                         <th style="width: 45px;">No</th>
-                                        <th class="text-start" style="width: 32%;">Peninjauan Dokumentasi</th>
-                                        <th class="text-start">Hasil Evaluasi</th>
+                                        <th class="text-start">Peninjauan Dokumentasi</th>
+                                        <th style="width: 170px;">Hasil Evaluasi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach($elemenDokumentasi as $no => $elText): ?>
                                         <?php
-                                            $val = $kecukupan[$no] ?? '';
-                                            $isPredefined = in_array($val, ['Baik', 'Cukup', 'Kurang'], true);
-                                            $isCustom = !empty($val) && !$isPredefined;
+                                            $valRaw = trim((string) ($kecukupan[$no] ?? ''));
+                                            $selectedEval = '';
+                                            $descEval = '';
+                                            if (in_array($valRaw, ['Baik', 'Cukup', 'Kurang'], true)) {
+                                                $selectedEval = $valRaw;
+                                            } elseif (preg_match('/^(Baik|Cukup|Kurang)\s*(?:—|-|\r?\n)\s*(.+)$/su', $valRaw, $mEval)) {
+                                                $selectedEval = $mEval[1];
+                                                $descEval = trim($mEval[2]);
+                                            } else {
+                                                $descEval = $valRaw;
+                                            }
                                         ?>
                                         <tr>
-                                            <td class="text-center fw-bold"><?php echo e($no); ?></td>
-                                            <td class="small fw-semibold"><?php echo e($elText); ?></td>
-                                            <td>
-                                                <div class="kecukupan-row-container" data-no="<?php echo e($no); ?>">
-                                                    <select class="form-select form-select-sm fw-semibold sel-kecukupan" id="sel_kecukupan_<?php echo e($no); ?>">
-                                                        <option value="" <?php echo e(empty($val) ? 'selected' : ''); ?>>-- Pilih Evaluasi --</option>
-                                                        <option value="Baik" <?php echo e($val === 'Baik' ? 'selected' : ''); ?>>Baik</option>
-                                                        <option value="Cukup" <?php echo e($val === 'Cukup' ? 'selected' : ''); ?>>Cukup</option>
-                                                        <option value="Kurang" <?php echo e($val === 'Kurang' ? 'selected' : ''); ?>>Kurang</option>
-                                                        <option value="custom" <?php echo e($isCustom ? 'selected' : ''); ?>>Input Deskripsi...</option>
-                                                    </select>
-                                                    <div class="desc-kecukupan-wrapper mt-2 <?php echo e($isCustom ? '' : 'd-none'); ?>" id="wrapper_desc_<?php echo e($no); ?>">
-                                                        <textarea class="form-control form-control-sm txt-kecukupan-desc" id="txt_desc_<?php echo e($no); ?>" rows="3" placeholder="Ketik narasi atau deskripsi hasil evaluasi..."><?php echo e($isCustom ? $val : ''); ?></textarea>
-                                                    </div>
-                                                    <input type="hidden" name="kecukupan_dokumen[<?php echo e($no); ?>]" id="inp_kecukupan_<?php echo e($no); ?>" value="<?php echo e($val); ?>">
-                                                </div>
+                                            <td rowspan="2" class="text-center fw-bold align-middle bg-light"><?php echo e($no); ?></td>
+                                            <td class="small fw-semibold border-bottom-0"><?php echo e($elText); ?></td>
+                                            <td class="border-bottom-0">
+                                                <select class="form-select form-select-sm fw-semibold sel-kecukupan" id="sel_kecukupan_<?php echo e($no); ?>" data-no="<?php echo e($no); ?>">
+                                                    <option value="" <?php echo e($selectedEval === '' ? 'selected' : ''); ?>>-- Pilih Evaluasi --</option>
+                                                    <option value="Baik" <?php echo e($selectedEval === 'Baik' ? 'selected' : ''); ?>>Baik</option>
+                                                    <option value="Cukup" <?php echo e($selectedEval === 'Cukup' ? 'selected' : ''); ?>>Cukup</option>
+                                                    <option value="Kurang" <?php echo e($selectedEval === 'Kurang' ? 'selected' : ''); ?>>Kurang</option>
+                                                </select>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" class="pt-1 pb-2 bg-light bg-opacity-50">
+                                                <textarea class="form-control form-control-sm txt-kecukupan-desc bg-white" id="txt_desc_<?php echo e($no); ?>" data-no="<?php echo e($no); ?>" rows="2" style="resize: vertical;" placeholder="Ketik deskripsi / catatan evaluasi dokumentasi untuk elemen ini (opsional)..."><?php echo e($descEval); ?></textarea>
+                                                <input type="hidden" name="kecukupan_dokumen[<?php echo e($no); ?>]" id="inp_kecukupan_<?php echo e($no); ?>" value="<?php echo e($valRaw); ?>">
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -1738,48 +1745,43 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Interaktivitas Opsi Evaluasi Kecukupan Dokumentasi (Baik, Cukup, Kurang, Input Deskripsi)
-    document.querySelectorAll('.kecukupan-row-container').forEach(function (container) {
-        const select = container.querySelector('.sel-kecukupan');
-        const wrapper = container.querySelector('.desc-kecukupan-wrapper');
-        const textarea = container.querySelector('.txt-kecukupan-desc');
-        const hiddenInp = container.querySelector('input[type="hidden"]');
+    // Sinkronisasi Dropdown Evaluasi + Deskripsi Memanjang di Bawah Tiap Elemen (II.D)
+    function syncKecukupanHidden(no) {
+        const select = document.getElementById(`sel_kecukupan_${no}`);
+        const textarea = document.getElementById(`txt_desc_${no}`);
+        const hiddenInp = document.getElementById(`inp_kecukupan_${no}`);
+        if (!hiddenInp) return;
 
-        if (!select || !wrapper || !textarea || !hiddenInp) return;
+        const evalVal = (select?.value || '').trim();
+        const descVal = (textarea?.value || '').trim();
 
+        if (evalVal && descVal) {
+            hiddenInp.value = `${evalVal} — ${descVal}`;
+        } else if (evalVal) {
+            hiddenInp.value = evalVal;
+        } else {
+            hiddenInp.value = descVal;
+        }
+    }
+
+    document.querySelectorAll('.sel-kecukupan').forEach(function (select) {
         select.addEventListener('change', function () {
-            if (this.value === 'custom') {
-                wrapper.classList.remove('d-none');
-                textarea.focus();
-                hiddenInp.value = textarea.value.trim();
-            } else {
-                wrapper.classList.add('d-none');
-                hiddenInp.value = this.value;
-            }
+            syncKecukupanHidden(this.dataset.no);
         });
+    });
 
+    document.querySelectorAll('.txt-kecukupan-desc').forEach(function (textarea) {
         textarea.addEventListener('input', function () {
-            if (select.value === 'custom') {
-                hiddenInp.value = this.value;
-            }
+            syncKecukupanHidden(this.dataset.no);
         });
     });
 
     const formTahapAwal = document.getElementById('formTahapAwal');
     if (formTahapAwal) {
         formTahapAwal.addEventListener('submit', function () {
-            document.querySelectorAll('.kecukupan-row-container').forEach(function (container) {
-                const select = container.querySelector('.sel-kecukupan');
-                const textarea = container.querySelector('.txt-kecukupan-desc');
-                const hiddenInp = container.querySelector('input[type="hidden"]');
-                if (select && hiddenInp) {
-                    if (select.value === 'custom' && textarea) {
-                        hiddenInp.value = textarea.value.trim();
-                    } else if (select.value !== 'custom') {
-                        hiddenInp.value = select.value;
-                    }
-                }
-            });
+            for (let no = 1; no <= 7; no++) {
+                syncKecukupanHidden(no);
+            }
         });
     }
 
@@ -1959,28 +1961,22 @@ document.addEventListener('DOMContentLoaded', function () {
             const items = prevStage1Data.kecukupan_dokumen.items || {};
             const predefined = ['Baik', 'Cukup', 'Kurang'];
             for (let no = 1; no <= 7; no++) {
-                const val = (items[no] ?? items[String(no)] ?? '').toString();
+                const val = (items[no] ?? items[String(no)] ?? '').toString().trim();
                 const select = document.getElementById(`sel_kecukupan_${no}`);
-                const wrapper = document.getElementById(`wrapper_desc_${no}`);
                 const textarea = document.getElementById(`txt_desc_${no}`);
-                const hiddenInp = document.getElementById(`inp_kecukupan_${no}`);
-                if (select && wrapper && textarea && hiddenInp) {
+                if (select && textarea) {
+                    const matchCombined = val.match(/^(Baik|Cukup|Kurang)\s*(?:—|-|\r?\n)\s*([\s\S]+)$/);
                     if (predefined.includes(val)) {
                         select.value = val;
-                        wrapper.classList.add('d-none');
                         textarea.value = '';
-                        hiddenInp.value = val;
-                    } else if (val.trim() !== '') {
-                        select.value = 'custom';
-                        wrapper.classList.remove('d-none');
-                        textarea.value = val;
-                        hiddenInp.value = val;
+                    } else if (matchCombined) {
+                        select.value = matchCombined[1];
+                        textarea.value = matchCombined[2].trim();
                     } else {
                         select.value = '';
-                        wrapper.classList.add('d-none');
-                        textarea.value = '';
-                        hiddenInp.value = '';
+                        textarea.value = val;
                     }
+                    syncKecukupanHidden(no);
                 }
             }
             setInputByName('kesimpulan_kecukupan', prevStage1Data.kecukupan_dokumen.kesimpulan ?? '');
