@@ -133,7 +133,21 @@ class AuditSesiAdminController extends Controller
 
         $groupedByPerusahaan = $sesis
             ->groupBy(fn ($s) => $s->perusahaan?->nama_perusahaan ?? ($s->area_audit ?: 'Perusahaan Lainnya'))
-            ->sortKeys(SORT_NATURAL | SORT_FLAG_CASE);
+            ->sortByDesc(function ($group) {
+                $latest = $group->sortByDesc(fn ($s) => sprintf(
+                    '%010d-%04d-%010d',
+                    $s->created_at ? $s->created_at->timestamp : 0,
+                    (int) ($s->tahun_periode ?? 0),
+                    (int) $s->id
+                ))->first();
+
+                return sprintf(
+                    '%010d-%04d-%010d',
+                    $latest && $latest->created_at ? $latest->created_at->timestamp : 0,
+                    (int) ($latest->tahun_periode ?? 0),
+                    (int) ($latest->id ?? 0)
+                );
+            });
 
         $perusahaans = Perusahaan::where('is_active', true)->orderBy('nama_perusahaan')->get();
         $tahunPeriodes = AuditSesi::select('tahun_periode')
