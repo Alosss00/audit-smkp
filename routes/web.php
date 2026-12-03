@@ -74,9 +74,9 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::post('/pica/batch-update', [AdminPicaController::class, 'batchUpdate'])->name('pica.batch-update');
         Route::put('/pica/{id}', [AdminPicaController::class, 'update'])->name('pica.update');
 
-        // Daftar Sesi Tiap Perusahaan per Langkah Perangkat Audit (1, 2, 3, 5, 6)
+        // Daftar Sesi Tiap Perusahaan per Langkah Perangkat Audit (1, 2, 3, 4, 5, 6)
         Route::get('/langkah/{langkah}', [AuditSesiAdminController::class, 'daftarPerLangkah'])
-            ->whereIn('langkah', ['tahap-awal', 'matriks', 'kesesuaian', 'rekap', 'laporan'])
+            ->whereIn('langkah', ['tahap-awal', 'matriks', 'kesesuaian', 'pica', 'rekap', 'laporan'])
             ->name('langkah.index');
 
         // Audit Sesi & Matrix Scoring & Tahap Awal Audit (TT-MGT-FRS-026L)

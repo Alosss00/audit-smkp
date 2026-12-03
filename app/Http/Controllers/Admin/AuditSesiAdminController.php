@@ -88,6 +88,17 @@ class AuditSesiAdminController extends Controller
                 'button_class' => 'btn-success',
                 'target_route' => 'admin.audit-sesi.cetak-kesesuaian',
             ],
+            'pica' => [
+                'no'           => 4,
+                'judul'        => '4. Ketidaksesuaian & PICA',
+                'deskripsi'    => 'Pilih sesi audit pada masing-masing perusahaan untuk mengelola temuan ketidaksesuaian, tindak lanjut PICA, atau mencetak formulir PICA.',
+                'icon'         => 'bi-exclamation-triangle',
+                'badge_class'  => 'bg-warning text-dark',
+                'button_label' => 'Buka PICA',
+                'button_icon'  => 'bi-tools',
+                'button_class' => 'btn-warning text-dark',
+                'target_route' => 'admin.pica.index',
+            ],
             'rekap' => [
                 'no'           => 5,
                 'judul'        => '5. Rekap Hasil Audit SMKP',

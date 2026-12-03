@@ -154,10 +154,27 @@ ob_start();
                                         <?php echo e($s->user?->name ?? '-'); ?>
                                     </td>
                                     <td class="pe-4 text-end">
-                                        <a href="<?php echo e(route($meta['target_route'], $s->id)); ?>"
-                                           class="btn btn-sm <?php echo e($meta['button_class']); ?> rounded-pill px-3 fw-semibold shadow-sm">
-                                            <i class="bi <?php echo e($meta['button_icon']); ?> me-1"></i> <?php echo e($meta['button_label']); ?>
-                                        </a>
+                                        <?php
+                                            $actionUrl = $langkah === 'pica'
+                                                ? route('admin.pica.index', [
+                                                    'audit_sesi_id' => $s->id,
+                                                    'perusahaan_id' => $s->perusahaan_id,
+                                                    'tahun_periode' => $s->tahun_periode,
+                                                ])
+                                                : route($meta['target_route'], $s->id);
+                                        ?>
+                                        <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                                            <?php if ($langkah === 'pica'): ?>
+                                                <a href="<?php echo e(route('admin.audit-sesi.cetak-ketidaksesuaian', $s->id)); ?>" target="_blank"
+                                                   class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" title="Cetak Formulir Ketidaksesuaian / PICA">
+                                                    <i class="bi bi-printer me-1"></i> Cetak PICA
+                                                </a>
+                                            <?php endif; ?>
+                                            <a href="<?php echo e($actionUrl); ?>"
+                                               class="btn btn-sm <?php echo e($meta['button_class']); ?> rounded-pill px-3 fw-semibold shadow-sm">
+                                                <i class="bi <?php echo e($meta['button_icon']); ?> me-1"></i> <?php echo e($meta['button_label']); ?>
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

@@ -410,7 +410,7 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
                         <i class="bi bi-patch-check"></i>
                         <span>3. Kesesuaian</span>
                     </a>
-                    <a href="<?php echo route('admin.pica.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.pica.*') ? 'active' : ''; ?>">
+                    <a href="<?php echo route('admin.langkah.index', 'pica'); ?>" class="sidebar-nav-link <?php echo (request()->routeIs('admin.langkah.index') && $currentLangkahParam === 'pica') || request()->routeIs('admin.pica.*') ? 'active' : ''; ?>">
                         <i class="bi bi-exclamation-triangle"></i>
                         <span>4. Ketidaksesuaian &amp; PICA</span>
                     </a>
