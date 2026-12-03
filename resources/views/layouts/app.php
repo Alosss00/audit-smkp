@@ -389,20 +389,7 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
                 <div class="nav-section-title">Penilaian & Monitoring</div>
 
                 <?php if (auth()->user()->hasPenilaianAccess()): ?>
-                    <?php
-                        $sidebarSesi = (isset($sesi) && $sesi instanceof \App\Models\AuditSesi)
-                            ? $sesi
-                            : ((isset($activeSesi) && $activeSesi instanceof \App\Models\AuditSesi) ? $activeSesi : null);
-                        if ($sidebarSesi) {
-                            session(['last_audit_sesi_id' => $sidebarSesi->id]);
-                        } elseif (session('last_audit_sesi_id')) {
-                            $sidebarSesi = \App\Models\AuditSesi::find((int) session('last_audit_sesi_id'));
-                        }
-                        if (! $sidebarSesi) {
-                            $sidebarSesi = \App\Models\AuditSesi::latest('id')->first();
-                        }
-                        $fallbackSesiUrl = route('admin.audit-sesi.index');
-                    ?>
+                    <?php $currentLangkahParam = (string) request()->route('langkah', ''); ?>
                     <a href="<?php echo route('admin.audit-sesi.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.audit-sesi.index') ? 'active' : ''; ?>">
                         <i class="bi bi-journal-check"></i>
                         <span>Kelola Sesi Audit</span>
@@ -411,27 +398,27 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
                         <i class="bi bi-plus-circle"></i>
                         <span>Buat Sesi Baru</span>
                     </a>
-                    <a href="<?php echo $sidebarSesi ? route('admin.audit-sesi.tahap-awal', $sidebarSesi->id) : $fallbackSesiUrl; ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.audit-sesi.tahap-awal*') ? 'active' : ''; ?>">
+                    <a href="<?php echo route('admin.langkah.index', 'tahap-awal'); ?>" class="sidebar-nav-link <?php echo (request()->routeIs('admin.langkah.index') && $currentLangkahParam === 'tahap-awal') || request()->routeIs('admin.audit-sesi.tahap-awal*') ? 'active' : ''; ?>">
                         <i class="bi bi-journal-bookmark"></i>
                         <span>1. Tahap Awal</span>
                     </a>
-                    <a href="<?php echo $sidebarSesi ? route('admin.audit-sesi.matrix', $sidebarSesi->id) : $fallbackSesiUrl; ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.audit-sesi.matrix*') ? 'active' : ''; ?>">
+                    <a href="<?php echo route('admin.langkah.index', 'matriks'); ?>" class="sidebar-nav-link <?php echo (request()->routeIs('admin.langkah.index') && $currentLangkahParam === 'matriks') || request()->routeIs('admin.audit-sesi.matrix*') ? 'active' : ''; ?>">
                         <i class="bi bi-grid-3x3-gap"></i>
                         <span>2. Matriks Penilaian</span>
                     </a>
-                    <a href="<?php echo $sidebarSesi ? route('admin.audit-sesi.cetak-kesesuaian', $sidebarSesi->id) : $fallbackSesiUrl; ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.audit-sesi.cetak-kesesuaian') ? 'active' : ''; ?>">
+                    <a href="<?php echo route('admin.langkah.index', 'kesesuaian'); ?>" class="sidebar-nav-link <?php echo (request()->routeIs('admin.langkah.index') && $currentLangkahParam === 'kesesuaian') || request()->routeIs('admin.audit-sesi.cetak-kesesuaian') ? 'active' : ''; ?>">
                         <i class="bi bi-patch-check"></i>
                         <span>3. Kesesuaian</span>
                     </a>
-                    <a href="<?php echo $sidebarSesi ? route('admin.pica.index', ['audit_sesi_id' => $sidebarSesi->id, 'perusahaan_id' => $sidebarSesi->perusahaan_id, 'tahun_periode' => $sidebarSesi->tahun_periode]) : route('admin.pica.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.pica.*') ? 'active' : ''; ?>">
+                    <a href="<?php echo route('admin.pica.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.pica.*') ? 'active' : ''; ?>">
                         <i class="bi bi-exclamation-triangle"></i>
                         <span>4. Ketidaksesuaian &amp; PICA</span>
                     </a>
-                    <a href="<?php echo $sidebarSesi ? route('admin.audit-sesi.rekap', $sidebarSesi->id) : route('admin.rekap-audit.index'); ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.audit-sesi.rekap') || request()->routeIs('admin.rekap-audit.*') ? 'active' : ''; ?>">
+                    <a href="<?php echo route('admin.langkah.index', 'rekap'); ?>" class="sidebar-nav-link <?php echo (request()->routeIs('admin.langkah.index') && $currentLangkahParam === 'rekap') || request()->routeIs('admin.audit-sesi.rekap') || request()->routeIs('admin.rekap-audit.*') ? 'active' : ''; ?>">
                         <i class="bi bi-bar-chart-line"></i>
                         <span>5. Rekap</span>
                     </a>
-                    <a href="<?php echo $sidebarSesi ? route('admin.audit-sesi.laporan.show', $sidebarSesi->id) : $fallbackSesiUrl; ?>" class="sidebar-nav-link <?php echo request()->routeIs('admin.audit-sesi.laporan.*') ? 'active' : ''; ?>">
+                    <a href="<?php echo route('admin.langkah.index', 'laporan'); ?>" class="sidebar-nav-link <?php echo (request()->routeIs('admin.langkah.index') && $currentLangkahParam === 'laporan') || request()->routeIs('admin.audit-sesi.laporan.*') ? 'active' : ''; ?>">
                         <i class="bi bi-file-earmark-check"></i>
                         <span>6. Laporan</span>
                     </a>

@@ -50,6 +50,110 @@ class AuditSesiAdminController extends Controller
     }
 
     /**
+     * Display list of audit sessions grouped by company for a specific workflow step (1, 2, 3, 5, 6).
+     */
+    public function daftarPerLangkah(Request $request, string $langkah): View
+    {
+        $stepMetaMap = [
+            'tahap-awal' => [
+                'no'           => 1,
+                'judul'        => '1. Tahap Awal Audit',
+                'deskripsi'    => 'Pilih sesi audit pada masing-masing perusahaan untuk menyusun atau meninjau Dokumen Tahap Awal (TT-MGT-FRS-026L).',
+                'icon'         => 'bi-journal-bookmark',
+                'badge_class'  => 'bg-primary',
+                'button_label' => 'Buka Tahap Awal',
+                'button_icon'  => 'bi-journal-bookmark-fill',
+                'button_class' => 'btn-primary',
+                'target_route' => 'admin.audit-sesi.tahap-awal',
+            ],
+            'matriks' => [
+                'no'           => 2,
+                'judul'        => '2. Matriks Penilaian Audit SMKP',
+                'deskripsi'    => 'Pilih sesi audit pada masing-masing perusahaan untuk mengisi atau meninjau Matriks Penilaian Kriteria SMKP.',
+                'icon'         => 'bi-grid-3x3-gap',
+                'badge_class'  => 'bg-danger',
+                'button_label' => 'Buka Matriks Penilaian',
+                'button_icon'  => 'bi-pencil-square',
+                'button_class' => 'btn-danger',
+                'target_route' => 'admin.audit-sesi.matrix',
+            ],
+            'kesesuaian' => [
+                'no'           => 3,
+                'judul'        => '3. Formulir Kesesuaian Audit',
+                'deskripsi'    => 'Pilih sesi audit pada masing-masing perusahaan untuk melihat atau mencetak Formulir Kesesuaian (TT-MGT-FRS-026E).',
+                'icon'         => 'bi-patch-check',
+                'badge_class'  => 'bg-success',
+                'button_label' => 'Lihat Kesesuaian',
+                'button_icon'  => 'bi-patch-check-fill',
+                'button_class' => 'btn-success',
+                'target_route' => 'admin.audit-sesi.cetak-kesesuaian',
+            ],
+            'rekap' => [
+                'no'           => 5,
+                'judul'        => '5. Rekap Hasil Audit SMKP',
+                'deskripsi'    => 'Pilih sesi audit pada masing-masing perusahaan untuk melihat rekap nilai per elemen, cetak PDF, atau export Excel.',
+                'icon'         => 'bi-bar-chart-line',
+                'badge_class'  => 'bg-info text-dark',
+                'button_label' => 'Buka Rekap',
+                'button_icon'  => 'bi-bar-chart-line-fill',
+                'button_class' => 'btn-info text-dark',
+                'target_route' => 'admin.audit-sesi.rekap',
+            ],
+            'laporan' => [
+                'no'           => 6,
+                'judul'        => '6. Laporan Audit Internal SMKP',
+                'deskripsi'    => 'Pilih sesi audit pada masing-masing perusahaan untuk menyusun, meninjau, mengesahkan, atau mencetak Laporan Audit.',
+                'icon'         => 'bi-file-earmark-check',
+                'badge_class'  => 'bg-dark',
+                'button_label' => 'Buka Laporan',
+                'button_icon'  => 'bi-file-earmark-text-fill',
+                'button_class' => 'btn-dark',
+                'target_route' => 'admin.audit-sesi.laporan.show',
+            ],
+        ];
+
+        $meta = $stepMetaMap[$langkah] ?? abort(404);
+
+        $query = AuditSesi::with(['perusahaan', 'user'])
+            ->orderByDesc('tahun_periode')
+            ->latest('id');
+
+        if ($request->filled('perusahaan_id')) {
+            $query->where('perusahaan_id', $request->perusahaan_id);
+        }
+        if ($request->filled('tahun_periode')) {
+            $query->where('tahun_periode', $request->tahun_periode);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $sesis = $query->get();
+        $totalSesi = $sesis->count();
+
+        $groupedByPerusahaan = $sesis
+            ->groupBy(fn ($s) => $s->perusahaan?->nama_perusahaan ?? ($s->area_audit ?: 'Perusahaan Lainnya'))
+            ->sortKeys(SORT_NATURAL | SORT_FLAG_CASE);
+
+        $perusahaans = Perusahaan::where('is_active', true)->orderBy('nama_perusahaan')->get();
+        $tahunPeriodes = AuditSesi::select('tahun_periode')
+            ->whereNotNull('tahun_periode')
+            ->distinct()
+            ->pluck('tahun_periode')
+            ->sortDesc()
+            ->values();
+
+        return view('admin.audit-sesi.daftar-langkah', compact(
+            'langkah',
+            'meta',
+            'groupedByPerusahaan',
+            'perusahaans',
+            'tahunPeriodes',
+            'totalSesi'
+        ));
+    }
+
+    /**
      * Show the form for creating a new audit session.
      */
     public function create(): View
