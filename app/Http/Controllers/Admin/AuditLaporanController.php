@@ -394,30 +394,6 @@ class AuditLaporanController extends Controller
                 ->with('error', 'Periode yang diaudit (tanggal mulai dan selesai) wajib diisi sebelum mengajukan tinjauan.');
         }
 
-        // Revisi M6: jika terdapat penandatangan tertaut akun, seluruhnya wajib menandatangani isi terbaru sebelum ditinjau
-        $penandatangan = $this->resolver->penandatangan($sesi);
-        if (! empty($penandatangan)) {
-            $currentHash = $this->workflow->computeDraftContentHash($laporan);
-            $validSignedUserIds = AuditLaporanTandaTangan::where('audit_laporan_id', $laporan->id)
-                ->aktif()
-                ->where('content_hash_sha256', $currentHash)
-                ->pluck('user_id')
-                ->map(fn ($v) => (int) $v)
-                ->all();
-
-            $belumTtd = [];
-            foreach ($penandatangan as $p) {
-                if (! in_array((int) $p['user_id'], $validSignedUserIds, true)) {
-                    $belumTtd[] = $p['nama'] . ' (' . $p['label_jabatan'] . ')';
-                }
-            }
-
-            if (! empty($belumTtd)) {
-                return redirect()->route('admin.audit-sesi.laporan.show', $sesi->id)
-                    ->with('error', 'Semua penandatangan wajib menandatangani laporan sebelum diajukan untuk ditinjau. Belum menandatangani: ' . implode(', ', $belumTtd) . '.');
-            }
-        }
-
         try {
             $this->workflow->ajukanTinjauan($laporan, auth()->user());
 

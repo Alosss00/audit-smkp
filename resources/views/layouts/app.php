@@ -494,7 +494,7 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
                             <i class="bi bi-person-fill"></i>
                         </div>
                         <div class="overflow-hidden">
-                            <a href="<?php echo route('profile.show'); ?>" class="text-white text-decoration-none d-block text-truncate small fw-bold" style="max-width: 130px;" title="Profil Akun &amp; Tanda Tangan"><?php echo e(auth()->user()->name); ?></a>
+                            <a href="<?php echo route('profile.show'); ?>" class="text-white text-decoration-none d-block text-truncate small fw-bold" style="max-width: 130px;" title="Profil Akun"><?php echo e(auth()->user()->name); ?></a>
                             <?php if (auth()->user()->isAdmin()): ?>
                                 <span class="badge bg-danger badge-role" style="font-size: 0.65rem; padding: 2px 8px;"><i class="bi bi-shield-lock-fill me-1"></i>Administrator</span>
                             <?php elseif (auth()->user()->isAuditorSmkp()): ?>
