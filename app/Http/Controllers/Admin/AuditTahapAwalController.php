@@ -50,17 +50,19 @@ class AuditTahapAwalController extends Controller
                 $tahapAwal->jenis_komoditas = $perusahaan->jenis_komoditas;
                 $changed = true;
             }
-            if (empty($tahapAwal->alamat_kantor_site) && ! empty($perusahaan->alamat_kantor_site)) {
-                $tahapAwal->alamat_kantor_site = $perusahaan->alamat_kantor_site;
-                $changed = true;
-            }
-            if (empty($tahapAwal->alamat_lokasi_tambang) && ! empty($perusahaan->alamat_lokasi_tambang)) {
-                $tahapAwal->alamat_lokasi_tambang = $perusahaan->alamat_lokasi_tambang;
-                $changed = true;
-            }
-            if (empty($tahapAwal->alamat_kantor_pusat) && ! empty($perusahaan->alamat_kantor_pusat)) {
-                $tahapAwal->alamat_kantor_pusat = $perusahaan->alamat_kantor_pusat;
-                $changed = true;
+            if (! $perusahaan->isKontraktor()) {
+                if (empty($tahapAwal->alamat_kantor_site) && ! empty($perusahaan->alamat_kantor_site)) {
+                    $tahapAwal->alamat_kantor_site = $perusahaan->alamat_kantor_site;
+                    $changed = true;
+                }
+                if (empty($tahapAwal->alamat_lokasi_tambang) && ! empty($perusahaan->alamat_lokasi_tambang)) {
+                    $tahapAwal->alamat_lokasi_tambang = $perusahaan->alamat_lokasi_tambang;
+                    $changed = true;
+                }
+                if (empty($tahapAwal->alamat_kantor_pusat) && ! empty($perusahaan->alamat_kantor_pusat)) {
+                    $tahapAwal->alamat_kantor_pusat = $perusahaan->alamat_kantor_pusat;
+                    $changed = true;
+                }
             }
             if (empty($tahapAwal->periode_audit_label) && $defaultPeriode) {
                 $tahapAwal->periode_audit_label = $defaultPeriode;

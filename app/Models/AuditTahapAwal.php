@@ -161,6 +161,7 @@ class AuditTahapAwal extends Model
         }
         $tahun = $sesi->tahun_periode ?? ($sesi->tanggal_mulai ? $sesi->tanggal_mulai->format('Y') : date('Y'));
         $periodeLabel = $tahun ? "1 Januari {$tahun} s/d 31 Desember {$tahun}" : null;
+        $isKontraktor = $perusahaan ? $perusahaan->isKontraktor() : false;
 
         return [
             'audit_sesi_id'           => $sesi->id,
@@ -173,9 +174,9 @@ class AuditTahapAwal extends Model
             'perusahaan_induk'        => null,
             'jenis_perizinan'         => $perusahaan?->jenis_perizinan,
             'jenis_komoditas'         => $perusahaan?->jenis_komoditas,
-            'alamat_kantor_site'      => $perusahaan?->alamat_kantor_site,
-            'alamat_lokasi_tambang'   => $perusahaan?->alamat_lokasi_tambang,
-            'alamat_kantor_pusat'     => $perusahaan?->alamat_kantor_pusat,
+            'alamat_kantor_site'      => $isKontraktor ? null : $perusahaan?->alamat_kantor_site,
+            'alamat_lokasi_tambang'   => $isKontraktor ? null : $perusahaan?->alamat_lokasi_tambang,
+            'alamat_kantor_pusat'     => $isKontraktor ? null : $perusahaan?->alamat_kantor_pusat,
             'periode_audit_label'     => $periodeLabel,
             'kinerja_kp'              => [],
             'faktor_penyesuaian'      => [],
@@ -292,15 +293,21 @@ class AuditTahapAwal extends Model
             'jenis_komoditas'        => ($perusahaan && $perusahaan->jenis_komoditas)
                 ? $perusahaan->jenis_komoditas
                 : 'Emas DMP',
-            'alamat_kantor_site'     => ($perusahaan && $perusahaan->alamat_kantor_site)
-                ? $perusahaan->alamat_kantor_site
-                : "Toka Tindung Gold Project Site Via. Ds. Winuri\nLikupang Timur.",
-            'alamat_lokasi_tambang'  => ($perusahaan && $perusahaan->alamat_lokasi_tambang)
-                ? $perusahaan->alamat_lokasi_tambang
-                : 'Kab Minahasa Utara dan Kota Bitung.',
-            'alamat_kantor_pusat'    => ($perusahaan && $perusahaan->alamat_kantor_pusat)
-                ? $perusahaan->alamat_kantor_pusat
-                : "Rajawali Place Lt. 27, Jalan Hj. Rangkayo\nRasuna Said Kav B/4 Setiabudi\nJakarta Selatan 12910",
+            'alamat_kantor_site'     => ($perusahaan && $perusahaan->isKontraktor())
+                ? null
+                : (($perusahaan && $perusahaan->alamat_kantor_site)
+                    ? $perusahaan->alamat_kantor_site
+                    : "Toka Tindung Gold Project Site Via. Ds. Winuri\nLikupang Timur."),
+            'alamat_lokasi_tambang'  => ($perusahaan && $perusahaan->isKontraktor())
+                ? null
+                : (($perusahaan && $perusahaan->alamat_lokasi_tambang)
+                    ? $perusahaan->alamat_lokasi_tambang
+                    : 'Kab Minahasa Utara dan Kota Bitung.'),
+            'alamat_kantor_pusat'    => ($perusahaan && $perusahaan->isKontraktor())
+                ? null
+                : (($perusahaan && $perusahaan->alamat_kantor_pusat)
+                    ? $perusahaan->alamat_kantor_pusat
+                    : "Rajawali Place Lt. 27, Jalan Hj. Rangkayo\nRasuna Said Kav B/4 Setiabudi\nJakarta Selatan 12910"),
             'periode_audit_label'    => "1 Januari {$tahunPeriode} s/d 31 Desember {$tahunPeriode}",
 
             'kinerja_kp' => [

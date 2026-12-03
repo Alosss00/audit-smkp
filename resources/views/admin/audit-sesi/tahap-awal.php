@@ -162,9 +162,9 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                             $valNamaPerusahaan = $tahapAwal->nama_perusahaan_auditi ?: ($comp->nama_perusahaan ?? $sesi->area_audit ?? '');
                             $valJenisPerizinan = trim(str_replace(['Jenis Perizinan', "\t"], '', (string) ($tahapAwal->jenis_perizinan ?: ($comp->jenis_perizinan ?? ''))));
                             $valJenisKomoditas = $tahapAwal->jenis_komoditas ?: ($comp->jenis_komoditas ?? '');
-                            $valAlamatSite     = $tahapAwal->alamat_kantor_site ?: ($comp->alamat_kantor_site ?? '');
-                            $valAlamatTambang  = $tahapAwal->alamat_lokasi_tambang ?: ($comp->alamat_lokasi_tambang ?? '');
-                            $valAlamatPusat    = $tahapAwal->alamat_kantor_pusat ?: ($comp->alamat_kantor_pusat ?? '');
+                            $valAlamatSite     = $isKontraktor ? ($tahapAwal->alamat_kantor_site ?? '') : ($tahapAwal->alamat_kantor_site ?: ($comp->alamat_kantor_site ?? ''));
+                            $valAlamatTambang  = $isKontraktor ? ($tahapAwal->alamat_lokasi_tambang ?? '') : ($tahapAwal->alamat_lokasi_tambang ?: ($comp->alamat_lokasi_tambang ?? ''));
+                            $valAlamatPusat    = $isKontraktor ? ($tahapAwal->alamat_kantor_pusat ?? '') : ($tahapAwal->alamat_kantor_pusat ?: ($comp->alamat_kantor_pusat ?? ''));
                             $valPeriodeAudit   = $tahapAwal->periode_audit_label ?: $periodeDefault;
                         ?>
                         <div class="mb-3">
@@ -1349,9 +1349,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 'nama'     => $comp->nama_perusahaan ?? '',
                 'izin'     => $comp->jenis_perizinan ?? '',
                 'komoditas'=> $comp->jenis_komoditas ?? '',
-                'site'     => $comp->alamat_kantor_site ?? '',
-                'tambang'  => $comp->alamat_lokasi_tambang ?? '',
-                'pusat'    => $comp->alamat_kantor_pusat ?? '',
+                'site'     => $isKontraktor ? '' : ($comp->alamat_kantor_site ?? ''),
+                'tambang'  => $isKontraktor ? '' : ($comp->alamat_lokasi_tambang ?? ''),
+                'pusat'    => $isKontraktor ? '' : ($comp->alamat_kantor_pusat ?? ''),
                 'periode'  => $periodeDefault,
                 'ktt'      => $comp->nama_ktt_default ?? '',
             ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
@@ -1365,14 +1365,17 @@ document.addEventListener('DOMContentLoaded', function () {
             if (document.getElementById('input_jenis_komoditas')) {
                 document.getElementById('input_jenis_komoditas').value = data.komoditas;
             }
-            if (document.getElementById('input_alamat_kantor_site')) {
-                document.getElementById('input_alamat_kantor_site').value = data.site;
-            }
-            if (document.getElementById('input_alamat_lokasi_tambang')) {
-                document.getElementById('input_alamat_lokasi_tambang').value = data.tambang;
-            }
-            if (document.getElementById('input_alamat_kantor_pusat')) {
-                document.getElementById('input_alamat_kantor_pusat').value = data.pusat;
+            const isKontraktorMode = <?php echo $isKontraktor ? 'true' : 'false'; ?>;
+            if (!isKontraktorMode) {
+                if (document.getElementById('input_alamat_kantor_site')) {
+                    document.getElementById('input_alamat_kantor_site').value = data.site;
+                }
+                if (document.getElementById('input_alamat_lokasi_tambang')) {
+                    document.getElementById('input_alamat_lokasi_tambang').value = data.tambang;
+                }
+                if (document.getElementById('input_alamat_kantor_pusat')) {
+                    document.getElementById('input_alamat_kantor_pusat').value = data.pusat;
+                }
             }
             if (document.getElementById('input_periode_audit_label')) {
                 document.getElementById('input_periode_audit_label').value = data.periode;

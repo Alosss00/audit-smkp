@@ -130,4 +130,34 @@ class MandaysAutoSyncTest extends TestCase
         $resp->assertSee('hintAlokasiTahap1', false);
         $resp->assertSee('"jumlah_min":86', false);
     }
+
+    public function test_kontraktor_alamat_perusahaan_is_manual_and_not_pulled_from_master(): void
+    {
+        $f = $this->createFixtures();
+        $kontraktor = Perusahaan::create([
+            'nama_perusahaan'    => 'PT. Kontraktor Uji',
+            'kode_perusahaan'    => 'KTR',
+            'kategori'           => 'Kontraktor',
+            'alamat_kantor_site' => 'ALAMAT MASTER KONTRAKTOR TIDAK BOLEH DITARIK',
+            'is_active'          => true,
+        ]);
+
+        $sesiKontraktor = AuditSesi::create([
+            'user_id'         => $f['admin']->id,
+            'perusahaan_id'   => $kontraktor->id,
+            'tahun_periode'   => 2026,
+            'tanggal_mulai'   => '2026-03-01',
+            'tanggal_selesai' => '2026-03-05',
+            'area_audit'      => $kontraktor->nama_perusahaan,
+            'status'          => 'draft',
+            'skor_akhir'      => 0,
+        ]);
+
+        $resp = $this->actingAs($f['admin'])->get(route('admin.audit-sesi.tahap-awal', $sesiKontraktor->id));
+        $resp->assertOk();
+        $resp->assertDontSee('ALAMAT MASTER KONTRAKTOR TIDAK BOLEH DITARIK', false);
+
+        $tahapAwal = AuditTahapAwal::where('audit_sesi_id', $sesiKontraktor->id)->first();
+        $this->assertEmpty($tahapAwal->alamat_kantor_site);
+    }
 }
