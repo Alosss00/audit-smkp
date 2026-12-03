@@ -9,13 +9,18 @@ ob_start();
         </h3>
         <p class="text-muted small mb-0">Pemantauan dan pengawasan terpusat seluruh temuan PICA yang dikelompokkan berdasarkan Area Audit</p>
     </div>
-    <?php if($stats['overdue'] > 0): ?>
-        <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <?php if (! empty($activeSesi)): ?>
+            <a href="<?php echo e(route('admin.audit-sesi.cetak-ketidaksesuaian', $activeSesi->id)); ?>" target="_blank" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold shadow-sm">
+                <i class="bi bi-printer-fill me-1"></i> Cetak Ketidaksesuaian / PICA
+            </a>
+        <?php endif; ?>
+        <?php if($stats['overdue'] > 0): ?>
             <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-3 py-2 rounded-pill fw-bold">
                 <i class="bi bi-exclamation-triangle-fill me-1"></i> <?php echo e($stats['overdue']); ?> Temuan Melewati Tenggat (Overdue)
             </span>
-        </div>
-    <?php endif; ?>
+        <?php endif; ?>
+    </div>
 </div>
 
 <?php if (! empty($activeSesi)): ?>
@@ -270,10 +275,16 @@ ob_start();
                                 <small class="text-muted d-block mt-0.5" style="font-size: 0.7rem;"><?php echo e($subClosedCount); ?>/<?php echo e($subElemenCount); ?> Sub-Elemen Selesai</small>
                             </td>
                             <td class="pe-4 text-end">
-                                <button class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold" 
-                                    data-bs-toggle="modal" data-bs-target="#adminAreaPicaModal<?php echo e($sesi->id); ?>">
-                                    <i class="bi bi-pencil-square me-1"></i> Detail & Edit PICA (<?php echo e($subElemenCount); ?>)
-                                </button>
+                                <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                                    <a href="<?php echo e(route('admin.audit-sesi.cetak-ketidaksesuaian', $sesi->id)); ?>" target="_blank"
+                                       class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" title="Cetak Formulir Temuan Ketidaksesuaian / PICA">
+                                        <i class="bi bi-printer me-1"></i> Cetak PICA
+                                    </a>
+                                    <button class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold" 
+                                        data-bs-toggle="modal" data-bs-target="#adminAreaPicaModal<?php echo e($sesi->id); ?>">
+                                        <i class="bi bi-pencil-square me-1"></i> Detail & Edit PICA (<?php echo e($subElemenCount); ?>)
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>

@@ -2,13 +2,20 @@
 $title = 'Tindak Lanjut PICA — SMKP Minerba';
 ob_start();
 ?>
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
     <div>
         <h3 class="fw-bold text-slate-800 mb-1">
             <i class="bi bi-tools text-primary me-2"></i> Tindak Lanjut PICA per Area Audit
         </h3>
         <p class="text-muted small mb-0">Daftar sesi audit yang memiliki temuan PICA dan verifikasi tindakan perbaikan per area audit</p>
     </div>
+    <?php if (! empty($activeSesi)): ?>
+        <div>
+            <a href="<?php echo e(route('auditor.audit-sesi.cetak-ketidaksesuaian', $activeSesi->id)); ?>" target="_blank" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold shadow-sm">
+                <i class="bi bi-printer-fill me-1"></i> Cetak Ketidaksesuaian / PICA
+            </a>
+        </div>
+    <?php endif; ?>
 </div>
 
 <?php if (! empty($activeSesi)): ?>
@@ -198,10 +205,16 @@ ob_start();
                                 <small class="text-muted d-block mt-0.5" style="font-size: 0.7rem;"><?php echo e($subClosedCount); ?>/<?php echo e($subElemenCount); ?> Sub-Elemen Selesai</small>
                             </td>
                             <td class="pe-4 text-end">
-                                <button class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" 
-                                    data-bs-toggle="modal" data-bs-target="#areaPicaModal<?php echo e($sesi->id); ?>">
-                                    <i class="bi bi-list-check me-1"></i> Detail & Respon (<?php echo e($subElemenCount); ?>)
-                                </button>
+                                <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                                    <a href="<?php echo e(route('auditor.audit-sesi.cetak-ketidaksesuaian', $sesi->id)); ?>" target="_blank"
+                                       class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" title="Cetak Formulir Temuan Ketidaksesuaian / PICA">
+                                        <i class="bi bi-printer me-1"></i> Cetak PICA
+                                    </a>
+                                    <button class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" 
+                                        data-bs-toggle="modal" data-bs-target="#areaPicaModal<?php echo e($sesi->id); ?>">
+                                        <i class="bi bi-list-check me-1"></i> Detail & Respon (<?php echo e($subElemenCount); ?>)
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
