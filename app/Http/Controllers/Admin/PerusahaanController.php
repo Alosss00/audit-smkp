@@ -44,6 +44,23 @@ class PerusahaanController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $logoDimensionRule = function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! ($value instanceof \Illuminate\Http\UploadedFile) || ! $value->isValid()) {
+                return;
+            }
+            $path = $value->getRealPath();
+            if (! is_string($path) || $path === '') {
+                $path = $value->getPathname();
+            }
+            if (! is_string($path) || $path === '' || ! is_file($path)) {
+                return;
+            }
+            $size = @getimagesize($path);
+            if (is_array($size) && (($size[0] ?? 0) > 2000 || ($size[1] ?? 0) > 2000)) {
+                $fail('Dimensi logo perusahaan maksimal 2000x2000 piksel.');
+            }
+        };
+
         $request->validate([
             'nama_perusahaan'       => ['required', 'string', 'max:255', Rule::unique('perusahaans', 'nama_perusahaan')->whereNull('deleted_at')],
             'kode_perusahaan'       => 'nullable|string|max:50',
@@ -56,7 +73,7 @@ class PerusahaanController extends Controller
             'alamat_kantor_site'    => 'nullable|string',
             'alamat_lokasi_tambang' => 'nullable|string',
             'alamat_kantor_pusat'   => 'nullable|string',
-            'logo'                  => 'nullable|file|image|mimes:png,jpg,jpeg|max:2048|dimensions:max_width=2000,max_height=2000',
+            'logo'                  => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:2048', $logoDimensionRule],
         ], [
             'nama_perusahaan.required' => 'Nama perusahaan wajib diisi.',
             'nama_perusahaan.unique'   => 'Nama perusahaan ini sudah terdaftar dalam sistem.',
@@ -66,12 +83,11 @@ class PerusahaanController extends Controller
             'logo.image'               => 'Logo perusahaan harus berupa gambar yang valid.',
             'logo.mimes'               => 'Format logo perusahaan harus PNG, JPG, atau JPEG.',
             'logo.max'                 => 'Ukuran logo perusahaan maksimal 2 MB.',
-            'logo.dimensions'          => 'Dimensi logo perusahaan maksimal 2000x2000 piksel.',
         ]);
 
         $logoPath = null;
         if ($request->hasFile('logo')) {
-            $logoPath = $request->file('logo')->store('logo_perusahaan', 'attachments');
+            $logoPath = $this->storeUploadedLogo($request->file('logo'));
         }
 
         $perusahaan = Perusahaan::create([
@@ -111,6 +127,23 @@ class PerusahaanController extends Controller
         $perusahaan = Perusahaan::findOrFail($id);
         $oldData = $perusahaan->toArray();
 
+        $logoDimensionRule = function (string $attribute, mixed $value, \Closure $fail): void {
+            if (! ($value instanceof \Illuminate\Http\UploadedFile) || ! $value->isValid()) {
+                return;
+            }
+            $path = $value->getRealPath();
+            if (! is_string($path) || $path === '') {
+                $path = $value->getPathname();
+            }
+            if (! is_string($path) || $path === '' || ! is_file($path)) {
+                return;
+            }
+            $size = @getimagesize($path);
+            if (is_array($size) && (($size[0] ?? 0) > 2000 || ($size[1] ?? 0) > 2000)) {
+                $fail('Dimensi logo perusahaan maksimal 2000x2000 piksel.');
+            }
+        };
+
         $request->validate([
             'nama_perusahaan'       => ['required', 'string', 'max:255', Rule::unique('perusahaans', 'nama_perusahaan')->ignore($perusahaan->id)->whereNull('deleted_at')],
             'kode_perusahaan'       => 'nullable|string|max:50',
@@ -123,7 +156,7 @@ class PerusahaanController extends Controller
             'alamat_kantor_site'    => 'nullable|string',
             'alamat_lokasi_tambang' => 'nullable|string',
             'alamat_kantor_pusat'   => 'nullable|string',
-            'logo'                  => 'nullable|file|image|mimes:png,jpg,jpeg|max:2048|dimensions:max_width=2000,max_height=2000',
+            'logo'                  => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'max:2048', $logoDimensionRule],
         ], [
             'nama_perusahaan.required' => 'Nama perusahaan wajib diisi.',
             'nama_perusahaan.unique'   => 'Nama perusahaan ini sudah terdaftar dalam sistem.',
@@ -133,7 +166,6 @@ class PerusahaanController extends Controller
             'logo.image'               => 'Logo perusahaan harus berupa gambar yang valid.',
             'logo.mimes'               => 'Format logo perusahaan harus PNG, JPG, atau JPEG.',
             'logo.max'                 => 'Ukuran logo perusahaan maksimal 2 MB.',
-            'logo.dimensions'          => 'Dimensi logo perusahaan maksimal 2000x2000 piksel.',
         ]);
 
         $logoPath = $perusahaan->logo_path;
@@ -144,11 +176,13 @@ class PerusahaanController extends Controller
             $logoPath = null;
         }
         if ($request->hasFile('logo')) {
-            $newLogo = $request->file('logo')->store('logo_perusahaan', 'attachments');
-            if ($logoPath && $logoPath !== $newLogo && Storage::disk('attachments')->exists($logoPath)) {
-                Storage::disk('attachments')->delete($logoPath);
+            $newLogo = $this->storeUploadedLogo($request->file('logo'));
+            if ($newLogo !== null) {
+                if ($logoPath && $logoPath !== $newLogo && Storage::disk('attachments')->exists($logoPath)) {
+                    Storage::disk('attachments')->delete($logoPath);
+                }
+                $logoPath = $newLogo;
             }
-            $logoPath = $newLogo;
         }
 
         $perusahaan->update([
@@ -340,5 +374,47 @@ class PerusahaanController extends Controller
 
         return redirect()->route('admin.perusahaans.index')
             ->with('success', "Data legalitas '{$perusahaan->nama_perusahaan}' berhasil disimpan!");
+    }
+
+    /**
+     * Store uploaded company logo safely on private `attachments` disk.
+     * Avoids PHP 8.5 + Windows `ValueError: Path must not be empty` when `getRealPath()` returns false.
+     */
+    private function storeUploadedLogo(?\Illuminate\Http\UploadedFile $file): ?string
+    {
+        if (! $file || ! $file->isValid()) {
+            return null;
+        }
+
+        $sourcePath = $file->getRealPath();
+        if (! is_string($sourcePath) || $sourcePath === '') {
+            $sourcePath = $file->getPathname();
+        }
+
+        if (! is_string($sourcePath) || $sourcePath === '' || ! is_file($sourcePath)) {
+            return null;
+        }
+
+        $baseName = $file->hashName();
+        $relativePath = 'logo_perusahaan/' . $baseName;
+
+        $stream = @fopen($sourcePath, 'rb');
+        if (is_resource($stream)) {
+            try {
+                if (Storage::disk('attachments')->put($relativePath, $stream)) {
+                    return $relativePath;
+                }
+            } finally {
+                fclose($stream);
+            }
+        }
+
+        $targetDir = Storage::disk('attachments')->path('logo_perusahaan');
+        if (! is_dir($targetDir)) {
+            @mkdir($targetDir, 0755, true);
+        }
+        $file->move($targetDir, $baseName);
+
+        return $relativePath;
     }
 }
