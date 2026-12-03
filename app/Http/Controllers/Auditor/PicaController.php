@@ -91,7 +91,12 @@ class PicaController extends Controller
             'closed_kriteria'     => $basePicas->where('status', 'closed')->count(),
         ];
 
-        return view('auditor.pica.index', compact('auditSesis', 'stats', 'userArea'));
+        $activeSesi = null;
+        if ($request->filled('audit_sesi_id')) {
+            $activeSesi = AuditSesi::forUserArea($userArea)->find($request->integer('audit_sesi_id'));
+        }
+
+        return view('auditor.pica.index', compact('auditSesis', 'stats', 'userArea', 'activeSesi'));
     }
 
     /**

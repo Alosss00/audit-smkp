@@ -47,6 +47,8 @@ ob_start();
         </div>
     <?php endif; ?>
 
+    <?php echo view('partials.perangkat_audit_nav', ['sesi' => $sesi, 'activeStep' => 'matrix'])->render(); ?>
+
     <div id="prevMatrixAlert" class="alert alert-info d-none rounded-3 mb-4 py-2 px-3 small" role="alert"></div>
 
     <?php $matrixConflicts = session('matrix_conflicts', []); ?>

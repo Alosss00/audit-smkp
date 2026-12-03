@@ -11,6 +11,7 @@ $tglTtdDisplay = isset($tanggalTtdObj) && $tanggalTtdObj
     <meta charset="UTF-8">
     <title>Formulir Kesesuaian Audit <?php echo e($namaPerusahaan); ?> - <?php echo e($noDokumen); ?></title>
     <link href="<?php echo asset('vendor/bootstrap/bootstrap.min.css'); ?>" rel="stylesheet">
+    <link href="<?php echo asset('vendor/bootstrap-icons/bootstrap-icons.min.css'); ?>" rel="stylesheet">
     <style>
         @page { size: A4 portrait; margin: 14mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111827; background: #f1f5f9; }
@@ -19,7 +20,7 @@ $tglTtdDisplay = isset($tanggalTtdObj) && $tanggalTtdObj
         .formal-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
         .formal-table th, .formal-table td { border: 1px solid #334155; padding: 6px 8px; vertical-align: top; }
         .formal-table th { background: #e2e8f0; text-align: center; font-weight: 700; }
-        .no-print { max-width: 210mm; margin: 14px auto 0 auto; display: flex; justify-content: flex-end; }
+        .no-print { max-width: 210mm; margin: 14px auto 0 auto; }
         @media print {
             body { background: #fff; }
             .sheet { margin: 0; padding: 0; box-shadow: none; max-width: none; }
@@ -29,7 +30,10 @@ $tglTtdDisplay = isset($tanggalTtdObj) && $tanggalTtdObj
 </head>
 <body>
     <div class="no-print">
-        <button type="button" class="btn btn-dark btn-sm px-3" id="btnPrintKesesuaian">Cetak / Simpan PDF</button>
+        <?php echo view('partials.perangkat_audit_nav', ['sesi' => $sesi, 'activeStep' => 'kesesuaian'])->render(); ?>
+        <div class="d-flex justify-content-end mb-2">
+            <button type="button" class="btn btn-dark btn-sm px-3" id="btnPrintKesesuaian">Cetak / Simpan PDF</button>
+        </div>
     </div>
     <div class="sheet">
         <?php echo view('partials.cetak_header_perusahaan', ['headerPerusahaanObj' => $sesi->perusahaan ?? null, 'headerNamaPerusahaan' => $namaPerusahaan ?? ''])->render(); ?>

@@ -18,6 +18,10 @@ ob_start();
     <?php endif; ?>
 </div>
 
+<?php if (! empty($activeSesi)): ?>
+    <?php echo view('partials.perangkat_audit_nav', ['sesi' => $activeSesi, 'activeStep' => 'pica'])->render(); ?>
+<?php endif; ?>
+
 <!-- Stat Summary Cards -->
 <div class="row g-3 mb-4">
     <div class="col-md-3">

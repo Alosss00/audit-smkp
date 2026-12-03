@@ -132,7 +132,17 @@ class PicaController extends Controller
         // Auditor list for filter dropdown
         $auditors = User::where('role', 'auditor')->orderBy('name')->get();
 
-        return view('admin.pica.index', compact('auditSesis', 'stats', 'auditors', 'perusahaans', 'tahunPeriodes'));
+        $activeSesi = null;
+        if ($request->filled('audit_sesi_id')) {
+            $activeSesi = AuditSesi::find($request->integer('audit_sesi_id'));
+        } elseif ($request->filled('perusahaan_id') && $request->filled('tahun_periode')) {
+            $activeSesi = AuditSesi::where('perusahaan_id', $request->perusahaan_id)
+                ->where('tahun_periode', $request->tahun_periode)
+                ->latest()
+                ->first();
+        }
+
+        return view('admin.pica.index', compact('auditSesis', 'stats', 'auditors', 'perusahaans', 'tahunPeriodes', 'activeSesi'));
     }
 
     /**

@@ -31,6 +31,8 @@ $dhSets = [
     </div>
 </div>
 
+<?php echo view('partials.perangkat_audit_nav', ['sesi' => $sesi, 'activeStep' => 'laporan'])->render(); ?>
+
 <!-- Navigation Tabs -->
 <div class="card card-custom p-2 mb-4 bg-white">
     <ul class="nav nav-pills nav-fill gap-2" id="lampiranTabs" role="tablist">

@@ -10,15 +10,15 @@ $isAuditorNav = auth()->check() && auth()->user()->role === 'auditor';
 $stepUrlMap = $isAuditorNav ? [
     'tahap_awal' => ['url' => route('auditor.audit-sesi.cetak-tahap-awal', $sesi->id), 'target' => '_blank'],
     'matrix'     => ['url' => route('auditor.audit-sesi.rekap', $sesi->id), 'target' => '_self'],
-    'kesesuaian' => ['url' => route('auditor.audit-sesi.cetak-kesesuaian', $sesi->id), 'target' => '_blank'],
-    'pica'       => ['url' => route('auditor.pica.index'), 'target' => '_self'],
+    'kesesuaian' => ['url' => route('auditor.audit-sesi.cetak-kesesuaian', $sesi->id), 'target' => '_self'],
+    'pica'       => ['url' => route('auditor.pica.index', ['audit_sesi_id' => $sesi->id]), 'target' => '_self'],
     'rekap'      => ['url' => route('auditor.audit-sesi.rekap', $sesi->id), 'target' => '_self'],
     'laporan'    => ['url' => route('auditor.audit-sesi.laporan.show', $sesi->id), 'target' => '_self'],
 ] : [
     'tahap_awal' => ['url' => route('admin.audit-sesi.tahap-awal', $sesi->id), 'target' => '_self'],
     'matrix'     => ['url' => route('admin.audit-sesi.matrix', $sesi->id), 'target' => '_self'],
-    'kesesuaian' => ['url' => route('admin.audit-sesi.cetak-kesesuaian', $sesi->id), 'target' => '_blank'],
-    'pica'       => ['url' => route('admin.pica.index', ['perusahaan_id' => $sesi->perusahaan_id, 'tahun_periode' => $sesi->tahun_periode]), 'target' => '_self'],
+    'kesesuaian' => ['url' => route('admin.audit-sesi.cetak-kesesuaian', $sesi->id), 'target' => '_self'],
+    'pica'       => ['url' => route('admin.pica.index', ['audit_sesi_id' => $sesi->id, 'perusahaan_id' => $sesi->perusahaan_id, 'tahun_periode' => $sesi->tahun_periode]), 'target' => '_self'],
     'rekap'      => ['url' => route('admin.audit-sesi.rekap', $sesi->id), 'target' => '_self'],
     'laporan'    => ['url' => route('admin.audit-sesi.laporan.show', $sesi->id), 'target' => '_self'],
 ];
