@@ -647,25 +647,27 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    <?php $opsiKelayakan = ['Tersedia dan Layak', 'Baik', 'Tersedia', 'Cukup', 'Belum Tersedia']; ?>
                                     <?php foreach($indikatorKelayakan as $no => $indText): ?>
+                                        <?php $valKelayakan = trim((string) ($kelayakan[$no] ?? '')); ?>
                                         <tr>
                                             <td class="text-center fw-bold"><?php echo e($no); ?></td>
                                             <td class="small"><?php echo e($indText); ?></td>
                                             <td>
-                                                <input type="text" name="kelayakan_audit[<?php echo e($no); ?>]" class="form-control form-control-sm text-center fw-semibold"
-                                                       value="<?php echo e($kelayakan[$no] ?? ''); ?>" list="listOpsiKelayakan">
+                                                <select name="kelayakan_audit[<?php echo e($no); ?>]" class="form-select form-select-sm fw-semibold">
+                                                    <option value="" <?php echo $valKelayakan === '' ? 'selected' : ''; ?>>-- Pilih Hasil --</option>
+                                                    <?php foreach ($opsiKelayakan as $opsi): ?>
+                                                        <option value="<?php echo e($opsi); ?>" <?php echo $valKelayakan === $opsi ? 'selected' : ''; ?>><?php echo e($opsi); ?></option>
+                                                    <?php endforeach; ?>
+                                                    <?php if ($valKelayakan !== '' && ! in_array($valKelayakan, $opsiKelayakan, true)): ?>
+                                                        <option value="<?php echo e($valKelayakan); ?>" selected><?php echo e($valKelayakan); ?></option>
+                                                    <?php endif; ?>
+                                                </select>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
-                            <datalist id="listOpsiKelayakan">
-                                <option value="Tersedia dan Layak">
-                                <option value="Baik">
-                                <option value="Tersedia">
-                                <option value="Cukup">
-                                <option value="Belum Tersedia">
-                            </datalist>
                         </div>
                         <div class="p-3 rounded-3 bg-light border d-flex align-items-center justify-content-between">
                             <span class="small fw-bold">Kesimpulan Kelayakan Audit:</span>
