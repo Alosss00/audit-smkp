@@ -574,6 +574,7 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                                                     <option value="" <?php echo e(empty($anggota['jabatan']) ? 'selected' : ''); ?>>-- Pilih Jabatan --</option>
                                                     <option value="Ketua Tim Audit" <?php echo e(($anggota['jabatan'] ?? '') === 'Ketua Tim Audit' ? 'selected' : ''); ?>>Ketua Tim Audit</option>
                                                     <option value="Auditor" <?php echo e(($anggota['jabatan'] ?? '') === 'Auditor' ? 'selected' : ''); ?>>Auditor</option>
+                                                    <option value="Observer" <?php echo e(($anggota['jabatan'] ?? '') === 'Observer' ? 'selected' : ''); ?>>Observer</option>
                                                 </select>
                                             </td>
                                             <td><input type="text" name="tim_audit_tahap_1[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
@@ -803,6 +804,7 @@ $renderCopyPrevBtn = function (string $section, string $extraClass = '') use ($h
                                                     <option value="" <?php echo e(empty($anggota['jabatan']) ? 'selected' : ''); ?>>-- Pilih Jabatan --</option>
                                                     <option value="Ketua Tim Audit" <?php echo e(($anggota['jabatan'] ?? '') === 'Ketua Tim Audit' ? 'selected' : ''); ?>>Ketua Tim Audit</option>
                                                     <option value="Auditor" <?php echo e(($anggota['jabatan'] ?? '') === 'Auditor' ? 'selected' : ''); ?>>Auditor</option>
+                                                    <option value="Observer" <?php echo e(($anggota['jabatan'] ?? '') === 'Observer' ? 'selected' : ''); ?>>Observer</option>
                                                 </select>
                                             </td>
                                             <td><input type="text" name="tim_audit_tahap_2[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
@@ -1476,6 +1478,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <option value="" selected>-- Pilih Jabatan --</option>
                     <option value="Ketua Tim Audit">Ketua Tim Audit</option>
                     <option value="Auditor">Auditor</option>
+                    <option value="Observer">Observer</option>
                 </select>
             </td>
             <td><input type="text" name="tim_audit_tahap_1[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg"></td>
@@ -1501,6 +1504,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <option value="" ${!jabatan ? 'selected' : ''}>-- Pilih Jabatan --</option>
                     <option value="Ketua Tim Audit" ${jabatan === 'Ketua Tim Audit' ? 'selected' : ''}>Ketua Tim Audit</option>
                     <option value="Auditor" ${jabatan === 'Auditor' ? 'selected' : ''}>Auditor</option>
+                    <option value="Observer" ${jabatan === 'Observer' ? 'selected' : ''}>Observer</option>
                 </select>
             </td>
             <td><input type="text" name="tim_audit_tahap_2[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace inp-tim-reg"></td>
@@ -2189,16 +2193,24 @@ document.addEventListener('DOMContentLoaded', function () {
         return Math.round((Number(val) + Number.EPSILON) * 10) / 10;
     }
 
+    function isAuditorOrKetuaJabatan(jabatan) {
+        const j = String(jabatan || '').trim().toLowerCase();
+        return j === 'auditor' || j === 'ketua tim audit' || j === 'ketua auditor' || j === 'lead auditor';
+    }
+
     function countAuditorsInTable(tableSelector) {
         const rows = document.querySelectorAll(`${tableSelector} tbody tr`);
         if (!rows.length) return 1;
-        let filled = 0;
+        let qualified = 0;
         rows.forEach(tr => {
             const nama = (tr.querySelector('.inp-tim-nama')?.value || '').trim();
             const uid = (tr.querySelector('.sel-tim-user')?.value || '').trim();
-            if (nama !== '' || uid !== '') filled++;
+            const jab = (tr.querySelector('.tim1-jabatan, .sel-tim-jabatan, select[name*="[jabatan]"]')?.value || '').trim();
+            if ((nama !== '' || uid !== '') && isAuditorOrKetuaJabatan(jab)) {
+                qualified++;
+            }
         });
-        return Math.max(1, filled || rows.length);
+        return Math.max(1, qualified);
     }
 
     function findMasterHariKerjaRow(jumlahPekerja) {
@@ -2300,8 +2312,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const total = round1(Math.max(0, mandays + faktor));
         if (inpTotal) inpTotal.value = total.toFixed(1);
 
+        // Pembagian jumlah auditor berdasarkan nama dengan jabatan Auditor / Ketua Tim Audit pada Form II.A (#tableTim1)
         const jmlAud1 = countAuditorsInTable('#tableTim1');
-        const jmlAud2 = countAuditorsInTable('#tableTim2');
+        const jmlAud2 = jmlAud1;
         const tahap1 = round1(total * 0.10);
         const tahap2 = round1(Math.max(0, total - tahap1));
         const hariPerAud2 = (tahap2 / jmlAud2).toFixed(1);
@@ -2370,6 +2383,11 @@ document.addEventListener('DOMContentLoaded', function () {
             setTimeout(refreshAlokasiFromAuditors, 30);
         }
     });
+    document.body.addEventListener('input', function (e) {
+        if (e.target && e.target.closest('#tableTim1')) {
+            setTimeout(refreshAlokasiFromAuditors, 30);
+        }
+    });
 
     // Update initial Tahap I hint on load
     updateTahap1Hint(parseFloat(document.getElementById('inpAlokasiTahap1')?.value || '0'), countAuditorsInTable('#tableTim1'));
@@ -2385,7 +2403,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const kelasRisiko = inpKelas?.value || '';
             const kondisiYa = getSelectedKondisiYa();
             const jmlAud1 = countAuditorsInTable('#tableTim1');
-            const jmlAud2 = countAuditorsInTable('#tableTim2');
+            const jmlAud2 = jmlAud1;
 
             if (isNaN(jumlahPekerja) || jumlahPekerja < 1) {
                 showAlertAcuan('danger', 'Isi Jumlah Pekerja Auditi (minimal 1) sebelum menghitung dari tabel acuan.');

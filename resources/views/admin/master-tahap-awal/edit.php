@@ -342,6 +342,7 @@ $thnSebelumnya = $thnPeriode - 1;
                                                 <select name="tim_audit_tahap_1[<?php echo e($idx); ?>][jabatan]" class="form-select form-select-sm">
                                                     <option value="Ketua Tim Audit" <?php echo e(($anggota['jabatan'] ?? '') === 'Ketua Tim Audit' ? 'selected' : ''); ?>>Ketua Tim Audit</option>
                                                     <option value="Auditor" <?php echo e(($anggota['jabatan'] ?? 'Auditor') === 'Auditor' ? 'selected' : ''); ?>>Auditor</option>
+                                                    <option value="Observer" <?php echo e(($anggota['jabatan'] ?? '') === 'Observer' ? 'selected' : ''); ?>>Observer</option>
                                                 </select>
                                             </td>
                                             <td><input type="text" name="tim_audit_tahap_1[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
@@ -517,6 +518,7 @@ $thnSebelumnya = $thnPeriode - 1;
                                                 <select name="tim_audit_tahap_2[<?php echo e($idx); ?>][jabatan]" class="form-select form-select-sm">
                                                     <option value="Ketua Tim Audit" <?php echo e(($anggota['jabatan'] ?? '') === 'Ketua Tim Audit' ? 'selected' : ''); ?>>Ketua Tim Audit</option>
                                                     <option value="Auditor" <?php echo e(($anggota['jabatan'] ?? 'Auditor') === 'Auditor' ? 'selected' : ''); ?>>Auditor</option>
+                                                    <option value="Observer" <?php echo e(($anggota['jabatan'] ?? '') === 'Observer' ? 'selected' : ''); ?>>Observer</option>
                                                 </select>
                                             </td>
                                             <td><input type="text" name="tim_audit_tahap_2[<?php echo e($idx); ?>][no_registrasi]" class="form-control form-control-sm font-monospace" value="<?php echo e($anggota['no_registrasi'] ?? ''); ?>"></td>
@@ -966,6 +968,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <select name="tim_audit_tahap_1[${idx}][jabatan]" class="form-select form-select-sm">
                     <option value="Ketua Tim Audit">Ketua Tim Audit</option>
                     <option value="Auditor" selected>Auditor</option>
+                    <option value="Observer">Observer</option>
                 </select>
             </td>
             <td><input type="text" name="tim_audit_tahap_1[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace"></td>
@@ -987,7 +990,8 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>
                 <select name="tim_audit_tahap_2[${idx}][jabatan]" class="form-select form-select-sm">
                     <option value="Ketua Tim Audit" ${jabatan === 'Ketua Tim Audit' ? 'selected' : ''}>Ketua Tim Audit</option>
-                    <option value="Auditor" ${jabatan !== 'Ketua Tim Audit' ? 'selected' : ''}>Auditor</option>
+                    <option value="Auditor" ${jabatan === 'Auditor' || (!jabatan) ? 'selected' : ''}>Auditor</option>
+                    <option value="Observer" ${jabatan === 'Observer' ? 'selected' : ''}>Observer</option>
                 </select>
             </td>
             <td><input type="text" name="tim_audit_tahap_2[${idx}][no_registrasi]" class="form-control form-control-sm font-monospace" value="${reg}"></td>

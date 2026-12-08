@@ -516,16 +516,27 @@ class AuditTahapAwalController extends Controller
             'kelas_risiko.in'         => 'Kelas risiko tidak valid.',
         ]);
 
-        $countTim = function (?array $tim): int {
+        $countQualifiedAuditorsTim1 = function (?array $tim): int {
             if (empty($tim)) {
                 return 1;
             }
-            $filled = count(array_filter($tim, fn ($r) => is_array($r) && (trim((string) ($r['nama'] ?? '')) !== '' || ! empty($r['user_id']))));
-            return max(1, $filled ?: count($tim));
+            $qualifiedRoles = ['auditor', 'ketua tim audit', 'ketua auditor', 'lead auditor'];
+            $qualified = count(array_filter($tim, function ($r) use ($qualifiedRoles) {
+                if (! is_array($r)) {
+                    return false;
+                }
+                $hasName = trim((string) ($r['nama'] ?? '')) !== '' || ! empty($r['user_id']);
+                $jabatan = strtolower(trim((string) ($r['jabatan'] ?? '')));
+
+                return $hasName && in_array($jabatan, $qualifiedRoles, true);
+            }));
+
+            return max(1, $qualified);
         };
 
-        $jmlAud1 = (int) ($validated['jumlah_auditor_tahap_1'] ?? $countTim($tahapAwal?->tim_audit_tahap_1));
-        $jmlAud2 = (int) ($validated['jumlah_auditor_tahap_2'] ?? $countTim($tahapAwal?->tim_audit_tahap_2));
+        $defaultAudCount = $countQualifiedAuditorsTim1($tahapAwal?->tim_audit_tahap_1);
+        $jmlAud1 = (int) ($validated['jumlah_auditor_tahap_1'] ?? $defaultAudCount);
+        $jmlAud2 = (int) ($validated['jumlah_auditor_tahap_2'] ?? $defaultAudCount);
         $autoFaktor = array_key_exists('auto_faktor_penyesuaian', $validated)
             ? (bool) $validated['auto_faktor_penyesuaian']
             : (! array_key_exists('faktor_penyesuaian_hari', $validated) || $validated['faktor_penyesuaian_hari'] === null);

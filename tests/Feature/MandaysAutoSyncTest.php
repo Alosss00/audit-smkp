@@ -50,12 +50,15 @@ class MandaysAutoSyncTest extends TestCase
             'sumber'        => 'Kepdirjen 185',
         ]);
 
-        // Seed Tahap Awal with 2 auditors in Tahap I and 4 auditors in Tahap II
+        // Seed Tahap Awal: Form II.A (tim_audit_tahap_1) has 2 qualified auditors (Ketua Tim Audit & Auditor)
+        // + 1 row without auditor role (empty jabatan) and 1 row with non-auditor role (Observer) -> must count ONLY 2!
         $tahapAwal = AuditTahapAwal::getOrCreateForSesi($sesi);
         $tahapAwal->update([
             'tim_audit_tahap_1' => [
                 ['nama' => 'Auditor 1', 'jabatan' => 'Ketua Tim Audit', 'no_registrasi' => 'R1'],
                 ['nama' => 'Auditor 2', 'jabatan' => 'Auditor', 'no_registrasi' => 'R2'],
+                ['nama' => 'Pendamping Tanpa Jabatan', 'jabatan' => '', 'no_registrasi' => ''],
+                ['nama' => 'Observer Lapangan', 'jabatan' => 'Observer', 'no_registrasi' => ''],
             ],
             'tim_audit_tahap_2' => [
                 ['nama' => 'Auditor 1', 'jabatan' => 'Ketua Tim Audit', 'no_registrasi' => 'R1'],
@@ -72,7 +75,8 @@ class MandaysAutoSyncTest extends TestCase
     {
         $f = $this->createFixtures();
 
-        // Case A: No kondisi Ya -> faktor = 0.0, total = 11.0, tahap1 = 1.1, tahap2 = 9.9 (4 auditors -> 2.5 hari)
+        // Case A: No kondisi Ya -> faktor = 0.0, total = 11.0, tahap1 = 1.1, tahap2 = 9.9
+        // Divided by 2 qualified auditors from Form II.A (9.9 / 2 = 4.95 -> 5.0 Hari, 2 Auditor)
         $resNone = $this->actingAs($f['admin'])
             ->postJson(route('admin.audit-sesi.tahap-awal.hitung-hari', $f['sesi']->id), [
                 'jumlah_pekerja'          => 87,
@@ -90,12 +94,13 @@ class MandaysAutoSyncTest extends TestCase
                 'alokasi_tahap_1'        => 1.1,
                 'alokasi_tahap_2_hari'   => 9.9,
                 'jumlah_auditor_tahap_1' => 2,
-                'jumlah_auditor_tahap_2' => 4,
-                'alokasi_tahap_2_text'   => '9,9 Hari (2.5 Hari, 4 Auditor)',
+                'jumlah_auditor_tahap_2' => 2,
+                'alokasi_tahap_2_text'   => '9,9 Hari (5.0 Hari, 2 Auditor)',
             ],
         ]);
 
-        // Case B: Minimal 1 kondisi Ya -> faktor = 11.0 * 10% = 1.1, total = 12.1, tahap1 = 1.2, tahap2 = 10.9 (4 auditors -> 2.7 hari)
+        // Case B: Minimal 1 kondisi Ya -> faktor = 11.0 * 10% = 1.1, total = 12.1, tahap1 = 1.2, tahap2 = 10.9
+        // Divided by 2 qualified auditors from Form II.A (10.9 / 2 = 5.45 -> 5.5 Hari, 2 Auditor)
         $resYa = $this->actingAs($f['admin'])
             ->postJson(route('admin.audit-sesi.tahap-awal.hitung-hari', $f['sesi']->id), [
                 'jumlah_pekerja'          => 87,
@@ -113,8 +118,8 @@ class MandaysAutoSyncTest extends TestCase
                 'alokasi_tahap_1'        => 1.2,
                 'alokasi_tahap_2_hari'   => 10.9,
                 'jumlah_auditor_tahap_1' => 2,
-                'jumlah_auditor_tahap_2' => 4,
-                'alokasi_tahap_2_text'   => '10,9 Hari (2.7 Hari, 4 Auditor)',
+                'jumlah_auditor_tahap_2' => 2,
+                'alokasi_tahap_2_text'   => '10,9 Hari (5.5 Hari, 2 Auditor)',
             ],
         ]);
     }
