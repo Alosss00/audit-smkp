@@ -31,7 +31,7 @@ return [
     |
     */
 
-    'lifetime' => env('SESSION_LIFETIME', 60),
+    'lifetime' => env('SESSION_LIFETIME', 43200),
 
     /*
     |--------------------------------------------------------------------------
@@ -39,10 +39,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | Batas waktu user tidak aktif (idle) sebelum otomatis dikeluarkan (auto-logout).
-    | Standar audit & keamanan internal: 60 menit (1 jam).
+    | Nilai 0 menonaktifkan auto-logout (user tetap login sampai logout mandiri).
     |
     */
-    'idle_timeout' => (int) env('SESSION_IDLE_TIMEOUT', 60),
+    'idle_timeout' => (int) env('SESSION_IDLE_TIMEOUT', 0),
 
     'expire_on_close' => false,
 

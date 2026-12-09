@@ -776,11 +776,11 @@ $cspNonce = $cspNonce ?? request()->attributes->get('cspNonce') ?? view()->share
         });
     </script>
 
-    <?php if (auth()->check()): ?>
+    <?php if (auth()->check() && (int) config('session.idle_timeout', 0) > 0): ?>
         <!-- Client-Side Auto-Logout on Inactivity Watcher -->
         <script nonce="<?php echo e($cspNonce ?? ''); ?>">
             (function() {
-                const idleTimeoutMinutes = <?php echo (int) config('session.idle_timeout', 60); ?>;
+                const idleTimeoutMinutes = <?php echo (int) config('session.idle_timeout', 0); ?>;
                 const idleTimeoutSeconds = idleTimeoutMinutes * 60;
                 const warningWindowSeconds = Math.min(60, Math.max(10, Math.floor(idleTimeoutSeconds * 0.2)));
 

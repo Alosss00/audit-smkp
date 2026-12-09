@@ -48,7 +48,10 @@ class AutoLogoutIdleUser
                 ]);
             }
 
-            $timeoutMinutes = (int) config('session.idle_timeout', 60);
+            $timeoutMinutes = (int) config('session.idle_timeout', 0);
+            if ($timeoutMinutes <= 0) {
+                return $next($request);
+            }
             $timeoutSeconds = $timeoutMinutes * 60;
 
             if ($request->session()->has('last_activity_time')) {
