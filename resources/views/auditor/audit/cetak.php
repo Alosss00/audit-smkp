@@ -336,7 +336,7 @@
                                     <div><?php echo e($sub['nama_sub']); ?></div>
                                 </td>
                                 <td class="text-center text-muted">-</td>
-                                <td class="text-center font-monospace fw-bold"><?php echo e(number_format($sub['total_nilai_maks_efektif'], 0)); ?></td>
+                                <td class="text-center font-monospace fw-bold"><?php echo !empty($sub['direct_detail']['is_na']) ? '<span class="text-muted">N/A</span>' : e(number_format($sub['total_nilai_maks_efektif'], 0)); ?></td>
                                 <td class="text-center text-muted">-</td>
                                 <td class="bg-sub-highlight font-monospace">
                                     <?php if(!empty($sub['direct_detail']['is_na'])): ?>
@@ -387,7 +387,7 @@
                                     </td>
                                     <td class="text-center text-muted">-</td>
                                     <td class="text-center text-muted">-</td>
-                                    <td class="text-center font-monospace small text-muted"><?php echo e(number_format($d['nilai_maksimal'], 0)); ?></td>
+                                    <td class="text-center font-monospace small text-muted"><?php echo !empty($d['is_na']) ? 'N/A' : e(number_format($d['nilai_maksimal'], 0)); ?></td>
                                     <td class="text-center text-muted">-</td>
                                     <td class="text-center font-monospace fw-bold">
                                         <?php if($d['is_na']): ?>

@@ -151,7 +151,7 @@ ob_start();
                                         </span>
                                     </td>
                                     <td class="small text-muted">
-                                        <?php echo e($s->user?->name ?? '-'); ?>
+                                        <?php echo e($langkah === 'rekap' ? $s->namaKetuaAuditor() : ($s->user?->name ?? '-')); ?>
                                     </td>
                                     <td class="pe-4 text-end">
                                         <?php

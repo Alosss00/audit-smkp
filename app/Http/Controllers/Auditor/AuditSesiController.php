@@ -227,7 +227,7 @@ class AuditSesiController extends Controller
             abort(403, 'Akun Anda belum ditugaskan ke area kerja manapun. Hubungi Administrator.');
         }
 
-        return AuditSesi::with(['user', 'perusahaan', 'auditDetails.kriteria.subElemen.elemen', 'auditDetails.pica'])
+        return AuditSesi::with(['user', 'perusahaan', 'tahapAwal', 'auditDetails.kriteria.subElemen.elemen', 'auditDetails.pica'])
             ->forUserArea($userArea)
             ->findOrFail($id);
     }

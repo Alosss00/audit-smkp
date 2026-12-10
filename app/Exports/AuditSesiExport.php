@@ -50,7 +50,7 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
         // Header Metadata
         $perusahaanNama = $sesi->perusahaan->nama_perusahaan ?? $sesi->area_audit;
         $areaNama = $sesi->departemen->nama_departemen ?? $sesi->area_audit;
-        $auditorNama = $sesi->user->name ?? 'Auditor Internal';
+        $auditorNama = $sesi->namaKetuaAuditor();
         $periode = $sesi->periode ?? ($sesi->tanggal_mulai ? $sesi->tanggal_mulai->format('Y') : date('Y'));
 
         $sheet->setCellValue('B3', 'PERUSAHAAN: ' . strtoupper($perusahaanNama));
@@ -78,13 +78,15 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
 
             // A. Standalone Sub-Elemen (e.g. C=I.1, I=4 without SUM formula)
             if (!empty($colC) && preg_match('/^[I|V|X]+\.\d+$/', $colC) && strpos($colI, '=SUM') === false) {
-                // Kolom K is used
+                // Kolom I (maks) dan K (aktual) digunakan pada sub-elemen langsung
                 if (isset($detailsByKode[$colC])) {
                     $d = $detailsByKode[$colC];
                     if ($d->is_na) {
+                        $sheet->setCellValue("I{$row}", 'N/A');
                         $sheet->setCellValue("K{$row}", 'N/A');
                     } else {
-                        $sheet->setCellValue("K{$row}", (float)$d->nilai);
+                        $sheet->setCellValue("I{$row}", (float) ($d->kriteria->nilai_maksimal ?? 0));
+                        $sheet->setCellValue("K{$row}", (float) $d->nilai);
                     }
                     $catatanText = !empty($d->catatan) ? trim((string) $d->catatan) : '';
                     $warn = (!$d->is_na && isset($relasiWarnings[$colC])) ? $relasiWarnings[$colC] : null;
@@ -118,13 +120,15 @@ class AuditSesiExport implements FromView, WithTitle, ShouldAutoSize, WithEvents
             }
             // C. Sub-sub Kriteria (e.g. D=II.2.1)
             elseif (!empty($colD) && preg_match('/^[I|V|X]+\.\d+\.\d+$/', $colD)) {
-                // Kolom L is used
+                // Kolom J (maks) dan L (aktual) digunakan pada sub-sub elemen
                 if (isset($detailsByKode[$colD])) {
                     $d = $detailsByKode[$colD];
                     if ($d->is_na) {
+                        $sheet->setCellValue("J{$row}", 'N/A');
                         $sheet->setCellValue("L{$row}", 'N/A');
                     } else {
-                        $sheet->setCellValue("L{$row}", (float)$d->nilai);
+                        $sheet->setCellValue("J{$row}", (float) ($d->kriteria->nilai_maksimal ?? 0));
+                        $sheet->setCellValue("L{$row}", (float) $d->nilai);
                     }
                     $catatanText = !empty($d->catatan) ? trim((string) $d->catatan) : '';
                     $warn = (!$d->is_na && isset($relasiWarnings[$colD])) ? $relasiWarnings[$colD] : null;

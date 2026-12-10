@@ -74,8 +74,8 @@ ob_start();
         <div class="card card-custom p-4 h-100 bg-slate-900 text-white">
             <h6 class="text-uppercase text-light opacity-75 fw-bold mb-3">Informasi Sesi Audit</h6>
             <div class="mb-2">
-                <small class="text-light opacity-50 d-block">Auditor Pelaksana:</small>
-                <strong class="text-white"><?php echo e($sesi->user->name); ?></strong>
+                <small class="text-light opacity-50 d-block">Ketua Auditor:</small>
+                <strong class="text-white"><?php echo e($sesi->namaKetuaAuditor()); ?></strong>
             </div>
             <div class="mb-2">
                 <small class="text-light opacity-50 d-block">Status Sesi:</small>
@@ -223,7 +223,7 @@ ob_start();
                                 </td>
                                 <td class="text-center text-muted">-</td>
                                 <!-- Cetak Nilai Maksimal di kolom Nilai Sub Elemen (kolom ke-5) -->
-                                <td class="text-center font-monospace fw-bold"><?php echo e(number_format($sub['total_nilai_maks_efektif'], 0)); ?></td>
+                                <td class="text-center font-monospace fw-bold"><?php echo !empty($sub['direct_detail']['is_na']) ? '<span class="text-muted">N/A</span>' : e(number_format($sub['total_nilai_maks_efektif'], 0)); ?></td>
                                 <td class="text-center text-muted">-</td>
                                 <!-- Cetak Nilai Hasil Audit di kolom Nilai Sub Elemen (kolom ke-7, biru) -->
                                 <td class="bg-blue-input font-monospace">
@@ -274,7 +274,7 @@ ob_start();
                                     <td class="text-center text-muted">-</td>
                                     <td class="text-center text-muted">-</td>
                                     <!-- Nilai Maksimal Kriteria -->
-                                    <td class="text-center font-monospace small text-muted"><?php echo e(number_format($d['nilai_maksimal'], 0)); ?></td>
+                                    <td class="text-center font-monospace small text-muted"><?php echo !empty($d['is_na']) ? 'N/A' : e(number_format($d['nilai_maksimal'], 0)); ?></td>
                                     <td class="text-center text-muted bg-blue-input" style="opacity: 0.2;">-</td>
                                     <!-- Nilai Hasil Audit Kriteria -->
                                     <td class="text-center font-monospace fw-bold">

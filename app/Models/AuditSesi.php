@@ -995,4 +995,43 @@ class AuditSesi extends Model
             'selectedYear'   => $tahunFilter ?: 'semua',
         ];
     }
+
+    /**
+     * Ambil nama Ketua Tim Audit / Ketua Auditor untuk sesi ini.
+     * Prioritas:
+     * 1. Field ketua_tim_audit pada dokumen Tahap Awal
+     * 2. Anggota dengan jabatan Ketua Tim Audit / Ketua Auditor / Lead Auditor pada tim_audit_tahap_1 / tim_audit_tahap_2
+     * 3. Fallback ke nama user pembuat sesi
+     */
+    public function namaKetuaAuditor(): string
+    {
+        $tahapAwal = $this->relationLoaded('tahapAwal')
+            ? $this->tahapAwal
+            : $this->tahapAwal()->first();
+
+        if ($tahapAwal) {
+            $ketua = trim((string) ($tahapAwal->ketua_tim_audit ?? ''));
+            if ($ketua !== '') {
+                return $ketua;
+            }
+
+            foreach ([$tahapAwal->tim_audit_tahap_1, $tahapAwal->tim_audit_tahap_2] as $tim) {
+                if (! is_array($tim)) {
+                    continue;
+                }
+                foreach ($tim as $anggota) {
+                    if (! is_array($anggota)) {
+                        continue;
+                    }
+                    $jabatan = strtolower(trim((string) ($anggota['jabatan'] ?? '')));
+                    $nama = trim((string) ($anggota['nama'] ?? ''));
+                    if ($nama !== '' && (str_contains($jabatan, 'ketua') || str_contains($jabatan, 'lead'))) {
+                        return $nama;
+                    }
+                }
+            }
+        }
+
+        return $this->user?->name ?? '-';
+    }
 }

@@ -38,8 +38,8 @@
         </tr>
         <tr>
             <td></td>
-            <td style="font-weight: bold;" colspan="2">Auditor Pelaksana:</td>
-            <td colspan="11"><?php echo e($sesi->user->name); ?></td>
+            <td style="font-weight: bold;" colspan="2">Ketua Auditor:</td>
+            <td colspan="11"><?php echo e($sesi->namaKetuaAuditor()); ?></td>
         </tr>
         <tr>
             <td></td>
@@ -109,9 +109,9 @@
                             <td style="text-align: center; border: 1px solid #000000; font-weight: bold;"><?php echo e($sub->kode_sub); ?></td>
                             <td style="border: 1px solid #000000;">-</td>
                             <td style="border: 1px solid #000000;">-</td>
-                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo e(number_format($subData['total_nilai_maks_efektif'] ?? 0, 0)); ?></td>
+                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo (!empty($directDetail) && $directDetail->is_na) ? 'N/A' : e(number_format($subData['total_nilai_maks_efektif'] ?? 0, 0)); ?></td>
                             <td style="border: 1px solid #000000;">-</td>
-                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo e(number_format($subData['total_nilai_aktual'] ?? 0, 0)); ?></td>
+                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo (!empty($directDetail) && $directDetail->is_na) ? 'N/A' : e(number_format($subData['total_nilai_aktual'] ?? 0, 0)); ?></td>
                             <td style="border: 1px solid #000000;">-</td>
                             <td style="border: 1px solid #000000;">-</td>
                             <td style="border: 1px solid #000000;">-</td>
@@ -134,9 +134,9 @@
                             <td style="text-align: center; border: 1px solid #000000; font-weight: bold;"><?php echo e($sub->kode_sub); ?></td>
                             <td style="border: 1px solid #000000;">-</td>
                             <td style="border: 1px solid #000000;">-</td>
-                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo e(number_format($subData['total_nilai_maks_efektif'] ?? 0, 0)); ?></td>
+                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo (int) ($subData['total_nilai_maks_efektif'] ?? 0) === 0 ? 'N/A' : e(number_format($subData['total_nilai_maks_efektif'] ?? 0, 0)); ?></td>
                             <td style="border: 1px solid #000000;">-</td>
-                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo e(number_format($subData['total_nilai_aktual'] ?? 0, 0)); ?></td>
+                            <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo (int) ($subData['total_nilai_maks_efektif'] ?? 0) === 0 ? 'N/A' : e(number_format($subData['total_nilai_aktual'] ?? 0, 0)); ?></td>
                             <td style="border: 1px solid #000000;">-</td>
                             <td style="border: 1px solid #000000;">-</td>
                             <td style="border: 1px solid #000000;">-</td>
@@ -159,7 +159,7 @@
                                 <td style="border: 1px solid #000000;"><?php echo e($kriteria->deskripsi); ?></td>
                                 <td style="border: 1px solid #000000;">-</td>
                                 <td style="border: 1px solid #000000;">-</td>
-                                <td style="text-align: right; border: 1px solid #000000;"><?php echo e(number_format($kriteria->nilai_maksimal, 0)); ?></td>
+                                <td style="text-align: right; border: 1px solid #000000;"><?php echo $isNa ? 'N/A' : e(number_format($kriteria->nilai_maksimal, 0)); ?></td>
                                 <td style="border: 1px solid #000000;">-</td>
                                 <td style="text-align: right; border: 1px solid #000000;"><?php echo e($isNa ? 'N/A' : number_format($nilaiAktual, 0)); ?></td>
                                 <td style="border: 1px solid #000000;">-</td>

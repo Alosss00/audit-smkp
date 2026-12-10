@@ -125,7 +125,7 @@ class AuditSesiAdminController extends Controller
 
         $meta = $stepMetaMap[$langkah] ?? abort(404);
 
-        $query = AuditSesi::with(['perusahaan', 'user'])
+        $query = AuditSesi::with(['perusahaan', 'user', 'tahapAwal'])
             ->orderByDesc('tahun_periode')
             ->latest('id');
 
@@ -678,7 +678,7 @@ class AuditSesiAdminController extends Controller
      */
     public function rekap(int|string $id): View
     {
-        $sesi      = AuditSesi::with(['user', 'auditDetails.kriteria.subElemen.elemen', 'auditDetails.pica'])->findOrFail($id);
+        $sesi      = AuditSesi::with(['user', 'tahapAwal', 'auditDetails.kriteria.subElemen.elemen', 'auditDetails.pica'])->findOrFail($id);
         $rekap     = $sesi->getRekapPerElemen();
         $hierarki  = $sesi->getRekapHierarkis();
         $skorAkhir = $sesi->hitungSkorAkhir();
