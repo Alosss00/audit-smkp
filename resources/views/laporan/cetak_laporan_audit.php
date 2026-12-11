@@ -382,6 +382,9 @@ $strukturUrl   = ! empty($profil['id']) ? route('attachments.show', ['type' => '
             page-break-before: always;
         }
         @media print {
+            tfoot {
+                display: table-row-group;
+            }
             body {
                 background: #ffffff;
             }

@@ -229,6 +229,9 @@
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
+            tfoot {
+                display: table-row-group;
+            }
             tr {
                 page-break-inside: avoid;
             }
@@ -413,15 +416,13 @@
                         <?php endif; ?>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
-            </tbody>
-            <tfoot>
                 <tr class="fw-bold bg-light" style="border-top: 2px solid #0f172a;">
                     <td colspan="8" class="text-end text-uppercase">Total Pencapaian Keseluruhan:</td>
                     <td class="bg-elemen-total text-center fs-6 text-success"><?php echo e(number_format($skorAkhir, 2)); ?>%</td>
                     <td class="text-center text-primary fs-6"><?php echo e(number_format(array_sum(array_column($rekap, 'persentase')) / max(count($rekap), 1), 2)); ?>%</td>
                     <td class="text-center"></td>
                 </tr>
-            </tfoot>
+            </tbody>
         </table>
 
         <div class="p-2 px-3 border rounded mb-3 bg-light d-flex justify-content-between align-items-center">

@@ -274,6 +274,9 @@ $tglBeritaAcaraFormatted = $tahapAwal->tanggal_berita_acara ? formatTglIndoLengk
         }
 
         @media print {
+            tfoot {
+                display: table-row-group;
+            }
             body {
                 background: #ffffff !important;
             }
