@@ -360,9 +360,10 @@ class AuditSesiAdminController extends Controller
                 $prevDetails = AuditDetail::where('audit_sesi_id', $prevSesi->id)->get();
                 foreach ($prevDetails as $pd) {
                     $prevMatrixData[(string) $pd->kriteria_id] = [
-                        'nilai'    => (int) $pd->nilai,
-                        'is_na'    => (bool) $pd->is_na,
-                        'catatans' => $pd->catatan_array,
+                        'nilai'             => (int) $pd->nilai,
+                        'is_na'             => (bool) $pd->is_na,
+                        'catatans'          => $pd->catatan_array,
+                        'dokumen_pendukung' => (string) ($pd->dokumen_pendukung ?? ''),
                     ];
                 }
             }
@@ -399,9 +400,10 @@ class AuditSesiAdminController extends Controller
             'details.*.catatans'       => 'nullable|array',
             'details.*.catatans.*'     => 'nullable|string',
             'details.*.lampiran'       => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
-            'details.*.lampirans'      => 'nullable|array',
-            'details.*.lampirans.*'    => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
-            'details.*.hapus_lampiran' => 'nullable|array',
+            'details.*.lampirans'         => 'nullable|array',
+            'details.*.lampirans.*'       => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
+            'details.*.hapus_lampiran'    => 'nullable|array',
+            'details.*.dokumen_pendukung' => 'nullable|string|max:500',
         ]);
 
         $submittedDetails = is_array($request->input('details')) ? $request->input('details') : [];
@@ -522,14 +524,19 @@ class AuditSesiAdminController extends Controller
                         $lampiranFinal = json_encode($existingLampirans);
                     }
 
+                    $dokumenPendukung = array_key_exists('dokumen_pendukung', $data)
+                        ? (trim((string) $data['dokumen_pendukung']) !== '' ? trim((string) $data['dokumen_pendukung']) : null)
+                        : $detail->dokumen_pendukung;
+
                     $detail->fill([
-                        'nilai'    => $nilai,
-                        'is_na'    => $isNa,
-                        'catatan'  => $catatanFinal,
-                        'lampiran' => $lampiranFinal,
+                        'nilai'             => $nilai,
+                        'is_na'             => $isNa,
+                        'catatan'           => $catatanFinal,
+                        'lampiran'          => $lampiranFinal,
+                        'dokumen_pendukung' => $dokumenPendukung,
                     ]);
 
-                    if ($detail->isDirty(['nilai', 'is_na', 'catatan', 'lampiran'])) {
+                    if ($detail->isDirty(['nilai', 'is_na', 'catatan', 'lampiran', 'dokumen_pendukung'])) {
                         $detail->version = $currentVersion + 1;
                         $detail->updated_by = auth()->id();
                         $detail->save();
@@ -549,9 +556,10 @@ class AuditSesiAdminController extends Controller
 
                         if (!$pica) {
                             $newPica = new Pica([
-                                'audit_detail_id'  => $detail->id,
-                                'deskripsi_temuan' => $deskripsiTemuan,
-                                'status'           => 'open',
+                                'audit_detail_id'           => $detail->id,
+                                'deskripsi_temuan'          => $deskripsiTemuan,
+                                'deskripsi_ketidaksesuaian' => $deskripsiTemuan,
+                                'status'                    => 'open',
                             ]);
                             $newPica->audit_sesi_id = $sesi->id;
                             $newPica->nomor_urut = Pica::nextNomorUrutForSesi($sesi->id);
@@ -560,7 +568,13 @@ class AuditSesiAdminController extends Controller
                             if ($pica->trashed()) {
                                 $pica->restore();
                             }
-                            $pica->update(['deskripsi_temuan' => $deskripsiTemuan]);
+                            $updatePayload = ['deskripsi_temuan' => $deskripsiTemuan];
+                            $currentDesc = trim((string) ($pica->deskripsi_ketidaksesuaian ?? ''));
+                            $prevTemuan = trim((string) ($pica->deskripsi_temuan ?? ''));
+                            if ($currentDesc === '' || $currentDesc === $prevTemuan) {
+                                $updatePayload['deskripsi_ketidaksesuaian'] = $deskripsiTemuan;
+                            }
+                            $pica->update($updatePayload);
                         }
                     } else {
                         $pica = Pica::withTrashed()->where('audit_detail_id', $detail->id)->first();

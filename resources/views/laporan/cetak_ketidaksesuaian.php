@@ -600,6 +600,11 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                                     <?php else: ?>
                                         <?php echo nl2br(e($deskripsi)); ?>
                                     <?php endif; ?>
+                                    <?php if (!empty($detail->dokumen_pendukung)): ?>
+                                        <div style="margin-top: 4px; padding-top: 3px; border-top: 1px dashed #cbd5e1; font-size: 8.5px;">
+                                            <strong>Dokumen Pendukung:</strong> <?php echo e($detail->dokumen_pendukung); ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="col-akar"><?php echo renderPicaListFormatted($pica->akar_masalah); ?></td>
                                 <td class="col-koreksi"><?php echo renderPicaListFormatted($pica->tindakan_koreksi); ?></td>

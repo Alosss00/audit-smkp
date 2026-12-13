@@ -196,7 +196,7 @@ ob_start();
                 <?php else: ?>
                     <?php foreach($auditSesis as $index => $sesi): ?>
                         <?php
-                            $auditor = $sesi->user;
+                            $ketuaAuditor = $sesi->namaKetuaAuditor();
                             $detailsWithPica = $sesi->auditDetails->filter(fn($d) => $d->pica != null);
                             $groupedBySubElemen = $detailsWithPica->groupBy(fn($d) => $d->kriteria->sub_elemen_id ?? 0);
                             $subElemenCount = $groupedBySubElemen->count();
@@ -227,12 +227,12 @@ ob_start();
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     <div class="bg-info bg-opacity-10 text-dark rounded-circle p-2 d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.75rem;">
-                                        <?php echo e($auditor ? strtoupper(substr($auditor->name, 0, 2)) : '??'); ?>
+                                        <?php echo e($ketuaAuditor !== '-' ? strtoupper(substr($ketuaAuditor, 0, 2)) : '??'); ?>
 
                                     </div>
                                     <div>
-                                        <strong class="d-block small text-slate-800"><?php echo e($auditor ? $auditor->name : '-'); ?></strong>
-                                        <small class="text-muted" style="font-size: 0.75rem;">Auditor</small>
+                                        <strong class="d-block small text-slate-800"><?php echo e($ketuaAuditor); ?></strong>
+                                        <small class="text-muted" style="font-size: 0.75rem;">Ketua Auditor</small>
                                     </div>
                                 </div>
                             </td>
@@ -308,7 +308,7 @@ ob_start();
 <!-- Modal Detail & Admin Edit PICA per Area Audit -->
 <?php foreach($auditSesis as $sesi): ?>
     <?php
-        $auditor = $sesi->user;
+        $ketuaAuditor = $sesi->namaKetuaAuditor();
         $detailsWithPica = $sesi->auditDetails->filter(fn($d) => $d->pica != null);
         $groupedBySubElemen = $detailsWithPica->groupBy(fn($d) => $d->kriteria->sub_elemen_id ?? 0);
         $subElemenCount = $groupedBySubElemen->count();
@@ -328,7 +328,7 @@ ob_start();
                             </span>
                         </h5>
                         <small class="text-slate-300" style="font-size: 0.8rem; color: #cbd5e1;">
-                            <i class="bi bi-person me-1"></i> Auditor: <?php echo e($auditor ? $auditor->name : '-'); ?> | 
+                            <i class="bi bi-person me-1"></i> Ketua Auditor: <?php echo e($ketuaAuditor); ?> | 
                             <i class="bi bi-calendar-event me-1"></i> Waktu Pelaksanaan: <?php echo e($sesi->tanggal_mulai->format('d M Y')); ?> - <?php echo e($sesi->tanggal_selesai->format('d M Y')); ?> | 
                             <strong>Total <?php echo e($subElemenCount); ?> Temuan Sub-Elemen (Maks. 51)</strong> &bull; <?php echo e($totalPicaCount); ?> Tindakan Kriteria
                         </small>
@@ -489,6 +489,14 @@ ob_start();
 
                                                                                 </div>
                                                                             </div>
+                                                                            <?php if(!empty($detail->dokumen_pendukung)): ?>
+                                                                                <div class="col-12 mt-2">
+                                                                                    <small class="text-muted d-block">Kode / Nama Dokumen Pendukung:</small>
+                                                                                    <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border">
+                                                                                        <i class="bi bi-file-earmark-text text-primary me-1"></i><?php echo e($detail->dokumen_pendukung); ?>
+                                                                                    </div>
+                                                                                </div>
+                                                                            <?php endif; ?>
                                                                         </div>
                                                                     </div>
 
@@ -526,7 +534,7 @@ ob_start();
                                                                                 <?php endif; ?>
                                                                             </div>
                                                                             <textarea name="deskripsi_ketidaksesuaian" id="descOld_<?php echo e($pica->id); ?>" rows="2" class="form-control bg-light" 
-                                                                                placeholder="Isi deskripsi ketidaksesuaian..."><?php echo e(old('deskripsi_ketidaksesuaian', $pica->deskripsi_ketidaksesuaian)); ?></textarea>
+                                                                                placeholder="Isi deskripsi ketidaksesuaian..."><?php echo e(old('deskripsi_ketidaksesuaian', filled($pica->deskripsi_ketidaksesuaian) ? $pica->deskripsi_ketidaksesuaian : $pica->deskripsi_temuan)); ?></textarea>
                                                                         </div>
 
                                                                         <div class="col-12">
@@ -674,6 +682,14 @@ ob_start();
 
                                                                     </div>
                                                                 </div>
+                                                                <?php if(!empty($detail->dokumen_pendukung)): ?>
+                                                                    <div class="col-12 mt-2">
+                                                                        <small class="text-muted d-block">Kode / Nama Dokumen Pendukung:</small>
+                                                                        <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border">
+                                                                            <i class="bi bi-file-earmark-text text-primary me-1"></i><?php echo e($detail->dokumen_pendukung); ?>
+                                                                        </div>
+                                                                    </div>
+                                                                <?php endif; ?>
                                                             </div>
                                                         </div>
 
@@ -697,7 +713,7 @@ ob_start();
                                                             <div class="col-12">
                                                                 <label class="form-label fw-semibold small text-secondary">Deskripsi Ketidaksesuaian <span class="text-danger">*</span></label>
                                                                 <textarea name="deskripsi_ketidaksesuaian" rows="2" class="form-control bg-light" 
-                                                                    placeholder="Isi deskripsi ketidaksesuaian..."><?php echo e(old('deskripsi_ketidaksesuaian', $pica->deskripsi_ketidaksesuaian)); ?></textarea>
+                                                                    placeholder="Isi deskripsi ketidaksesuaian..."><?php echo e(old('deskripsi_ketidaksesuaian', filled($pica->deskripsi_ketidaksesuaian) ? $pica->deskripsi_ketidaksesuaian : $pica->deskripsi_temuan)); ?></textarea>
                                                             </div>
 
                                                             <div class="col-12">

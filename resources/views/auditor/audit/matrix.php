@@ -214,7 +214,7 @@ ob_start();
                                                 $catatanVal = $detail ? $detail->catatan : '';
                                                 $lampiranUrl = $detail ? $detail->lampiran_url : null;
                                             ?>
-                                            <tr class="kriteria-row"
+                                            <tr class="kriteria-row<?php echo $isNa ? ' border-bottom' : ''; ?>"
                                                 data-kriteria-id="<?php echo e($kriteria->id); ?>"
                                                 data-detail-id="<?php echo e($detailId); ?>"
                                                 data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>"
@@ -292,7 +292,7 @@ ob_start();
                                                     </div>
                                                 </td>
                                             </tr>
-                                            <tr class="kriteria-catatan-row" data-for-kriteria="<?php echo e($kriteria->id); ?>" data-detail-id="<?php echo e($detailId); ?>">
+                                            <tr class="kriteria-catatan-row<?php echo $isNa ? ' d-none' : ''; ?>" data-for-kriteria="<?php echo e($kriteria->id); ?>" data-detail-id="<?php echo e($detailId); ?>">
                                                 <td colspan="5" class="pt-1 pb-3 px-3 border-bottom" style="background-color: #f8fafc;">
                                                     <?php
                                                         $catatanList = $detail ? $detail->catatan_array : [];
@@ -376,6 +376,19 @@ ob_start();
                                                                         <input type="file" name="details[<?php echo e($detailId); ?>][lampirans][]" class="form-control form-control-sm" accept="image/*,.pdf" multiple>
                                                                         <div class="text-muted mt-1" style="font-size: 0.72rem;">Bisa pilih lebih dari 1 file lampiran (JPG/PNG/PDF, maks. 5MB/file).</div>
                                                                     <?php endif; ?>
+
+                                                                    <div class="mt-3 pt-2 border-top">
+                                                                        <label class="form-label small fw-semibold text-slate-700 mb-1 d-block">
+                                                                            <i class="bi bi-file-earmark-text text-secondary me-1"></i>Kode / Nama Dokumen Pendukung
+                                                                        </label>
+                                                                        <input type="text"
+                                                                            name="details[<?php echo e($detailId); ?>][dokumen_pendukung]"
+                                                                            class="form-control form-control-sm bg-white dokumen-pendukung-input"
+                                                                            maxlength="500"
+                                                                            placeholder="Contoh: SOP-K3-001 / Manual SMKP Rev.02..."
+                                                                            value="<?php echo e($detail->dokumen_pendukung ?? ''); ?>"
+                                                                            <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -547,12 +560,20 @@ ob_start();
             checkbox.addEventListener('change', function() {
                 const row = this.closest('tr');
                 const scoreInput = row.querySelector('.input-score');
+                const kriteriaId = this.dataset.kriteriaId || row.dataset.kriteriaId;
+                const catatanRow = kriteriaId
+                    ? document.querySelector('.kriteria-catatan-row[data-for-kriteria="' + kriteriaId + '"]')
+                    : null;
 
                 if (this.checked) {
                     scoreInput.value = 0;
                     scoreInput.disabled = true;
+                    if (catatanRow) catatanRow.classList.add('d-none');
+                    row.classList.add('border-bottom');
                 } else {
                     scoreInput.disabled = false;
+                    if (catatanRow) catatanRow.classList.remove('d-none');
+                    row.classList.remove('border-bottom');
                 }
 
                 scoreInput.dispatchEvent(new Event('input'));
@@ -813,8 +834,12 @@ ob_start();
                 naCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
             }
 
-            // Re-populate Catatan Temuan
+            // Re-populate Catatan Temuan & Dokumen Pendukung
             const catatanRow = document.querySelector(`tr.kriteria-catatan-row[data-for-kriteria="${kriteriaId}"]`);
+            const dokInput = catatanRow ? catatanRow.querySelector('.dokumen-pendukung-input') : null;
+            if (dokInput && typeof prev.dokumen_pendukung === 'string') {
+                dokInput.value = prev.dokumen_pendukung;
+            }
             const wrapper = catatanRow ? catatanRow.querySelector('.catatan-wrapper') : null;
             if (wrapper) {
                 const addBtn = catatanRow.querySelector('.btn-add-catatan');

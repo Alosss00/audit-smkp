@@ -20,6 +20,7 @@ class AuditDetail extends Model
         'is_na',
         'catatan',
         'lampiran',
+        'dokumen_pendukung',
         'version',
         'updated_by',
     ];

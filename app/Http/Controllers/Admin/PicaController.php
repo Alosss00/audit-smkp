@@ -23,6 +23,7 @@ class PicaController extends Controller
             ->with([
                 'user',
                 'perusahaan',
+                'tahapAwal',
                 'auditDetails' => function ($q) {
                     $q->whereHas('pica');
                 },
