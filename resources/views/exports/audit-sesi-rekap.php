@@ -88,7 +88,7 @@
                     <td style="border: 1px solid #000000;">-</td>
                     <td style="border: 1px solid #000000;">-</td>
                     <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo e(number_format($elemenData['total_nilai_aktual'] ?? 0, 0)); ?></td>
-                    <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo e(number_format($elemenData['persentase'] ?? 0, 2)); ?>%</td>
+                    <td style="text-align: right; border: 1px solid #000000; font-weight: bold;"><?php echo e(number_format($elemenData['skor_elemen'] ?? 0, 2)); ?>%</td>
                     <td style="text-align: center; border: 1px solid #000000; font-weight: bold;">ELEMEN</td>
                     <td style="border: 1px solid #000000;">-</td>
                 </tr>

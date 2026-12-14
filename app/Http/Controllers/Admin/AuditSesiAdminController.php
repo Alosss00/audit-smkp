@@ -360,10 +360,11 @@ class AuditSesiAdminController extends Controller
                 $prevDetails = AuditDetail::where('audit_sesi_id', $prevSesi->id)->get();
                 foreach ($prevDetails as $pd) {
                     $prevMatrixData[(string) $pd->kriteria_id] = [
-                        'nilai'             => (int) $pd->nilai,
-                        'is_na'             => (bool) $pd->is_na,
-                        'catatans'          => $pd->catatan_array,
-                        'dokumen_pendukung' => (string) ($pd->dokumen_pendukung ?? ''),
+                        'nilai'              => (int) $pd->nilai,
+                        'is_na'              => (bool) $pd->is_na,
+                        'catatans'           => $pd->catatan_array,
+                        'dokumen_pendukung'  => (string) ($pd->dokumen_pendukung ?? ''),
+                        'dokumen_pendukungs' => $pd->dokumen_pendukung_array,
                     ];
                 }
             }
@@ -402,8 +403,10 @@ class AuditSesiAdminController extends Controller
             'details.*.lampiran'       => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
             'details.*.lampirans'         => 'nullable|array',
             'details.*.lampirans.*'       => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
-            'details.*.hapus_lampiran'    => 'nullable|array',
-            'details.*.dokumen_pendukung' => 'nullable|string|max:500',
+            'details.*.hapus_lampiran'      => 'nullable|array',
+            'details.*.dokumen_pendukung'   => 'nullable|string',
+            'details.*.dokumen_pendukungs'  => 'nullable|array',
+            'details.*.dokumen_pendukungs.*' => 'nullable|string|max:500',
         ]);
 
         $submittedDetails = is_array($request->input('details')) ? $request->input('details') : [];
@@ -524,9 +527,30 @@ class AuditSesiAdminController extends Controller
                         $lampiranFinal = json_encode($existingLampirans);
                     }
 
-                    $dokumenPendukung = array_key_exists('dokumen_pendukung', $data)
-                        ? (trim((string) $data['dokumen_pendukung']) !== '' ? trim((string) $data['dokumen_pendukung']) : null)
-                        : $detail->dokumen_pendukung;
+                    $dokumenPendukung = $detail->dokumen_pendukung;
+                    if (array_key_exists('dokumen_pendukungs', $data) && is_array($data['dokumen_pendukungs'])) {
+                        $dokList = [];
+                        foreach ($data['dokumen_pendukungs'] as $dokItem) {
+                            if (is_string($dokItem) && trim($dokItem) !== '') {
+                                $dokList[] = trim($dokItem);
+                            }
+                        }
+                        if (count($dokList) === 0) {
+                            $dokumenPendukung = null;
+                        } elseif (count($dokList) === 1) {
+                            $dokumenPendukung = $dokList[0];
+                        } else {
+                            $numberedDok = [];
+                            foreach ($dokList as $idx => $txt) {
+                                $numberedDok[] = ($idx + 1) . '. ' . $txt;
+                            }
+                            $dokumenPendukung = implode("\n", $numberedDok);
+                        }
+                    } elseif (array_key_exists('dokumen_pendukung', $data)) {
+                        $dokumenPendukung = trim((string) $data['dokumen_pendukung']) !== ''
+                            ? trim((string) $data['dokumen_pendukung'])
+                            : null;
+                    }
 
                     $detail->fill([
                         'nilai'             => $nilai,

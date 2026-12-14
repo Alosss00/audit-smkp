@@ -602,7 +602,7 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                                     <?php endif; ?>
                                     <?php if (!empty($detail->dokumen_pendukung)): ?>
                                         <div style="margin-top: 4px; padding-top: 3px; border-top: 1px dashed #cbd5e1; font-size: 8.5px;">
-                                            <strong>Dokumen Pendukung:</strong> <?php echo e($detail->dokumen_pendukung); ?>
+                                            <strong>Dokumen Pendukung:</strong><br><?php echo nl2br(e($detail->dokumen_pendukung)); ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>

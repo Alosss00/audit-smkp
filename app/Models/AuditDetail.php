@@ -79,6 +79,39 @@ class AuditDetail extends Model
     }
 
     /**
+     * Accessor for list of supporting document codes/names (supports single string, multiline numbered list, or JSON array).
+     */
+    public function getDokumenPendukungArrayAttribute(): array
+    {
+        if (empty($this->dokumen_pendukung)) {
+            return [];
+        }
+
+        $decoded = json_decode($this->dokumen_pendukung, true);
+        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+            return array_values(array_filter($decoded, fn ($d) => is_string($d) && trim($d) !== ''));
+        }
+
+        $str = (string) $this->dokumen_pendukung;
+        if (preg_match('/^\s*1[\.\)]\s+/m', $str) && preg_match('/\r?\n\s*2[\.\)]\s+/m', $str)) {
+            $parts = preg_split('/\r?\n(?=\s*\d+[\.\)]\s+)/', $str);
+            $clean = [];
+            foreach ($parts as $part) {
+                $trimmed = trim($part);
+                if ($trimmed !== '') {
+                    $cleaned = preg_replace('/^\d+[\.\)]\s*/', '', $trimmed);
+                    $clean[] = $cleaned !== '' ? $cleaned : $trimmed;
+                }
+            }
+            if (! empty($clean)) {
+                return $clean;
+            }
+        }
+
+        return [trim($str)];
+    }
+
+    /**
      * Accessor for list of file attachment paths.
      */
     public function getLampiranArrayAttribute(): array

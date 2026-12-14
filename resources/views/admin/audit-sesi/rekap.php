@@ -208,7 +208,7 @@ ob_start();
                         <td class="text-center text-muted bg-blue-input" style="opacity: 0.6;">-</td>
                         <td class="text-center text-muted">-</td>
                         <td class="bg-green-total text-center"><?php echo e(number_format($el['total_nilai_aktual'], 2)); ?></td>
-                        <td class="text-center fw-bold"><?php echo e(number_format($el['persentase'], 2)); ?>%</td>
+                        <td class="text-center fw-bold"><?php echo e(number_format($el['skor_elemen'], 2)); ?>%</td>
                         <td class="text-center small"></td>
                     </tr>
 
@@ -296,8 +296,8 @@ ob_start();
             <tfoot class="table-light">
                 <tr class="fw-bold fs-6">
                     <td colspan="8" class="text-end text-uppercase">Total Pencapaian Keseluruhan:</td>
-                    <td class="bg-green-total text-center fs-5 text-success"><?php echo e(number_format($skorAkhir, 2)); ?>%</td>
-                    <td class="text-center text-primary fs-5"><?php echo e(number_format(array_sum(array_column($rekap, 'persentase')) / max(count($rekap), 1), 2)); ?>%</td>
+                    <td class="bg-green-total text-center fs-5 text-success"><?php echo e(number_format(array_sum(array_column($hierarki, 'total_nilai_aktual')), 0)); ?></td>
+                    <td class="text-center text-primary fs-5"><?php echo e(number_format($skorAkhir, 2)); ?>%</td>
                     <td class="text-center"></td>
                 </tr>
             </tfoot>
@@ -485,7 +485,7 @@ ob_start();
                                     </div>
                                 <?php endif; ?>
                                 <?php if(!empty($item->dokumen_pendukung)): ?>
-                                    <div class="small text-slate-700 <?php echo !empty($item->lampiran_urls) ? 'mt-1 pt-1 border-top' : ''; ?>" style="font-size: 0.76rem;">
+                                    <div class="small text-slate-700 <?php echo !empty($item->lampiran_urls) ? 'mt-1 pt-1 border-top' : ''; ?>" style="font-size: 0.76rem; white-space: pre-line;">
                                         <i class="bi bi-file-earmark-text text-secondary me-1"></i><?php echo e($item->dokumen_pendukung); ?>
                                     </div>
                                 <?php elseif(empty($item->lampiran_urls)): ?>

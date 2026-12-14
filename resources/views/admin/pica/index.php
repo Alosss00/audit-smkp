@@ -492,7 +492,7 @@ ob_start();
                                                                             <?php if(!empty($detail->dokumen_pendukung)): ?>
                                                                                 <div class="col-12 mt-2">
                                                                                     <small class="text-muted d-block">Kode / Nama Dokumen Pendukung:</small>
-                                                                                    <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border">
+                                                                                    <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border" style="white-space: pre-line;">
                                                                                         <i class="bi bi-file-earmark-text text-primary me-1"></i><?php echo e($detail->dokumen_pendukung); ?>
                                                                                     </div>
                                                                                 </div>
@@ -685,7 +685,7 @@ ob_start();
                                                                 <?php if(!empty($detail->dokumen_pendukung)): ?>
                                                                     <div class="col-12 mt-2">
                                                                         <small class="text-muted d-block">Kode / Nama Dokumen Pendukung:</small>
-                                                                        <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border">
+                                                                        <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border" style="white-space: pre-line;">
                                                                             <i class="bi bi-file-earmark-text text-primary me-1"></i><?php echo e($detail->dokumen_pendukung); ?>
                                                                         </div>
                                                                     </div>

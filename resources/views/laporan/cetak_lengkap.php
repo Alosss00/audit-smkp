@@ -433,7 +433,7 @@ $allPicas = collect()
                         <td class="text-center text-muted">-</td>
                         <td class="text-center text-muted">-</td>
                         <td class="bg-elemen-total"><?php echo e(number_format($el['total_nilai_aktual'], 2)); ?></td>
-                        <td class="text-center fw-bold"><?php echo e(number_format($el['persentase'], 2)); ?>%</td>
+                        <td class="text-center fw-bold"><?php echo e(number_format($el['skor_elemen'], 2)); ?>%</td>
                         <td class="text-center small"></td>
                     </tr>
 
@@ -521,8 +521,8 @@ $allPicas = collect()
                 <?php endforeach; ?>
                 <tr class="fw-bold bg-light" style="border-top: 2px solid #0f172a;">
                     <td colspan="8" class="text-end text-uppercase">Total Pencapaian Keseluruhan:</td>
-                    <td class="bg-elemen-total text-center fs-6 text-success"><?php echo e(number_format($skorAkhir, 2)); ?>%</td>
-                    <td class="text-center text-primary fs-6"><?php echo e(number_format(array_sum(array_column($rekap, 'persentase')) / max(count($rekap), 1), 2)); ?>%</td>
+                    <td class="bg-elemen-total text-center fs-6 text-success"><?php echo e(number_format(array_sum(array_column($hierarki, 'total_nilai_aktual')), 0)); ?></td>
+                    <td class="text-center text-primary fs-6"><?php echo e(number_format($skorAkhir, 2)); ?>%</td>
                     <td class="text-center"></td>
                 </tr>
             </tbody>
@@ -717,7 +717,7 @@ $allPicas = collect()
                                 <?php endif; ?>
                                 <?php if (!empty($detail->dokumen_pendukung)): ?>
                                     <div style="margin-top: 4px; padding-top: 3px; border-top: 1px dashed #cbd5e1; font-size: 8.5px;">
-                                        <strong>Dokumen Pendukung:</strong> <?php echo e($detail->dokumen_pendukung); ?>
+                                        <strong>Dokumen Pendukung:</strong><br><?php echo nl2br(e($detail->dokumen_pendukung)); ?>
                                     </div>
                                 <?php endif; ?>
                             </td>

@@ -377,17 +377,41 @@ ob_start();
                                                                         <div class="text-muted mt-1" style="font-size: 0.72rem;">Bisa pilih lebih dari 1 file lampiran (JPG/PNG/PDF, maks. 5MB/file).</div>
                                                                     <?php endif; ?>
 
+                                                                    <?php
+                                                                        $dokList = $detail ? $detail->dokumen_pendukung_array : [];
+                                                                        if (empty($dokList)) {
+                                                                            $dokList = [''];
+                                                                        }
+                                                                    ?>
                                                                     <div class="mt-3 pt-2 border-top">
-                                                                        <label class="form-label small fw-semibold text-slate-700 mb-1 d-block">
-                                                                            <i class="bi bi-file-earmark-text text-secondary me-1"></i>Kode / Nama Dokumen Pendukung
-                                                                        </label>
-                                                                        <input type="text"
-                                                                            name="details[<?php echo e($detailId); ?>][dokumen_pendukung]"
-                                                                            class="form-control form-control-sm bg-white dokumen-pendukung-input"
-                                                                            maxlength="500"
-                                                                            placeholder="Contoh: SOP-K3-001 / Manual SMKP Rev.02..."
-                                                                            value="<?php echo e($detail->dokumen_pendukung ?? ''); ?>"
-                                                                            <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                                                            <label class="form-label small fw-semibold text-slate-700 mb-0">
+                                                                                <i class="bi bi-file-earmark-text text-secondary me-1"></i>Kode / Nama Dokumen Pendukung
+                                                                            </label>
+                                                                            <?php if($sesi->status !== 'selesai'): ?>
+                                                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 btn-add-dokumen" data-detail-id="<?php echo e($detailId); ?>" style="font-size: 0.72rem;">
+                                                                                    <i class="bi bi-plus-circle me-1"></i>Tambah
+                                                                                </button>
+                                                                            <?php endif; ?>
+                                                                        </div>
+                                                                        <div class="dokumen-pendukung-wrapper d-flex flex-column gap-1" id="dokumenWrapper<?php echo e($detailId); ?>">
+                                                                            <?php foreach($dokList as $dIdx => $dItem): ?>
+                                                                                <div class="dokumen-pendukung-item input-group input-group-sm">
+                                                                                    <input type="text"
+                                                                                        name="details[<?php echo e($detailId); ?>][dokumen_pendukungs][]"
+                                                                                        class="form-control bg-white dokumen-pendukung-input"
+                                                                                        maxlength="500"
+                                                                                        placeholder="Contoh: SOP-K3-001 / Manual SMKP Rev.02..."
+                                                                                        value="<?php echo e($dItem); ?>"
+                                                                                        <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                    <?php if($sesi->status !== 'selesai'): ?>
+                                                                                        <button type="button" class="btn btn-outline-danger btn-remove-dokumen" title="Hapus dokumen pendukung ini" style="<?php echo e(count($dokList) <= 1 ? 'display: none;' : ''); ?>">
+                                                                                            <i class="bi bi-trash"></i>
+                                                                                        </button>
+                                                                                    <?php endif; ?>
+                                                                                </div>
+                                                                            <?php endforeach; ?>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -761,6 +785,46 @@ ob_start();
                     }
                 }
             }
+
+            const addDokBtn = e.target.closest('.btn-add-dokumen');
+            if (addDokBtn) {
+                const detailId = addDokBtn.dataset.detailId;
+                const dokWrapper = document.getElementById('dokumenWrapper' + detailId);
+                if (dokWrapper) {
+                    const newRow = document.createElement('div');
+                    newRow.className = 'dokumen-pendukung-item input-group input-group-sm';
+                    newRow.innerHTML = `
+                        <input type="text"
+                            name="details[${detailId}][dokumen_pendukungs][]"
+                            class="form-control bg-white dokumen-pendukung-input"
+                            maxlength="500"
+                            placeholder="Contoh: SOP-K3-001 / Manual SMKP Rev.02...">
+                        <button type="button" class="btn btn-outline-danger btn-remove-dokumen" title="Hapus dokumen pendukung ini">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    `;
+                    dokWrapper.appendChild(newRow);
+                    dokWrapper.querySelectorAll('.btn-remove-dokumen').forEach(btn => btn.style.display = 'inline-block');
+                    const inp = newRow.querySelector('input');
+                    if (inp) inp.focus();
+                }
+            }
+
+            const removeDokBtn = e.target.closest('.btn-remove-dokumen');
+            if (removeDokBtn) {
+                const item = removeDokBtn.closest('.dokumen-pendukung-item');
+                const dokWrapper = item ? item.closest('.dokumen-pendukung-wrapper') : null;
+                if (item && dokWrapper) {
+                    item.remove();
+                    const remaining = dokWrapper.querySelectorAll('.dokumen-pendukung-item');
+                    if (remaining.length <= 1) {
+                        remaining.forEach(it => {
+                            const btn = it.querySelector('.btn-remove-dokumen');
+                            if (btn) btn.style.display = 'none';
+                        });
+                    }
+                }
+            }
         });
 
         document.addEventListener('input', function(e) {
@@ -836,9 +900,36 @@ ob_start();
 
             // Re-populate Catatan Temuan & Dokumen Pendukung
             const catatanRow = document.querySelector(`tr.kriteria-catatan-row[data-for-kriteria="${kriteriaId}"]`);
-            const dokInput = catatanRow ? catatanRow.querySelector('.dokumen-pendukung-input') : null;
-            if (dokInput && typeof prev.dokumen_pendukung === 'string') {
-                dokInput.value = prev.dokumen_pendukung;
+            const dokWrapper = catatanRow ? catatanRow.querySelector('.dokumen-pendukung-wrapper') : null;
+            if (dokWrapper) {
+                const addDokBtn = catatanRow.querySelector('.btn-add-dokumen');
+                const dokDetailId = addDokBtn ? addDokBtn.dataset.detailId : (dokWrapper.id || '').replace('dokumenWrapper', '');
+                const dokList = Array.isArray(prev.dokumen_pendukungs) && prev.dokumen_pendukungs.length > 0
+                    ? prev.dokumen_pendukungs
+                    : (typeof prev.dokumen_pendukung === 'string' && prev.dokumen_pendukung.trim() !== '' ? [prev.dokumen_pendukung] : ['']);
+                dokWrapper.innerHTML = '';
+                dokList.forEach(function (txt) {
+                    const item = document.createElement('div');
+                    item.className = 'dokumen-pendukung-item input-group input-group-sm';
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.name = `details[${dokDetailId}][dokumen_pendukungs][]`;
+                    inp.className = 'form-control bg-white dokumen-pendukung-input';
+                    inp.maxLength = 500;
+                    inp.placeholder = 'Contoh: SOP-K3-001 / Manual SMKP Rev.02...';
+                    inp.value = txt || '';
+                    item.appendChild(inp);
+                    if (addDokBtn) {
+                        const rmBtn = document.createElement('button');
+                        rmBtn.type = 'button';
+                        rmBtn.className = 'btn btn-outline-danger btn-remove-dokumen';
+                        rmBtn.title = 'Hapus dokumen pendukung ini';
+                        rmBtn.style.display = dokList.length <= 1 ? 'none' : 'inline-block';
+                        rmBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                        item.appendChild(rmBtn);
+                    }
+                    dokWrapper.appendChild(item);
+                });
             }
             const wrapper = catatanRow ? catatanRow.querySelector('.catatan-wrapper') : null;
             if (wrapper) {
@@ -942,7 +1033,7 @@ ob_start();
                 markDetailDirtyByElement(e.target);
             });
             matrixForm.addEventListener('click', function (e) {
-                if (e.target.closest('.btn-score-quick, .btn-add-catatan, .btn-remove-catatan, .btn-copy-prev-kriteria')) {
+                if (e.target.closest('.btn-score-quick, .btn-add-catatan, .btn-remove-catatan, .btn-add-dokumen, .btn-remove-dokumen, .btn-copy-prev-kriteria')) {
                     markDetailDirtyByElement(e.target);
                 } else if (e.target.closest('.btn-copy-prev-elemen')) {
                     const btn = e.target.closest('.btn-copy-prev-elemen');
