@@ -326,17 +326,18 @@ ob_start();
                                                                 <?php
                                                                     $isFullScore = !$isNa && ((float) $nilaiVal >= (float) $kriteria->nilai_maksimal);
                                                                     $defaultRef = 'Elemen ' . $kriteria->kode_kriteria;
+                                                                    $defaultLoc = $sesi->perusahaan?->nama_perusahaan ?: ($sesi->area_audit ?? '');
                                                                 ?>
-                                                                <div class="catatan-wrapper" id="catatanWrapper<?php echo e($detailId); ?>" data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>" data-default-ref="<?php echo e($defaultRef); ?>">
+                                                                <div class="catatan-wrapper" id="catatanWrapper<?php echo e($detailId); ?>" data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>" data-default-ref="<?php echo e($defaultRef); ?>" data-default-loc="<?php echo e($defaultLoc); ?>">
                                                                     <?php foreach($catatanList as $cIdx => $cItem): ?>
                                                                         <?php
                                                                             $pVal = '';
-                                                                            $lVal = '';
+                                                                            $lVal = $defaultLoc;
                                                                             $oVal = '';
                                                                             $rVal = $defaultRef;
                                                                             if (is_string($cItem) && preg_match('/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is', trim($cItem), $pm)) {
                                                                                 $pVal = trim($pm[1]) === '[Problem]' ? '' : trim($pm[1]);
-                                                                                $lVal = trim($pm[2]) === '[Location]' ? '' : trim($pm[2]);
+                                                                                $lVal = trim($pm[2]) === '[Location]' ? $defaultLoc : trim($pm[2]);
                                                                                 $oRaw = preg_replace('/\s*\(Dokumen(?:\s+Pendukung)?:\s*[^)]+\)\s*$/i', '', trim($pm[3]));
                                                                                 $oRaw = preg_replace('/^Dokumen(?:\s+Pendukung)?:\s*.+$/i', '', trim((string) $oRaw));
                                                                                 $oVal = trim((string) $oRaw) === '[Objective Evidence]' ? '' : trim((string) $oRaw);
@@ -787,12 +788,12 @@ ob_start();
             updateHint();
         });
 
-        function buildCatatanItemHtml(detailId, idxNum, defaultRef, isFullScore, showRemove, valueText) {
+        function buildCatatanItemHtml(detailId, idxNum, defaultRef, defaultLoc, isFullScore, showRemove, valueText) {
             const pMatch = typeof valueText === 'string'
                 ? valueText.trim().match(/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is)
                 : null;
             const pVal = pMatch && pMatch[1].trim() !== '[Problem]' ? pMatch[1].trim() : '';
-            const lVal = pMatch && pMatch[2].trim() !== '[Location]' ? pMatch[2].trim() : '';
+            const lVal = pMatch && pMatch[2].trim() !== '[Location]' ? pMatch[2].trim() : (defaultLoc || '');
             const oRaw = pMatch
                 ? pMatch[3].trim().replace(/\s*\(Dokumen(?:\s+Pendukung)?:\s*[^)]+\)\s*$/i, '').replace(/^Dokumen(?:\s+Pendukung)?:\s*.+$/i, '').trim()
                 : '';
@@ -866,10 +867,11 @@ ob_start();
                     const kScore = parseFloat(kInput?.value || '0') || 0;
                     const isFull = !kNa && kScore >= kMax;
                     const defaultRef = wrapper.dataset.defaultRef || '';
+                    const defaultLoc = wrapper.dataset.defaultLoc || '';
 
                     const newItem = document.createElement('div');
                     newItem.className = 'catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative';
-                    newItem.innerHTML = buildCatatanItemHtml(detailId, nextNum, defaultRef, isFull, true, '');
+                    newItem.innerHTML = buildCatatanItemHtml(detailId, nextNum, defaultRef, defaultLoc, isFull, true, '');
                     wrapper.appendChild(newItem);
 
                     wrapper.querySelectorAll('.btn-remove-catatan').forEach(btn => btn.style.display = 'inline-block');
@@ -965,12 +967,14 @@ ob_start();
             const dokList = getDokumenPendukungList(catatanRow);
             const dokStr = dokList.join(', ');
 
+            const wrapper = item.closest('.catatan-wrapper');
+            const defaultLoc = (wrapper?.dataset.defaultLoc || '').trim();
             const p = (item.querySelector('.plor-problem')?.value || '').trim();
             const l = (item.querySelector('.plor-location')?.value || '').trim();
             const o = (item.querySelector('.plor-evidence')?.value || '').trim();
             const r = (item.querySelector('.plor-reference')?.value || '').trim();
 
-            if (p !== '' || l !== '' || o !== '') {
+            if (p !== '' || o !== '' || (l !== '' && l !== defaultLoc)) {
                 const rClean = r.replace(/\.+$/, '');
                 let evidencePart = o || '[Objective Evidence]';
                 if (dokStr !== '') {
@@ -988,11 +992,13 @@ ob_start();
             if (!catatanRow) return;
             const plorVisible = catatanRow.querySelector('.plor-template-box:not(.d-none)');
             if (!plorVisible) return;
+            const wrapper = catatanRow.querySelector('.catatan-wrapper');
+            const defaultLoc = (wrapper?.dataset.defaultLoc || '').trim();
             catatanRow.querySelectorAll('.catatan-item').forEach(function (item) {
                 const p = (item.querySelector('.plor-problem')?.value || '').trim();
                 const l = (item.querySelector('.plor-location')?.value || '').trim();
                 const o = (item.querySelector('.plor-evidence')?.value || '').trim();
-                if (p !== '' || l !== '' || o !== '') {
+                if (p !== '' || o !== '' || (l !== '' && l !== defaultLoc)) {
                     composePlorSentence(item);
                 }
             });
@@ -1125,10 +1131,11 @@ ob_start();
                 wrapper.innerHTML = '';
                 const isFullPrev = !Boolean(prev.is_na) && ((parseInt(prev.nilai || 0, 10) || 0) >= maxScore);
                 const defaultRef = wrapper.dataset.defaultRef || '';
+                const defaultLoc = wrapper.dataset.defaultLoc || '';
                 list.forEach(function (txt, idx) {
                     const item = document.createElement('div');
                     item.className = 'catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative';
-                    item.innerHTML = buildCatatanItemHtml(detailId, idx + 1, defaultRef, isFullPrev, list.length > 1, String(txt ?? ''));
+                    item.innerHTML = buildCatatanItemHtml(detailId, idx + 1, defaultRef, defaultLoc, isFullPrev, list.length > 1, String(txt ?? ''));
                     wrapper.appendChild(item);
                 });
             }
