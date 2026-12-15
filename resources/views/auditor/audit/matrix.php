@@ -323,8 +323,26 @@ ob_start();
                                                                     <?php endif; ?>
                                                                 </div>
 
-                                                                <div class="catatan-wrapper" id="catatanWrapper<?php echo e($detailId); ?>">
+                                                                <?php
+                                                                    $isFullScore = !$isNa && ((float) $nilaiVal >= (float) $kriteria->nilai_maksimal);
+                                                                    $defaultRef = 'Elemen ' . $kriteria->kode_kriteria;
+                                                                ?>
+                                                                <div class="catatan-wrapper" id="catatanWrapper<?php echo e($detailId); ?>" data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>" data-default-ref="<?php echo e($defaultRef); ?>">
                                                                     <?php foreach($catatanList as $cIdx => $cItem): ?>
+                                                                        <?php
+                                                                            $pVal = '';
+                                                                            $lVal = '';
+                                                                            $oVal = '';
+                                                                            $rVal = $defaultRef;
+                                                                            if (is_string($cItem) && preg_match('/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is', trim($cItem), $pm)) {
+                                                                                $pVal = trim($pm[1]) === '[Problem]' ? '' : trim($pm[1]);
+                                                                                $lVal = trim($pm[2]) === '[Location]' ? '' : trim($pm[2]);
+                                                                                $oRaw = preg_replace('/\s*\(Dokumen(?:\s+Pendukung)?:\s*[^)]+\)\s*$/i', '', trim($pm[3]));
+                                                                                $oRaw = preg_replace('/^Dokumen(?:\s+Pendukung)?:\s*.+$/i', '', trim((string) $oRaw));
+                                                                                $oVal = trim((string) $oRaw) === '[Objective Evidence]' ? '' : trim((string) $oRaw);
+                                                                                $rVal = trim($pm[4]) === '[Reference]' ? $defaultRef : trim($pm[4]);
+                                                                            }
+                                                                        ?>
                                                                         <div class="catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative">
                                                                             <div class="d-flex align-items-center justify-content-between mb-1">
                                                                                 <span class="small fw-bold text-slate-700 font-monospace catatan-label">
@@ -337,11 +355,37 @@ ob_start();
                                                                                     </button>
                                                                                 <?php endif; ?>
                                                                             </div>
+                                                                            <div class="plor-template-box mb-2 p-2 bg-white rounded-3 border border-warning border-opacity-50<?php echo $isFullScore ? ' d-none' : ''; ?>">
+                                                                                <div class="small text-warning-emphasis fw-semibold mb-2" style="font-size: 0.74rem;">
+                                                                                    <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>, sehingga tidak sesuai dengan <strong>[Reference]</strong>.</em>
+                                                                                </div>
+                                                                                <div class="row g-2">
+                                                                                    <div class="col-md-6">
+                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Problem</label>
+                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-problem" placeholder="Masalah ketidaksesuaian yang ditemukan..." value="<?php echo e($pVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                    </div>
+                                                                                    <div class="col-md-6">
+                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Location</label>
+                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-location" placeholder="Lokasi temuan (Pit, Workshop, Kantor...)" value="<?php echo e($lVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                    </div>
+                                                                                    <div class="col-md-6">
+                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Objective Evidence</label>
+                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-evidence" placeholder="Bukti objektif (dokumen, observasi, wawancara...)" value="<?php echo e($oVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                    </div>
+                                                                                    <div class="col-md-6">
+                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Reference</label>
+                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-reference" placeholder="Kriteria / regulasi acuan..." value="<?php echo e($rVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                            <div class="plor-preview-label small text-muted mb-1<?php echo $isFullScore ? ' d-none' : ''; ?>" style="font-size: 0.72rem;">
+                                                                                <i class="bi bi-text-paragraph me-1"></i>Hasil Kalimat Temuan (terisi otomatis dari template di atas, tetap dapat diedit):
+                                                                            </div>
                                                                             <textarea name="details[<?php echo e($detailId); ?>][catatans][]" 
-                                                                                class="form-control bg-white" 
-                                                                                rows="4" 
-                                                                                style="min-height: 110px; resize: vertical; line-height: 1.55;"
-                                                                                placeholder="Tulis uraian temuan / ketidaksesuaian atau bukti pemenuhan kriteria secara lengkap..."
+                                                                                class="form-control bg-white catatan-textarea" 
+                                                                                rows="<?php echo $isFullScore ? '4' : '3'; ?>" 
+                                                                                style="min-height: <?php echo $isFullScore ? '110px' : '82px'; ?>; resize: vertical; line-height: 1.55;"
+                                                                                placeholder="<?php echo $isFullScore ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...' : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence], sehingga tidak sesuai dengan [Reference].'; ?>"
                                                                                 <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>><?php echo e($cItem); ?></textarea>
                                                                         </div>
                                                                     <?php endforeach; ?>
@@ -560,6 +604,20 @@ ob_start();
                 ? document.querySelector('.kriteria-catatan-row[data-for-kriteria="' + kriteriaId + '"]')
                 : null;
             const catatanWrapper = (catatanRow || row).querySelector('.catatan-wrapper');
+            const isFullScore = !isNa && currentScore >= maxScore;
+
+            if (catatanRow) {
+                catatanRow.querySelectorAll('.plor-template-box, .plor-preview-label').forEach(function (el) {
+                    el.classList.toggle('d-none', isFullScore);
+                });
+                catatanRow.querySelectorAll('.catatan-textarea').forEach(function (ta) {
+                    ta.rows = isFullScore ? 4 : 3;
+                    ta.style.minHeight = isFullScore ? '110px' : '82px';
+                    ta.placeholder = isFullScore
+                        ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...'
+                        : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence], sehingga tidak sesuai dengan [Reference].';
+                });
+            }
             
             if (!isNa && currentScore < maxScore && catatanWrapper) {
                 const textareas = catatanWrapper.querySelectorAll('textarea');
@@ -723,11 +781,73 @@ ob_start();
             }
 
             input.addEventListener('focus', function() { updateHint(); });
-            input.addEventListener('input', function() { updateHint(); });
-            input.addEventListener('change', function() { updateHint(); });
+            input.addEventListener('input', function() { updateHint(); cekKonsistensi(); });
+            input.addEventListener('change', function() { updateHint(); cekKonsistensi(); });
 
             updateHint();
         });
+
+        function buildCatatanItemHtml(detailId, idxNum, defaultRef, isFullScore, showRemove, valueText) {
+            const pMatch = typeof valueText === 'string'
+                ? valueText.trim().match(/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is)
+                : null;
+            const pVal = pMatch && pMatch[1].trim() !== '[Problem]' ? pMatch[1].trim() : '';
+            const lVal = pMatch && pMatch[2].trim() !== '[Location]' ? pMatch[2].trim() : '';
+            const oRaw = pMatch
+                ? pMatch[3].trim().replace(/\s*\(Dokumen(?:\s+Pendukung)?:\s*[^)]+\)\s*$/i, '').replace(/^Dokumen(?:\s+Pendukung)?:\s*.+$/i, '').trim()
+                : '';
+            const oVal = oRaw !== '[Objective Evidence]' ? oRaw : '';
+            const rVal = pMatch && pMatch[4].trim() !== '[Reference]' ? pMatch[4].trim() : (defaultRef || '');
+            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const hiddenCls = isFullScore ? ' d-none' : '';
+            const taRows = isFullScore ? 4 : 3;
+            const taMinH = isFullScore ? '110px' : '82px';
+            const taPh = isFullScore
+                ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...'
+                : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence], sehingga tidak sesuai dengan [Reference].';
+
+            return `
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="small fw-bold text-slate-700 font-monospace catatan-label">
+                        <i class="bi bi-journal-text me-1 text-primary"></i>Temuan #${idxNum}
+                    </span>
+                    <button type="button" class="btn btn-xs text-danger p-0 border-0 btn-remove-catatan" title="Hapus catatan ini" style="${showRemove ? '' : 'display: none;'}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+                <div class="plor-template-box mb-2 p-2 bg-white rounded-3 border border-warning border-opacity-50${hiddenCls}">
+                    <div class="small text-warning-emphasis fw-semibold mb-2" style="font-size: 0.74rem;">
+                        <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>, sehingga tidak sesuai dengan <strong>[Reference]</strong>.</em>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Problem</label>
+                            <input type="text" class="form-control form-control-sm plor-input plor-problem" placeholder="Masalah ketidaksesuaian yang ditemukan..." value="${esc(pVal)}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Location</label>
+                            <input type="text" class="form-control form-control-sm plor-input plor-location" placeholder="Lokasi temuan (Pit, Workshop, Kantor...)" value="${esc(lVal)}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Objective Evidence</label>
+                            <input type="text" class="form-control form-control-sm plor-input plor-evidence" placeholder="Bukti objektif (dokumen, observasi, wawancara...)" value="${esc(oVal)}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Reference</label>
+                            <input type="text" class="form-control form-control-sm plor-input plor-reference" placeholder="Kriteria / regulasi acuan..." value="${esc(rVal)}">
+                        </div>
+                    </div>
+                </div>
+                <div class="plor-preview-label small text-muted mb-1${hiddenCls}" style="font-size: 0.72rem;">
+                    <i class="bi bi-text-paragraph me-1"></i>Hasil Kalimat Temuan (terisi otomatis dari template di atas, tetap dapat diedit):
+                </div>
+                <textarea name="details[${detailId}][catatans][]" 
+                    class="form-control bg-white catatan-textarea" 
+                    rows="${taRows}" 
+                    style="min-height: ${taMinH}; resize: vertical; line-height: 1.55;"
+                    placeholder="${esc(taPh)}">${esc(valueText || '')}</textarea>
+            `;
+        }
 
         document.addEventListener('click', function(e) {
             const addBtn = e.target.closest('.btn-add-catatan');
@@ -737,30 +857,25 @@ ob_start();
                 if (wrapper) {
                     const currentItems = wrapper.querySelectorAll('.catatan-item');
                     const nextNum = currentItems.length + 1;
-                    
+                    const catatanRow = wrapper.closest('tr.kriteria-catatan-row');
+                    const kriteriaId = catatanRow ? catatanRow.dataset.forKriteria : null;
+                    const kRow = kriteriaId ? document.querySelector(`tr.kriteria-row[data-kriteria-id="${kriteriaId}"]`) : null;
+                    const kInput = kRow ? kRow.querySelector('.input-score') : null;
+                    const kNa = kRow ? kRow.querySelector('.na-checkbox')?.checked : false;
+                    const kMax = parseFloat(kInput?.getAttribute('max') || '4') || 4;
+                    const kScore = parseFloat(kInput?.value || '0') || 0;
+                    const isFull = !kNa && kScore >= kMax;
+                    const defaultRef = wrapper.dataset.defaultRef || '';
+
                     const newItem = document.createElement('div');
                     newItem.className = 'catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative';
-                    newItem.innerHTML = `
-                        <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="small fw-bold text-slate-700 font-monospace catatan-label">
-                                <i class="bi bi-journal-text me-1 text-primary"></i>Temuan #${nextNum}
-                            </span>
-                            <button type="button" class="btn btn-xs text-danger p-0 border-0 btn-remove-catatan" title="Hapus catatan ini">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
-                        <textarea name="details[${detailId}][catatans][]" 
-                            class="form-control bg-white" 
-                            rows="4" 
-                            style="min-height: 110px; resize: vertical; line-height: 1.55;"
-                            placeholder="Tulis uraian temuan / ketidaksesuaian atau bukti pemenuhan kriteria secara lengkap..."></textarea>
-                    `;
+                    newItem.innerHTML = buildCatatanItemHtml(detailId, nextNum, defaultRef, isFull, true, '');
                     wrapper.appendChild(newItem);
 
                     wrapper.querySelectorAll('.btn-remove-catatan').forEach(btn => btn.style.display = 'inline-block');
                     
-                    const textarea = newItem.querySelector('textarea');
-                    if (textarea) textarea.focus();
+                    const focusEl = isFull ? newItem.querySelector('.catatan-textarea') : newItem.querySelector('.plor-problem');
+                    if (focusEl) focusEl.focus();
                 }
             }
 
@@ -814,6 +929,7 @@ ob_start();
             if (removeDokBtn) {
                 const item = removeDokBtn.closest('.dokumen-pendukung-item');
                 const dokWrapper = item ? item.closest('.dokumen-pendukung-wrapper') : null;
+                const catatanRow = item ? item.closest('tr.kriteria-catatan-row') : null;
                 if (item && dokWrapper) {
                     item.remove();
                     const remaining = dokWrapper.querySelectorAll('.dokumen-pendukung-item');
@@ -823,11 +939,80 @@ ob_start();
                             if (btn) btn.style.display = 'none';
                         });
                     }
+                    if (catatanRow) {
+                        syncAllPlorInRow(catatanRow);
+                    }
                 }
             }
         });
 
+        function getDokumenPendukungList(catatanRow) {
+            if (!catatanRow) return [];
+            const vals = [];
+            catatanRow.querySelectorAll('.dokumen-pendukung-input').forEach(function (inp) {
+                const v = (inp.value || '').trim();
+                if (v !== '') vals.push(v);
+            });
+            return vals;
+        }
+
+        function composePlorSentence(item) {
+            if (!item) return;
+            const ta = item.querySelector('.catatan-textarea');
+            if (!ta) return;
+
+            const catatanRow = item.closest('tr.kriteria-catatan-row');
+            const dokList = getDokumenPendukungList(catatanRow);
+            const dokStr = dokList.join(', ');
+
+            const p = (item.querySelector('.plor-problem')?.value || '').trim();
+            const l = (item.querySelector('.plor-location')?.value || '').trim();
+            const o = (item.querySelector('.plor-evidence')?.value || '').trim();
+            const r = (item.querySelector('.plor-reference')?.value || '').trim();
+
+            if (p !== '' || l !== '' || o !== '') {
+                const rClean = r.replace(/\.+$/, '');
+                let evidencePart = o || '[Objective Evidence]';
+                if (dokStr !== '') {
+                    evidencePart = o !== ''
+                        ? `${o} (Dokumen: ${dokStr})`
+                        : `Dokumen: ${dokStr}`;
+                }
+                ta.value = `Ditemukan ${p || '[Problem]'} di ${l || '[Location]'} berdasarkan ${evidencePart}, sehingga tidak sesuai dengan ${rClean || '[Reference]'}.`;
+            } else {
+                ta.value = '';
+            }
+        }
+
+        function syncAllPlorInRow(catatanRow) {
+            if (!catatanRow) return;
+            const plorVisible = catatanRow.querySelector('.plor-template-box:not(.d-none)');
+            if (!plorVisible) return;
+            catatanRow.querySelectorAll('.catatan-item').forEach(function (item) {
+                const p = (item.querySelector('.plor-problem')?.value || '').trim();
+                const l = (item.querySelector('.plor-location')?.value || '').trim();
+                const o = (item.querySelector('.plor-evidence')?.value || '').trim();
+                if (p !== '' || l !== '' || o !== '') {
+                    composePlorSentence(item);
+                }
+            });
+            cekKonsistensi();
+        }
+
         document.addEventListener('input', function(e) {
+            if (e.target && e.target.classList.contains('plor-input')) {
+                const item = e.target.closest('.catatan-item');
+                if (item) {
+                    composePlorSentence(item);
+                    cekKonsistensi();
+                }
+                return;
+            }
+            if (e.target && e.target.classList.contains('dokumen-pendukung-input')) {
+                const catatanRow = e.target.closest('tr.kriteria-catatan-row');
+                syncAllPlorInRow(catatanRow);
+                return;
+            }
             if (e.target && e.target.tagName === 'TEXTAREA' && e.target.closest('.catatan-wrapper')) {
                 cekKonsistensi();
             }
@@ -938,33 +1123,12 @@ ob_start();
                 const list = Array.isArray(prev.catatans) && prev.catatans.length > 0 ? prev.catatans : [''];
 
                 wrapper.innerHTML = '';
+                const isFullPrev = !Boolean(prev.is_na) && ((parseInt(prev.nilai || 0, 10) || 0) >= maxScore);
+                const defaultRef = wrapper.dataset.defaultRef || '';
                 list.forEach(function (txt, idx) {
                     const item = document.createElement('div');
                     item.className = 'catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative';
-
-                    const head = document.createElement('div');
-                    head.className = 'd-flex align-items-center justify-content-between mb-1';
-                    head.innerHTML = `
-                        <span class="small fw-bold text-slate-700 font-monospace catatan-label">
-                            <i class="bi bi-journal-text me-1 text-primary"></i>Temuan #${idx + 1}
-                        </span>
-                        <button type="button" class="btn btn-xs text-danger p-0 border-0 btn-remove-catatan" title="Hapus catatan ini" style="${list.length <= 1 ? 'display: none;' : ''}">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    `;
-
-                    const ta = document.createElement('textarea');
-                    ta.name = `details[${detailId}][catatans][]`;
-                    ta.className = 'form-control bg-white';
-                    ta.rows = 4;
-                    ta.style.minHeight = '110px';
-                    ta.style.resize = 'vertical';
-                    ta.style.lineHeight = '1.55';
-                    ta.placeholder = 'Tulis uraian temuan / ketidaksesuaian atau bukti pemenuhan kriteria secara lengkap...';
-                    ta.value = String(txt ?? '');
-
-                    item.appendChild(head);
-                    item.appendChild(ta);
+                    item.innerHTML = buildCatatanItemHtml(detailId, idx + 1, defaultRef, isFullPrev, list.length > 1, String(txt ?? ''));
                     wrapper.appendChild(item);
                 });
             }

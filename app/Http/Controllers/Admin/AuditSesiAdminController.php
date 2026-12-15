@@ -578,13 +578,23 @@ class AuditSesiAdminController extends Controller
                             ? $data['catatan']
                             : ($detail->catatan ?? 'Ketidaksesuaian kriteria ' . ($detail->kriteria ? $detail->kriteria->kode_kriteria : '') . ' (Skor ' . $nilai . ' / ' . $max . ')');
 
+                        $plorParsed = null;
+                        if (is_string($deskripsiTemuan) && preg_match('/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is', trim($deskripsiTemuan), $pm)) {
+                            $plorParsed = [
+                                'plor_problem'            => trim($pm[1]) === '[Problem]' ? null : trim($pm[1]),
+                                'plor_location'           => trim($pm[2]) === '[Location]' ? null : trim($pm[2]),
+                                'plor_objective_evidence' => trim($pm[3]) === '[Objective Evidence]' ? null : trim($pm[3]),
+                                'plor_reference'          => trim($pm[4]) === '[Reference]' ? null : trim($pm[4]),
+                            ];
+                        }
+
                         if (!$pica) {
-                            $newPica = new Pica([
+                            $newPica = new Pica(array_merge([
                                 'audit_detail_id'           => $detail->id,
                                 'deskripsi_temuan'          => $deskripsiTemuan,
                                 'deskripsi_ketidaksesuaian' => $deskripsiTemuan,
                                 'status'                    => 'open',
-                            ]);
+                            ], $plorParsed ?? []));
                             $newPica->audit_sesi_id = $sesi->id;
                             $newPica->nomor_urut = Pica::nextNomorUrutForSesi($sesi->id);
                             $newPica->save();
@@ -597,6 +607,13 @@ class AuditSesiAdminController extends Controller
                             $prevTemuan = trim((string) ($pica->deskripsi_temuan ?? ''));
                             if ($currentDesc === '' || $currentDesc === $prevTemuan) {
                                 $updatePayload['deskripsi_ketidaksesuaian'] = $deskripsiTemuan;
+                            }
+                            if ($plorParsed) {
+                                foreach ($plorParsed as $pKey => $pVal) {
+                                    if ($pVal !== null && trim((string) ($pica->{$pKey} ?? '')) === '') {
+                                        $updatePayload[$pKey] = $pVal;
+                                    }
+                                }
                             }
                             $pica->update($updatePayload);
                         }
