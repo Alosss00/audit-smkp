@@ -331,7 +331,7 @@ ob_start();
 
 <?php
     $allNotesAndAttachments = $sesi->auditDetails->filter(function($d) {
-        return !empty($d->catatan) || !empty($d->lampiran) || !empty($d->dokumen_pendukung);
+        return !empty($d->catatan) || !empty($d->lampiran) || !empty($d->dokumen_pendukung) || !empty($d->narasumber_wawancara);
     })->sortBy(function($d) {
         return $d->kriteria->id ?? 999999;
     });
@@ -488,7 +488,13 @@ ob_start();
                                     <div class="small text-slate-700 <?php echo !empty($item->lampiran_urls) ? 'mt-1 pt-1 border-top' : ''; ?>" style="font-size: 0.76rem; white-space: pre-line;">
                                         <i class="bi bi-file-earmark-text text-secondary me-1"></i><?php echo e($item->dokumen_pendukung); ?>
                                     </div>
-                                <?php elseif(empty($item->lampiran_urls)): ?>
+                                <?php endif; ?>
+                                <?php if(!empty($item->narasumber_wawancara)): ?>
+                                    <div class="small text-slate-700 <?php echo (!empty($item->lampiran_urls) || !empty($item->dokumen_pendukung)) ? 'mt-1 pt-1 border-top' : ''; ?>" style="font-size: 0.76rem; white-space: pre-line;">
+                                        <i class="bi bi-person-lines-fill text-secondary me-1"></i><?php echo e($item->narasumber_wawancara); ?>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if(empty($item->lampiran_urls) && empty($item->dokumen_pendukung) && empty($item->narasumber_wawancara)): ?>
                                     <span class="text-muted small">-</span>
                                 <?php endif; ?>
                             </td>

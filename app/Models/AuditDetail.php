@@ -21,6 +21,7 @@ class AuditDetail extends Model
         'catatan',
         'lampiran',
         'dokumen_pendukung',
+        'narasumber_wawancara',
         'version',
         'updated_by',
     ];
@@ -93,6 +94,39 @@ class AuditDetail extends Model
         }
 
         $str = (string) $this->dokumen_pendukung;
+        if (preg_match('/^\s*1[\.\)]\s+/m', $str) && preg_match('/\r?\n\s*2[\.\)]\s+/m', $str)) {
+            $parts = preg_split('/\r?\n(?=\s*\d+[\.\)]\s+)/', $str);
+            $clean = [];
+            foreach ($parts as $part) {
+                $trimmed = trim($part);
+                if ($trimmed !== '') {
+                    $cleaned = preg_replace('/^\d+[\.\)]\s*/', '', $trimmed);
+                    $clean[] = $cleaned !== '' ? $cleaned : $trimmed;
+                }
+            }
+            if (! empty($clean)) {
+                return $clean;
+            }
+        }
+
+        return [trim($str)];
+    }
+
+    /**
+     * Accessor for list of interviewed person names (supports single string, multiline numbered list, or JSON array).
+     */
+    public function getNarasumberWawancaraArrayAttribute(): array
+    {
+        if (empty($this->narasumber_wawancara)) {
+            return [];
+        }
+
+        $decoded = json_decode($this->narasumber_wawancara, true);
+        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+            return array_values(array_filter($decoded, fn ($n) => is_string($n) && trim($n) !== ''));
+        }
+
+        $str = (string) $this->narasumber_wawancara;
         if (preg_match('/^\s*1[\.\)]\s+/m', $str) && preg_match('/\r?\n\s*2[\.\)]\s+/m', $str)) {
             $parts = preg_split('/\r?\n(?=\s*\d+[\.\)]\s+)/', $str);
             $clean = [];

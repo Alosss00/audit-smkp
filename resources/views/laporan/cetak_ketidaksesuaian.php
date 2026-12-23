@@ -548,7 +548,7 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                     <tr>
                         <th class="col-no text-center">No.</th>
                         <th class="text-center" style="width: 75px;">Kategori</th>
-                        <th class="col-deskripsi">Deskripsi Ketidaksesuaian / PLOR</th>
+                        <th class="col-deskripsi">Deskripsi Ketidaksesuaian</th>
                         <th class="col-akar">Akar Permasalahan</th>
                         <th class="col-koreksi">Tindakan Koreksi</th>
                         <th class="col-pic text-center">Penanggung<br>jawab</th>
@@ -592,19 +592,7 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                                 <td class="col-no"><?php echo e($nomorTemuan); ?>.</td>
                                 <td class="text-center fw-bold"><?php echo e($kategoriLabel); ?></td>
                                 <td class="col-deskripsi">
-                                    <?php if ($hasPlor): ?>
-                                        <div><strong>P (Problem):</strong> <?php echo nl2br(e($pica->plor_problem ?: '-')); ?></div>
-                                        <div><strong>L (Location):</strong> <?php echo e($pica->plor_location ?: '-'); ?></div>
-                                        <div><strong>O (Objective Evidence):</strong> <?php echo nl2br(e($pica->plor_objective_evidence ?: '-')); ?></div>
-                                        <div><strong>R (Reference):</strong> <?php echo e($pica->plor_reference ?: '-'); ?></div>
-                                    <?php else: ?>
-                                        <?php echo nl2br(e($deskripsi)); ?>
-                                    <?php endif; ?>
-                                    <?php if (!empty($detail->dokumen_pendukung)): ?>
-                                        <div style="margin-top: 4px; padding-top: 3px; border-top: 1px dashed #cbd5e1; font-size: 8.5px;">
-                                            <strong>Dokumen Pendukung:</strong><br><?php echo nl2br(e($detail->dokumen_pendukung)); ?>
-                                        </div>
-                                    <?php endif; ?>
+                                    <?php echo nl2br(e($deskripsi)); ?>
                                 </td>
                                 <td class="col-akar"><?php echo renderPicaListFormatted($pica->akar_masalah); ?></td>
                                 <td class="col-koreksi"><?php echo renderPicaListFormatted($pica->tindakan_koreksi); ?></td>

@@ -360,11 +360,13 @@ class AuditSesiAdminController extends Controller
                 $prevDetails = AuditDetail::where('audit_sesi_id', $prevSesi->id)->get();
                 foreach ($prevDetails as $pd) {
                     $prevMatrixData[(string) $pd->kriteria_id] = [
-                        'nilai'              => (int) $pd->nilai,
-                        'is_na'              => (bool) $pd->is_na,
-                        'catatans'           => $pd->catatan_array,
-                        'dokumen_pendukung'  => (string) ($pd->dokumen_pendukung ?? ''),
-                        'dokumen_pendukungs' => $pd->dokumen_pendukung_array,
+                        'nilai'                 => (int) $pd->nilai,
+                        'is_na'                 => (bool) $pd->is_na,
+                        'catatans'              => $pd->catatan_array,
+                        'dokumen_pendukung'     => (string) ($pd->dokumen_pendukung ?? ''),
+                        'dokumen_pendukungs'    => $pd->dokumen_pendukung_array,
+                        'narasumber_wawancara'  => (string) ($pd->narasumber_wawancara ?? ''),
+                        'narasumber_wawancaras' => $pd->narasumber_wawancara_array,
                     ];
                 }
             }
@@ -405,8 +407,11 @@ class AuditSesiAdminController extends Controller
             'details.*.lampirans.*'       => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
             'details.*.hapus_lampiran'      => 'nullable|array',
             'details.*.dokumen_pendukung'   => 'nullable|string',
-            'details.*.dokumen_pendukungs'  => 'nullable|array',
-            'details.*.dokumen_pendukungs.*' => 'nullable|string|max:500',
+            'details.*.dokumen_pendukungs'     => 'nullable|array',
+            'details.*.dokumen_pendukungs.*'   => 'nullable|string|max:500',
+            'details.*.narasumber_wawancara'   => 'nullable|string',
+            'details.*.narasumber_wawancaras'  => 'nullable|array',
+            'details.*.narasumber_wawancaras.*' => 'nullable|string|max:500',
         ]);
 
         $submittedDetails = is_array($request->input('details')) ? $request->input('details') : [];
@@ -552,15 +557,41 @@ class AuditSesiAdminController extends Controller
                             : null;
                     }
 
+                    $narasumberWawancara = $detail->narasumber_wawancara;
+                    if (array_key_exists('narasumber_wawancaras', $data) && is_array($data['narasumber_wawancaras'])) {
+                        $naraList = [];
+                        foreach ($data['narasumber_wawancaras'] as $naraItem) {
+                            if (is_string($naraItem) && trim($naraItem) !== '') {
+                                $naraList[] = trim($naraItem);
+                            }
+                        }
+                        if (count($naraList) === 0) {
+                            $narasumberWawancara = null;
+                        } elseif (count($naraList) === 1) {
+                            $narasumberWawancara = $naraList[0];
+                        } else {
+                            $numberedNara = [];
+                            foreach ($naraList as $idx => $txt) {
+                                $numberedNara[] = ($idx + 1) . '. ' . $txt;
+                            }
+                            $narasumberWawancara = implode("\n", $numberedNara);
+                        }
+                    } elseif (array_key_exists('narasumber_wawancara', $data)) {
+                        $narasumberWawancara = trim((string) $data['narasumber_wawancara']) !== ''
+                            ? trim((string) $data['narasumber_wawancara'])
+                            : null;
+                    }
+
                     $detail->fill([
-                        'nilai'             => $nilai,
-                        'is_na'             => $isNa,
-                        'catatan'           => $catatanFinal,
-                        'lampiran'          => $lampiranFinal,
-                        'dokumen_pendukung' => $dokumenPendukung,
+                        'nilai'                => $nilai,
+                        'is_na'                => $isNa,
+                        'catatan'              => $catatanFinal,
+                        'lampiran'             => $lampiranFinal,
+                        'dokumen_pendukung'    => $dokumenPendukung,
+                        'narasumber_wawancara' => $narasumberWawancara,
                     ]);
 
-                    if ($detail->isDirty(['nilai', 'is_na', 'catatan', 'lampiran', 'dokumen_pendukung'])) {
+                    if ($detail->isDirty(['nilai', 'is_na', 'catatan', 'lampiran', 'dokumen_pendukung', 'narasumber_wawancara'])) {
                         $detail->version = $currentVersion + 1;
                         $detail->updated_by = auth()->id();
                         $detail->save();

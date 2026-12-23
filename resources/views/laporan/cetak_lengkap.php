@@ -720,6 +720,11 @@ $allPicas = collect()
                                         <strong>Dokumen Pendukung:</strong><br><?php echo nl2br(e($detail->dokumen_pendukung)); ?>
                                     </div>
                                 <?php endif; ?>
+                                <?php if (!empty($detail->narasumber_wawancara)): ?>
+                                    <div style="margin-top: 4px; padding-top: 3px; border-top: 1px dashed #cbd5e1; font-size: 8.5px;">
+                                        <strong>Narasumber Wawancara:</strong><br><?php echo nl2br(e($detail->narasumber_wawancara)); ?>
+                                    </div>
+                                <?php endif; ?>
                             </td>
                             <td class="small"><?php echo nl2br(e($akarMasalah)); ?></td>
                             <td class="small">

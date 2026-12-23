@@ -497,6 +497,14 @@ ob_start();
                                                                                     </div>
                                                                                 </div>
                                                                             <?php endif; ?>
+                                                                            <?php if(!empty($detail->narasumber_wawancara)): ?>
+                                                                                <div class="col-12 mt-2">
+                                                                                    <small class="text-muted d-block">Nama Orang yang Diwawancara:</small>
+                                                                                    <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border" style="white-space: pre-line;">
+                                                                                        <i class="bi bi-person-lines-fill text-primary me-1"></i><?php echo e($detail->narasumber_wawancara); ?>
+                                                                                    </div>
+                                                                                </div>
+                                                                            <?php endif; ?>
                                                                         </div>
                                                                     </div>
 
@@ -687,6 +695,14 @@ ob_start();
                                                                         <small class="text-muted d-block">Kode / Nama Dokumen Pendukung:</small>
                                                                         <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border" style="white-space: pre-line;">
                                                                             <i class="bi bi-file-earmark-text text-primary me-1"></i><?php echo e($detail->dokumen_pendukung); ?>
+                                                                        </div>
+                                                                    </div>
+                                                                <?php endif; ?>
+                                                                <?php if(!empty($detail->narasumber_wawancara)): ?>
+                                                                    <div class="col-12 mt-2">
+                                                                        <small class="text-muted d-block">Nama Orang yang Diwawancara:</small>
+                                                                        <div class="small fw-semibold text-slate-800 p-2 bg-white rounded border" style="white-space: pre-line;">
+                                                                            <i class="bi bi-person-lines-fill text-primary me-1"></i><?php echo e($detail->narasumber_wawancara); ?>
                                                                         </div>
                                                                     </div>
                                                                 <?php endif; ?>

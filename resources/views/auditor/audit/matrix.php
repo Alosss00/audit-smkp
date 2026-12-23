@@ -147,12 +147,6 @@ ob_start();
                                 <span class="fs-6"><?php echo e($elemen->nama_elemen); ?></span>
                             </div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <span class="badge bg-white text-slate-800 border font-monospace px-2.5 py-1.5 live-elemen-aktual-badge"
-                                      data-elemen-id="<?php echo e($elemen->id); ?>">
-                                    Aktual: <?php echo e((int) ($rElemenHeader['total_nilai_aktual'] ?? 0)); ?>/<?php echo e((int) ($rElemenHeader['total_nilai_maks_efektif'] ?? 0)); ?>
-                                    (<?php echo e(number_format((float) ($rElemenHeader['persentase'] ?? 0), 2)); ?>%) &bull;
-                                    Skor: <?php echo e(number_format((float) ($rElemenHeader['skor_elemen'] ?? 0), 2)); ?>%
-                                </span>
                                 <span class="badge bg-info text-dark font-monospace fs-6 px-3">
                                     Bobot: <?php echo e(number_format($elemen->bobot, 2)); ?>%
                                 </span>
@@ -182,7 +176,7 @@ ob_start();
                                         <th>Pertanyaan / Kriteria & Pedoman Kepdirjen 185</th>
                                         <th style="width: 100px;" class="text-center">Nilai Maks</th>
                                         <th style="width: 380px; min-width: 340px;" class="text-center">Nilai Audit</th>
-                                        <th style="width: 90px;" class="text-center">N/A</th>
+                                        <th style="width: 130px; min-width: 120px;" class="text-center">N/A</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -281,14 +275,21 @@ ob_start();
                                                     <div class="pedoman-hint mt-2 p-2 rounded-3 border text-start shadow-sm d-none" style="font-size: 0.78rem;"></div>
                                                 </td>
                                                 <td class="text-center align-top pt-3 border-bottom-0">
-                                                    <div class="form-check form-switch d-flex justify-content-center">
-                                                        <input class="form-check-input check-na na-checkbox" type="checkbox" 
-                                                            name="details[<?php echo e($detailId); ?>][is_na]" 
-                                                            value="1" 
-                                                            data-kriteria-id="<?php echo e($kriteria->id); ?>"
-                                                            <?php echo e($isNa ? 'checked' : ''); ?>
-
-                                                            <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                    <div class="d-flex flex-column align-items-center gap-1 p-2 rounded-3 border bg-light na-toggle-box">
+                                                        <div class="form-check form-switch m-0 p-0 d-flex justify-content-center">
+                                                            <input class="form-check-input check-na na-checkbox m-0" type="checkbox"
+                                                                id="naSwitch<?php echo e($detailId); ?>"
+                                                                name="details[<?php echo e($detailId); ?>][is_na]"
+                                                                value="1"
+                                                                data-kriteria-id="<?php echo e($kriteria->id); ?>"
+                                                                data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>"
+                                                                title="Aktifkan untuk menjadikan <?php echo e($kriteria->kode_kriteria); ?> sebagai N/A"
+                                                                <?php echo e($isNa ? 'checked' : ''); ?>
+                                                                <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                        </div>
+                                                        <label for="naSwitch<?php echo e($detailId); ?>" class="na-code-label mb-0 fw-semibold <?php echo $isNa ? 'badge bg-secondary text-white' : 'text-muted'; ?>" style="font-size: 0.72rem; cursor: pointer; line-height: 1.25;">
+                                                            <?php echo $isNa ? e($kriteria->kode_kriteria) . ' = N/A' : 'Set ' . e($kriteria->kode_kriteria) . ' N/A'; ?>
+                                                        </label>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -451,6 +452,42 @@ ob_start();
                                                                                         <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
                                                                                     <?php if($sesi->status !== 'selesai'): ?>
                                                                                         <button type="button" class="btn btn-outline-danger btn-remove-dokumen" title="Hapus dokumen pendukung ini" style="<?php echo e(count($dokList) <= 1 ? 'display: none;' : ''); ?>">
+                                                                                            <i class="bi bi-trash"></i>
+                                                                                        </button>
+                                                                                    <?php endif; ?>
+                                                                                </div>
+                                                                            <?php endforeach; ?>
+                                                                        </div>
+                                                                    </div>
+                                                                    <?php
+                                                                        $naraList = $detail ? $detail->narasumber_wawancara_array : [];
+                                                                        if (empty($naraList)) {
+                                                                            $naraList = [''];
+                                                                        }
+                                                                    ?>
+                                                                    <div class="mt-3 pt-2 border-top">
+                                                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                                                            <label class="form-label small fw-semibold text-slate-700 mb-0">
+                                                                                <i class="bi bi-person-lines-fill text-secondary me-1"></i>Nama Orang yang Diwawancara
+                                                                            </label>
+                                                                            <?php if($sesi->status !== 'selesai'): ?>
+                                                                                <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 btn-add-narasumber" data-detail-id="<?php echo e($detailId); ?>" style="font-size: 0.72rem;">
+                                                                                    <i class="bi bi-plus-circle me-1"></i>Tambah
+                                                                                </button>
+                                                                            <?php endif; ?>
+                                                                        </div>
+                                                                        <div class="narasumber-wrapper d-flex flex-column gap-1" id="narasumberWrapper<?php echo e($detailId); ?>">
+                                                                            <?php foreach($naraList as $nIdx => $nItem): ?>
+                                                                                <div class="narasumber-item input-group input-group-sm">
+                                                                                    <input type="text"
+                                                                                        name="details[<?php echo e($detailId); ?>][narasumber_wawancaras][]"
+                                                                                        class="form-control bg-white narasumber-input"
+                                                                                        maxlength="500"
+                                                                                        placeholder="Contoh: Budi Santoso (HSE Supervisor)..."
+                                                                                        value="<?php echo e($nItem); ?>"
+                                                                                        <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                    <?php if($sesi->status !== 'selesai'): ?>
+                                                                                        <button type="button" class="btn btn-outline-danger btn-remove-narasumber" title="Hapus nama ini" style="<?php echo e(count($naraList) <= 1 ? 'display: none;' : ''); ?>">
                                                                                             <i class="bi bi-trash"></i>
                                                                                         </button>
                                                                                     <?php endif; ?>
@@ -648,15 +685,26 @@ ob_start();
                     ? document.querySelector('.kriteria-catatan-row[data-for-kriteria="' + kriteriaId + '"]')
                     : null;
 
+                const naLabel = row.querySelector('.na-code-label');
+                const kodeKri = this.dataset.kodeKriteria || row.dataset.kodeKriteria || '';
+
                 if (this.checked) {
                     scoreInput.value = 0;
                     scoreInput.disabled = true;
                     if (catatanRow) catatanRow.classList.add('d-none');
                     row.classList.add('border-bottom');
+                    if (naLabel) {
+                        naLabel.className = 'na-code-label mb-0 fw-semibold badge bg-secondary text-white';
+                        naLabel.textContent = kodeKri ? `${kodeKri} = N/A` : 'N/A';
+                    }
                 } else {
                     scoreInput.disabled = false;
                     if (catatanRow) catatanRow.classList.remove('d-none');
                     row.classList.remove('border-bottom');
+                    if (naLabel) {
+                        naLabel.className = 'na-code-label mb-0 fw-semibold text-muted';
+                        naLabel.textContent = kodeKri ? `Set ${kodeKri} N/A` : 'Set N/A';
+                    }
                 }
 
                 scoreInput.dispatchEvent(new Event('input'));
@@ -946,6 +994,46 @@ ob_start();
                     }
                 }
             }
+
+            const addNaraBtn = e.target.closest('.btn-add-narasumber');
+            if (addNaraBtn) {
+                const detailId = addNaraBtn.dataset.detailId;
+                const naraWrapper = document.getElementById('narasumberWrapper' + detailId);
+                if (naraWrapper) {
+                    const newRow = document.createElement('div');
+                    newRow.className = 'narasumber-item input-group input-group-sm';
+                    newRow.innerHTML = `
+                        <input type="text"
+                            name="details[${detailId}][narasumber_wawancaras][]"
+                            class="form-control bg-white narasumber-input"
+                            maxlength="500"
+                            placeholder="Contoh: Budi Santoso (HSE Supervisor)...">
+                        <button type="button" class="btn btn-outline-danger btn-remove-narasumber" title="Hapus nama ini">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    `;
+                    naraWrapper.appendChild(newRow);
+                    naraWrapper.querySelectorAll('.btn-remove-narasumber').forEach(btn => btn.style.display = 'inline-block');
+                    const inp = newRow.querySelector('input');
+                    if (inp) inp.focus();
+                }
+            }
+
+            const removeNaraBtn = e.target.closest('.btn-remove-narasumber');
+            if (removeNaraBtn) {
+                const item = removeNaraBtn.closest('.narasumber-item');
+                const naraWrapper = item ? item.closest('.narasumber-wrapper') : null;
+                if (item && naraWrapper) {
+                    item.remove();
+                    const remaining = naraWrapper.querySelectorAll('.narasumber-item');
+                    if (remaining.length <= 1) {
+                        remaining.forEach(it => {
+                            const btn = it.querySelector('.btn-remove-narasumber');
+                            if (btn) btn.style.display = 'none';
+                        });
+                    }
+                }
+            }
         });
 
         function getDokumenPendukungList(catatanRow) {
@@ -1122,6 +1210,37 @@ ob_start();
                     dokWrapper.appendChild(item);
                 });
             }
+            const naraWrapper = catatanRow ? catatanRow.querySelector('.narasumber-wrapper') : null;
+            if (naraWrapper) {
+                const addNaraBtn = catatanRow.querySelector('.btn-add-narasumber');
+                const naraDetailId = addNaraBtn ? addNaraBtn.dataset.detailId : (naraWrapper.id || '').replace('narasumberWrapper', '');
+                const naraList = Array.isArray(prev.narasumber_wawancaras) && prev.narasumber_wawancaras.length > 0
+                    ? prev.narasumber_wawancaras
+                    : (typeof prev.narasumber_wawancara === 'string' && prev.narasumber_wawancara.trim() !== '' ? [prev.narasumber_wawancara] : ['']);
+                naraWrapper.innerHTML = '';
+                naraList.forEach(function (txt) {
+                    const item = document.createElement('div');
+                    item.className = 'narasumber-item input-group input-group-sm';
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.name = `details[${naraDetailId}][narasumber_wawancaras][]`;
+                    inp.className = 'form-control bg-white narasumber-input';
+                    inp.maxLength = 500;
+                    inp.placeholder = 'Contoh: Budi Santoso (HSE Supervisor)...';
+                    inp.value = txt || '';
+                    item.appendChild(inp);
+                    if (addNaraBtn) {
+                        const rmBtn = document.createElement('button');
+                        rmBtn.type = 'button';
+                        rmBtn.className = 'btn btn-outline-danger btn-remove-narasumber';
+                        rmBtn.title = 'Hapus nama ini';
+                        rmBtn.style.display = naraList.length <= 1 ? 'none' : 'inline-block';
+                        rmBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                        item.appendChild(rmBtn);
+                    }
+                    naraWrapper.appendChild(item);
+                });
+            }
             const wrapper = catatanRow ? catatanRow.querySelector('.catatan-wrapper') : null;
             if (wrapper) {
                 const addBtn = catatanRow.querySelector('.btn-add-catatan');
@@ -1204,7 +1323,7 @@ ob_start();
                 markDetailDirtyByElement(e.target);
             });
             matrixForm.addEventListener('click', function (e) {
-                if (e.target.closest('.btn-score-quick, .btn-add-catatan, .btn-remove-catatan, .btn-add-dokumen, .btn-remove-dokumen, .btn-copy-prev-kriteria')) {
+                if (e.target.closest('.btn-score-quick, .btn-add-catatan, .btn-remove-catatan, .btn-add-dokumen, .btn-remove-dokumen, .btn-add-narasumber, .btn-remove-narasumber, .btn-copy-prev-kriteria')) {
                     markDetailDirtyByElement(e.target);
                 } else if (e.target.closest('.btn-copy-prev-elemen')) {
                     const btn = e.target.closest('.btn-copy-prev-elemen');
