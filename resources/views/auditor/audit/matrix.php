@@ -326,7 +326,11 @@ ob_start();
 
                                                                 <?php
                                                                     $isFullScore = !$isNa && ((float) $nilaiVal >= (float) $kriteria->nilai_maksimal);
-                                                                    $defaultRef = 'Elemen ' . $kriteria->kode_kriteria;
+                                                                    $kodeKriTrim = trim((string) $kriteria->kode_kriteria);
+                                                                    $isSubSub = $sub->kriterias->count() > 1
+                                                                        || substr_count($kodeKriTrim, '.') >= 2
+                                                                        || ($kodeKriTrim !== trim((string) $sub->kode_sub));
+                                                                    $defaultRef = ($isSubSub ? 'Sub-sub Elemen ' : 'Sub Elemen ') . $kriteria->kode_kriteria;
                                                                     $defaultLoc = $sesi->perusahaan?->nama_perusahaan ?: ($sesi->area_audit ?? '');
                                                                 ?>
                                                                 <div class="catatan-wrapper" id="catatanWrapper<?php echo e($detailId); ?>" data-kode-kriteria="<?php echo e($kriteria->kode_kriteria); ?>" data-default-ref="<?php echo e($defaultRef); ?>" data-default-loc="<?php echo e($defaultLoc); ?>">
@@ -336,13 +340,16 @@ ob_start();
                                                                             $lVal = $defaultLoc;
                                                                             $oVal = '';
                                                                             $rVal = $defaultRef;
-                                                                            if (is_string($cItem) && preg_match('/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is', trim($cItem), $pm)) {
+                                                                            if (is_string($cItem) && preg_match('/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?)(?:\.\s*Hal ini|,\s*sehingga)\s+tidak sesuai dengan\s+(.+?)\.?$/is', trim($cItem), $pm)) {
                                                                                 $pVal = trim($pm[1]) === '[Problem]' ? '' : trim($pm[1]);
                                                                                 $lVal = trim($pm[2]) === '[Location]' ? $defaultLoc : trim($pm[2]);
                                                                                 $oRaw = preg_replace('/\s*\(Dokumen(?:\s+Pendukung)?:\s*[^)]+\)\s*$/i', '', trim($pm[3]));
                                                                                 $oRaw = preg_replace('/^Dokumen(?:\s+Pendukung)?:\s*.+$/i', '', trim((string) $oRaw));
                                                                                 $oVal = trim((string) $oRaw) === '[Objective Evidence]' ? '' : trim((string) $oRaw);
-                                                                                $rVal = trim($pm[4]) === '[Reference]' ? $defaultRef : trim($pm[4]);
+                                                                                $rRaw = trim($pm[4]);
+                                                                                $rVal = ($rRaw === '[Reference]' || $rRaw === 'Elemen ' . $kodeKriTrim || $rRaw === 'Kriteria ' . $kodeKriTrim . ' Kepdirjen 185')
+                                                                                    ? $defaultRef
+                                                                                    : $rRaw;
                                                                             }
                                                                         ?>
                                                                         <div class="catatan-item mb-2 p-2.5 bg-light rounded-3 border position-relative">
@@ -359,7 +366,7 @@ ob_start();
                                                                             </div>
                                                                             <div class="plor-template-box mb-2 p-2 bg-white rounded-3 border border-warning border-opacity-50<?php echo $isFullScore ? ' d-none' : ''; ?>">
                                                                                 <div class="small text-warning-emphasis fw-semibold mb-2" style="font-size: 0.74rem;">
-                                                                                    <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>, sehingga tidak sesuai dengan <strong>[Reference]</strong>.</em>
+                                                                                    <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>. Hal ini tidak sesuai dengan <strong>[Reference]</strong>.</em>
                                                                                 </div>
                                                                                 <div class="row g-2">
                                                                                     <div class="col-md-6">
@@ -387,7 +394,7 @@ ob_start();
                                                                                 class="form-control bg-white catatan-textarea" 
                                                                                 rows="<?php echo $isFullScore ? '4' : '3'; ?>" 
                                                                                 style="min-height: <?php echo $isFullScore ? '110px' : '82px'; ?>; resize: vertical; line-height: 1.55;"
-                                                                                placeholder="<?php echo $isFullScore ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...' : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence], sehingga tidak sesuai dengan [Reference].'; ?>"
+                                                                                placeholder="<?php echo $isFullScore ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...' : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence]. Hal ini tidak sesuai dengan [Reference].'; ?>"
                                                                                 <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>><?php echo e($cItem); ?></textarea>
                                                                         </div>
                                                                     <?php endforeach; ?>
@@ -653,7 +660,7 @@ ob_start();
                     ta.style.minHeight = isFullScore ? '110px' : '82px';
                     ta.placeholder = isFullScore
                         ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...'
-                        : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence], sehingga tidak sesuai dengan [Reference].';
+                        : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence]. Hal ini tidak sesuai dengan [Reference].';
                 });
             }
             
@@ -838,7 +845,7 @@ ob_start();
 
         function buildCatatanItemHtml(detailId, idxNum, defaultRef, defaultLoc, isFullScore, showRemove, valueText) {
             const pMatch = typeof valueText === 'string'
-                ? valueText.trim().match(/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is)
+                ? valueText.trim().match(/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?)(?:\.\s*Hal ini|,\s*sehingga)\s+tidak sesuai dengan\s+(.+?)\.?$/is)
                 : null;
             const pVal = pMatch && pMatch[1].trim() !== '[Problem]' ? pMatch[1].trim() : '';
             const lVal = pMatch && pMatch[2].trim() !== '[Location]' ? pMatch[2].trim() : (defaultLoc || '');
@@ -853,7 +860,7 @@ ob_start();
             const taMinH = isFullScore ? '110px' : '82px';
             const taPh = isFullScore
                 ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...'
-                : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence], sehingga tidak sesuai dengan [Reference].';
+                : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence]. Hal ini tidak sesuai dengan [Reference].';
 
             return `
                 <div class="d-flex align-items-center justify-content-between mb-1">
@@ -866,7 +873,7 @@ ob_start();
                 </div>
                 <div class="plor-template-box mb-2 p-2 bg-white rounded-3 border border-warning border-opacity-50${hiddenCls}">
                     <div class="small text-warning-emphasis fw-semibold mb-2" style="font-size: 0.74rem;">
-                        <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>, sehingga tidak sesuai dengan <strong>[Reference]</strong>.</em>
+                        <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>. Hal ini tidak sesuai dengan <strong>[Reference]</strong>.</em>
                     </div>
                     <div class="row g-2">
                         <div class="col-md-6">
@@ -1070,7 +1077,7 @@ ob_start();
                         ? `${o} (Dokumen: ${dokStr})`
                         : `Dokumen: ${dokStr}`;
                 }
-                ta.value = `Ditemukan ${p || '[Problem]'} di ${l || '[Location]'} berdasarkan ${evidencePart}, sehingga tidak sesuai dengan ${rClean || '[Reference]'}.`;
+                ta.value = `Ditemukan ${p || '[Problem]'} di ${l || '[Location]'} berdasarkan ${evidencePart}. Hal ini tidak sesuai dengan ${rClean || '[Reference]'}.`;
             } else {
                 ta.value = '';
             }

@@ -71,6 +71,7 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
 
         // Monitoring PICA (Problem Identification and Corrective Action) — Oversight
         Route::get('/pica', [AdminPicaController::class, 'index'])->name('pica.index');
+        Route::get('/pica/sesi/{sesiId}', [AdminPicaController::class, 'show'])->name('pica.show');
         Route::post('/pica/batch-update', [AdminPicaController::class, 'batchUpdate'])->name('pica.batch-update');
         Route::put('/pica/{id}', [AdminPicaController::class, 'update'])->name('pica.update');
 
@@ -95,6 +96,8 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::get('/audit-sesi/{id}/cetak-lengkap', [AuditSesiAdminController::class, 'cetakLengkap'])->name('audit-sesi.cetak-lengkap');
         Route::get('/audit-sesi/{id}/cetak', [AuditSesiAdminController::class, 'cetak'])->name('audit-sesi.cetak');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian', [AuditSesiAdminController::class, 'cetakKetidaksesuaian'])->name('audit-sesi.cetak-ketidaksesuaian');
+        Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/excel', [AuditSesiAdminController::class, 'exportKetidaksesuaianExcel'])->name('audit-sesi.cetak-ketidaksesuaian.excel');
+        Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/word', [AuditSesiAdminController::class, 'exportKetidaksesuaianWord'])->name('audit-sesi.cetak-ketidaksesuaian.word');
         Route::get('/audit-sesi/{id}/cetak-kesesuaian', [AuditSesiAdminController::class, 'cetakKesesuaian'])->name('audit-sesi.cetak-kesesuaian');
 
         // Profil & Informasi Umum Laporan Audit Internal SMKP (Fase L1)
@@ -242,6 +245,8 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::get('/audit-sesi/{id}/cetak', [AuditSesiController::class, 'cetak'])->name('audit-sesi.cetak');
         Route::get('/audit-sesi/{id}/cetak-tahap-awal', [AuditTahapAwalController::class, 'cetak'])->name('audit-sesi.cetak-tahap-awal');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian', [AuditSesiController::class, 'cetakKetidaksesuaian'])->name('audit-sesi.cetak-ketidaksesuaian');
+        Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/excel', [AuditSesiController::class, 'exportKetidaksesuaianExcel'])->name('audit-sesi.cetak-ketidaksesuaian.excel');
+        Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/word', [AuditSesiController::class, 'exportKetidaksesuaianWord'])->name('audit-sesi.cetak-ketidaksesuaian.word');
         Route::get('/audit-sesi/{id}/cetak-kesesuaian', [AuditSesiController::class, 'cetakKesesuaian'])->name('audit-sesi.cetak-kesesuaian');
         Route::get('/audit-sesi/{id}/laporan/profil', [AuditLaporanProfilController::class, 'showForAuditor'])->name('audit-sesi.laporan.profil');
         Route::get('/audit-sesi/{id}/laporan', [AuditLaporanController::class, 'showForAuditor'])->name('audit-sesi.laporan.show');

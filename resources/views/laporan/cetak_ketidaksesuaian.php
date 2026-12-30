@@ -273,13 +273,14 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
 
         /* Column Specific Styling */
         .col-no {
-            width: 36px;
+            width: 42px;
             text-align: center;
             font-weight: 600;
+            white-space: nowrap;
         }
 
         .col-deskripsi {
-            width: 33%;
+            width: 34%;
             text-align: justify;
         }
 
@@ -288,7 +289,7 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
         }
 
         .col-koreksi {
-            width: 23%;
+            width: 22%;
         }
 
         .col-pic {
@@ -432,11 +433,26 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                 </div>
             </div>
             <div class="action-btns">
+                <?php
+                    $isAdminRoute = str_starts_with((string) (request()->route()?->getName() ?? ''), 'admin.');
+                    $exportQuery = array_filter([
+                        'tahun_periode' => request('tahun_periode'),
+                        'filter'        => request('filter'),
+                    ]);
+                    $picaExcelUrl = route($isAdminRoute ? 'admin.audit-sesi.cetak-ketidaksesuaian.excel' : 'auditor.audit-sesi.cetak-ketidaksesuaian.excel', array_merge(['id' => $sesi->id], $exportQuery));
+                    $picaWordUrl  = route($isAdminRoute ? 'admin.audit-sesi.cetak-ketidaksesuaian.word' : 'auditor.audit-sesi.cetak-ketidaksesuaian.word', array_merge(['id' => $sesi->id], $exportQuery));
+                ?>
+                <a href="<?php echo e($picaWordUrl); ?>" class="btn btn-sm btn-primary fw-bold px-3 shadow-sm">
+                    <i class="bi bi-file-earmark-word-fill me-1"></i> Unduh Word (.doc)
+                </a>
+                <a href="<?php echo e($picaExcelUrl); ?>" class="btn btn-sm btn-success fw-bold px-3 shadow-sm">
+                    <i class="bi bi-file-earmark-excel-fill me-1"></i> Unduh Excel (.xlsx)
+                </a>
                 <button type="button" id="btnPrintLandscape" class="btn btn-sm btn-info fw-bold px-3 text-dark shadow-sm">
                     <i class="bi bi-printer-fill me-1"></i> Cetak / Simpan PDF (Landscape)
                 </button>
-                <button type="button" id="btnDownloadPdfDirect" class="btn btn-sm btn-success fw-bold px-3 shadow-sm">
-                    <i class="bi bi-download me-1"></i> Unduh File PDF
+                <button type="button" id="btnDownloadPdfDirect" class="btn btn-sm btn-outline-light fw-bold px-3">
+                    <i class="bi bi-download me-1"></i> Unduh PDF
                 </button>
                 <button type="button" id="btnClosePage" class="btn btn-sm btn-outline-light px-3">
                     <i class="bi bi-x-lg me-1"></i> Tutup
@@ -481,9 +497,16 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
             <?php
                 $rekapKategori = $sesi->getTemuanPerKategori();
                 $rekapPerElemen = [];
+                $countedSubIds = [];
                 foreach (['kritikal', 'mayor', 'minor'] as $katKey) {
                     foreach ($rekapKategori[$katKey] as $pItem) {
-                        $el = $pItem->auditDetail->kriteria->subElemen->elemen ?? null;
+                        $subEl = $pItem->auditDetail->kriteria->subElemen ?? null;
+                        $subElId = $subEl->id ?? ('p_' . $pItem->id);
+                        if (isset($countedSubIds[$subElId])) {
+                            continue;
+                        }
+                        $countedSubIds[$subElId] = true;
+                        $el = $subEl->elemen ?? null;
                         $elKey = $el ? ($el->kode_elemen . ' - ' . $el->nama_elemen) : 'Lainnya';
                         if (! isset($rekapPerElemen[$elKey])) {
                             $rekapPerElemen[$elKey] = ['kritikal' => 0, 'mayor' => 0, 'minor' => 0];
@@ -491,6 +514,11 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                         $rekapPerElemen[$elKey][$katKey]++;
                     }
                 }
+                uksort($rekapPerElemen, function ($a, $b) {
+                    $kodeA = trim(explode('-', (string) $a)[0] ?? '');
+                    $kodeB = trim(explode('-', (string) $b)[0] ?? '');
+                    return strcmp(\App\Models\Pica::kodeSortKey($kodeA), \App\Models\Pica::kodeSortKey($kodeB));
+                });
             ?>
 
             <!-- Rekapitulasi Temuan per Kategori & Elemen -->
@@ -547,7 +575,6 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                 <thead>
                     <tr>
                         <th class="col-no text-center">No.</th>
-                        <th class="text-center" style="width: 75px;">Kategori</th>
                         <th class="col-deskripsi">Deskripsi Ketidaksesuaian</th>
                         <th class="col-akar">Akar Permasalahan</th>
                         <th class="col-koreksi">Tindakan Koreksi</th>
@@ -558,7 +585,7 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                 <tbody>
                     <?php if($picas->isEmpty()): ?>
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-muted fst-italic">
+                            <td colspan="6" class="text-center py-4 text-muted fst-italic">
                                 Tidak ada temuan ketidaksesuaian yang tercatat untuk sesi audit ini.
                             </td>
                         </tr>
@@ -568,11 +595,8 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                             <?php
                                 $detail = $pica->auditDetail ?? null;
                                 $kriteria = $detail->kriteria ?? null;
-                                $nomorTemuan = $pica->nomor_urut ?: $itemNo;
-                                $itemNo++;
-                                $kategoriLabel = ucfirst((string) ($pica->kategori_temuan ?: 'minor'));
-                                $hasPlor = !empty($pica->plor_problem) || !empty($pica->plor_location) || !empty($pica->plor_objective_evidence) || !empty($pica->plor_reference);
-                                
+                                $nomorTemuan = $itemNo++;
+
                                 // Deskripsi Ketidaksesuaian
                                 $deskripsi = !empty($pica->deskripsi_ketidaksesuaian)
                                     ? $pica->deskripsi_ketidaksesuaian
@@ -590,7 +614,6 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                             ?>
                             <tr>
                                 <td class="col-no"><?php echo e($nomorTemuan); ?>.</td>
-                                <td class="text-center fw-bold"><?php echo e($kategoriLabel); ?></td>
                                 <td class="col-deskripsi">
                                     <?php echo nl2br(e($deskripsi)); ?>
                                 </td>

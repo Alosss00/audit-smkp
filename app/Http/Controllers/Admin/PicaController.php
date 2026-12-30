@@ -147,6 +147,74 @@ class PicaController extends Controller
     }
 
     /**
+     * Display dedicated Detail & Edit PICA page for a specific Audit Session.
+     */
+    public function show(int|string $sesiId): View
+    {
+        $sesi = AuditSesi::with([
+            'user',
+            'perusahaan',
+            'tahapAwal',
+            'auditDetails' => function ($q) {
+                $q->whereHas('pica');
+            },
+            'auditDetails.pica',
+            'auditDetails.kriteria.subElemen.elemen',
+            'auditDetails.kriteria.subElemen.kriterias',
+        ])->findOrFail($sesiId);
+
+        $ketuaAuditor = $sesi->namaKetuaAuditor();
+
+        $detailsWithPica = $sesi->auditDetails
+            ->filter(fn ($d) => $d->pica !== null)
+            ->sortBy(function ($d) {
+                $kode = $d->kriteria?->kode_kriteria;
+                return sprintf('%s-%010d', Pica::kodeSortKey($kode), (int) ($d->pica->id ?? 0));
+            })
+            ->values();
+
+        $groupedBySubElemen = $detailsWithPica->groupBy(fn ($d) => $d->kriteria->sub_elemen_id ?? 0);
+
+        $subElemenCount = $groupedBySubElemen->count();
+        $totalPicaCount = $detailsWithPica->count();
+
+        $subOpenCount = 0;
+        $subProgressCount = 0;
+        $subClosedCount = 0;
+        foreach ($groupedBySubElemen as $subDetails) {
+            $hasOpen = $subDetails->contains(fn ($d) => $d->pica && $d->pica->status === 'open');
+            $hasProgress = $subDetails->contains(fn ($d) => $d->pica && $d->pica->status === 'in_progress');
+            if ($hasProgress) {
+                $subProgressCount++;
+            } elseif ($hasOpen) {
+                $subOpenCount++;
+            } else {
+                $subClosedCount++;
+            }
+        }
+
+        $overdueCount = $detailsWithPica->filter(
+            fn ($d) => $d->pica && $d->pica->status !== 'closed' && $d->pica->tenggat_waktu && $d->pica->tenggat_waktu->isPast()
+        )->count();
+
+        $pctClosed = $subElemenCount > 0 ? (int) round(($subClosedCount / $subElemenCount) * 100) : 0;
+
+        $sesiStats = [
+            'sub_total'    => $subElemenCount,
+            'total_pica'   => $totalPicaCount,
+            'open'         => $subOpenCount,
+            'in_progress'  => $subProgressCount,
+            'closed'       => $subClosedCount,
+            'overdue'      => $overdueCount,
+            'pct_closed'   => $pctClosed,
+        ];
+
+        $rekapSubElemen = $sesi->getRekapPerSubElemen();
+
+        return view('admin.pica.show', compact('sesi', 'ketuaAuditor', 'groupedBySubElemen', 'sesiStats', 'rekapSubElemen'));
+    }
+
+    /**
      * Update PICA record by Administrator (Lead Auditor).
      */
     public function update(Request $request, int|string $id): JsonResponse|RedirectResponse
@@ -248,6 +316,22 @@ class PicaController extends Controller
             'tanggal_persetujuan_auditi'    => $request->has('tanggal_persetujuan_auditi') ? ($request->tanggal_persetujuan_auditi ?: null) : $pica->tanggal_persetujuan_auditi,
         ]);
 
+        // Sinkronkan kategori temuan ke seluruh sub-sub elemen di bawah sub-elemen induk yang sama
+        $subElemenIdSync = $pica->auditDetail->kriteria->sub_elemen_id ?? null;
+        $sesiIdSync = $pica->auditDetail->audit_sesi_id ?? null;
+        if ($subElemenIdSync && $sesiIdSync && $request->filled('kategori_temuan')) {
+            Pica::where('id', '!=', $pica->id)
+                ->whereHas('auditDetail', function ($q) use ($sesiIdSync, $subElemenIdSync) {
+                    $q->where('audit_sesi_id', $sesiIdSync)
+                      ->whereHas('kriteria', fn ($qk) => $qk->where('sub_elemen_id', $subElemenIdSync));
+                })
+                ->update([
+                    'kategori_temuan'            => $kategoriTemuan,
+                    'kategori_ditetapkan_manual' => $isManual,
+                    'justifikasi_kategori'       => $justifikasi,
+                ]);
+        }
+
         if ($pica->wasChanged()) {
             \App\Models\AuditLog::create([
                 'user_id'         => auth()->id(),
@@ -273,8 +357,11 @@ class PicaController extends Controller
         }
 
         $sesiId = $pica->auditDetail->audit_sesi_id ?? null;
-        return back()->with('success', 'Data PICA berhasil diperbarui oleh Administrator!')
-                     ->with('open_pica_modal', $sesiId);
+        if ($sesiId) {
+            return redirect()->route('admin.pica.show', $sesiId)
+                ->with('success', 'Data PICA berhasil diperbarui oleh Administrator!');
+        }
+        return back()->with('success', 'Data PICA berhasil diperbarui oleh Administrator!');
     }
 
     /**
@@ -436,8 +523,11 @@ class PicaController extends Controller
             }
 
             $sesiId = $request->input('sesi_id');
-            return back()->with('success', "Seluruh isian PICA ({$updatedCount} diperbarui) berhasil disimpan!")
-                         ->with('open_pica_modal', $sesiId);
+            if ($sesiId) {
+                return redirect()->route('admin.pica.show', $sesiId)
+                    ->with('success', "Seluruh isian PICA ({$updatedCount} diperbarui) berhasil disimpan!");
+            }
+            return back()->with('success', "Seluruh isian PICA ({$updatedCount} diperbarui) berhasil disimpan!");
 
         } catch (\Throwable $e) {
             DB::rollBack();

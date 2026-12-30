@@ -120,5 +120,29 @@ class Pica extends Model
 
         return ((int) $max) + 1;
     }
+
+    /**
+     * Buat kunci pengurutan hierarki alami untuk kode kriteria SMKP (mis. III.2.1 sebelum III.10.1, sebelum VII.6).
+     */
+    public static function kodeSortKey(?string $kode): string
+    {
+        $raw = strtoupper(trim((string) $kode));
+        if ($raw === '') {
+            return '99.999.999';
+        }
+
+        $parts = explode('.', $raw);
+        $romanMap = [
+            'I' => 1, 'II' => 2, 'III' => 3, 'IV' => 4,
+            'V' => 5, 'VI' => 6, 'VII' => 7, 'VIII' => 8,
+            'IX' => 9, 'X' => 10,
+        ];
+
+        $el = $romanMap[$parts[0]] ?? (is_numeric($parts[0]) ? (int) $parts[0] : 99);
+        $sub = isset($parts[1]) && is_numeric($parts[1]) ? (int) $parts[1] : 0;
+        $kri = isset($parts[2]) && is_numeric($parts[2]) ? (int) $parts[2] : 0;
+
+        return sprintf('%02d.%03d.%03d', $el, $sub, $kri);
+    }
 }
 

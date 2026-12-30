@@ -110,10 +110,29 @@ class AuditSesiController extends Controller
 
         $picas = $query->get()->sortBy(function ($pica) {
             $kri = $pica->auditDetail->kriteria ?? null;
-            return $kri ? $kri->id : 999999;
+            $tahun = (int) ($pica->auditDetail->auditSesi->tahun_periode ?? 0);
+            return sprintf('%04d-%s-%010d', $tahun, Pica::kodeSortKey($kri?->kode_kriteria), (int) $pica->id);
         })->values();
 
         return view('laporan.cetak_ketidaksesuaian', compact('sesi', 'picas', 'tahunFilter'));
+    }
+
+    /**
+     * Export Formulir Lampiran 2 PICA to Excel (.xlsx) for Auditor.
+     */
+    public function exportKetidaksesuaianExcel(int|string $id): StreamedResponse
+    {
+        $sesi = $this->findAuditorSession($id);
+        return \App\Exports\PicaExport::downloadExcel($sesi, request('tahun_periode'), request('filter'));
+    }
+
+    /**
+     * Export Formulir Lampiran 2 PICA to Word (.doc) for Auditor.
+     */
+    public function exportKetidaksesuaianWord(int|string $id): \Illuminate\Http\Response
+    {
+        $sesi = $this->findAuditorSession($id);
+        return \App\Exports\PicaExport::downloadWord($sesi, request('tahun_periode'), request('filter'));
     }
 
     /**

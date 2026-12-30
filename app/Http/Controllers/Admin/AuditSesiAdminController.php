@@ -610,7 +610,7 @@ class AuditSesiAdminController extends Controller
                             : ($detail->catatan ?? 'Ketidaksesuaian kriteria ' . ($detail->kriteria ? $detail->kriteria->kode_kriteria : '') . ' (Skor ' . $nilai . ' / ' . $max . ')');
 
                         $plorParsed = null;
-                        if (is_string($deskripsiTemuan) && preg_match('/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?),\s*sehingga tidak sesuai dengan\s+(.+?)\.?$/is', trim($deskripsiTemuan), $pm)) {
+                        if (is_string($deskripsiTemuan) && preg_match('/^Ditemukan\s+(.+?)\s+di\s+(.+?)\s+berdasarkan\s+(.+?)(?:\.\s*Hal ini|,\s*sehingga)\s+tidak sesuai dengan\s+(.+?)\.?$/is', trim($deskripsiTemuan), $pm)) {
                             $plorParsed = [
                                 'plor_problem'            => trim($pm[1]) === '[Problem]' ? null : trim($pm[1]),
                                 'plor_location'           => trim($pm[2]) === '[Location]' ? null : trim($pm[2]),
@@ -821,10 +821,29 @@ class AuditSesiAdminController extends Controller
 
         $picas = $query->get()->sortBy(function ($pica) {
             $kri = $pica->auditDetail->kriteria ?? null;
-            return $kri ? $kri->id : 999999;
+            $tahun = (int) ($pica->auditDetail->auditSesi->tahun_periode ?? 0);
+            return sprintf('%04d-%s-%010d', $tahun, Pica::kodeSortKey($kri?->kode_kriteria), (int) $pica->id);
         })->values();
 
         return view('laporan.cetak_ketidaksesuaian', compact('sesi', 'picas', 'tahunFilter'));
+    }
+
+    /**
+     * Export Formulir Lampiran 2 PICA to Excel (.xlsx).
+     */
+    public function exportKetidaksesuaianExcel(int|string $id): StreamedResponse
+    {
+        $sesi = AuditSesi::with(['user', 'tahapAwal', 'perusahaan'])->findOrFail($id);
+        return \App\Exports\PicaExport::downloadExcel($sesi, request('tahun_periode'), request('filter'));
+    }
+
+    /**
+     * Export Formulir Lampiran 2 PICA to Word (.doc).
+     */
+    public function exportKetidaksesuaianWord(int|string $id): \Illuminate\Http\Response
+    {
+        $sesi = AuditSesi::with(['user', 'tahapAwal', 'perusahaan'])->findOrFail($id);
+        return \App\Exports\PicaExport::downloadWord($sesi, request('tahun_periode'), request('filter'));
     }
 
     /**

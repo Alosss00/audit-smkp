@@ -569,6 +569,8 @@ class AuditSesi extends Model
             return $pica->auditDetail->kriteria->sub_elemen_id ?? 0;
         });
 
+        $rekapSubElemen = $this->getRekapPerSubElemen();
+
         $kritikalItems = collect();
         $mayorItems    = collect();
         $minorItems    = collect();
@@ -578,12 +580,15 @@ class AuditSesi extends Model
         $minorSubCount    = 0;
 
         foreach ($groupedBySubElemen as $subElemenId => $subPicas) {
-            // Determine severity category for this sub-element:
+            // Determine severity category for this sub-element (1 category per parent sub-element):
             // 1. Kritikal if any item is kritikal
-            // 2. Mayor if any item is mayor or sub-elemen score < 50%
+            // 2. Mayor if any item is mayor OR total sub-elemen score < 50%
             // 3. Minor otherwise
             $hasKritikal = $subPicas->contains('kategori_temuan', 'kritikal');
-            $hasMayor    = $subPicas->contains('kategori_temuan', 'mayor');
+            $subData = $rekapSubElemen[$subElemenId] ?? null;
+            $isSubBelow50 = $subData && $subData['total_nilai_maks_efektif'] > 0
+                && ($subData['total_nilai_aktual'] / $subData['total_nilai_maks_efektif']) < 0.5;
+            $hasMayor = $subPicas->contains('kategori_temuan', 'mayor') || $isSubBelow50;
 
             if ($hasKritikal) {
                 $kritikalSubCount++;

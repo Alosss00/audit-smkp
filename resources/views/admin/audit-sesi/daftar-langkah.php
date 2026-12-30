@@ -156,11 +156,7 @@ ob_start();
                                     <td class="pe-4 text-end">
                                         <?php
                                             $actionUrl = $langkah === 'pica'
-                                                ? route('admin.pica.index', [
-                                                    'audit_sesi_id' => $s->id,
-                                                    'perusahaan_id' => $s->perusahaan_id,
-                                                    'tahun_periode' => $s->tahun_periode,
-                                                ])
+                                                ? route('admin.pica.show', $s->id)
                                                 : route($meta['target_route'], $s->id);
                                         ?>
                                         <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
