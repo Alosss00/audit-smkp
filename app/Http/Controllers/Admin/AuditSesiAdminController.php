@@ -847,6 +847,35 @@ class AuditSesiAdminController extends Controller
     }
 
     /**
+     * Display compact 3-column printable PICA report (No | Deskripsi | Kategori, merged per sub-elemen).
+     */
+    public function cetakPicaRingkas(int|string $id): View
+    {
+        $sesi = AuditSesi::with(['user', 'tahapAwal', 'perusahaan'])->findOrFail($id);
+        $groups = \App\Exports\PicaExport::getGroupedBySubElemen($sesi);
+
+        return view('laporan.cetak_pica_ringkas', compact('sesi', 'groups'));
+    }
+
+    /**
+     * Export compact PICA report to Excel (.xlsx).
+     */
+    public function exportPicaRingkasExcel(int|string $id): StreamedResponse
+    {
+        $sesi = AuditSesi::with(['user', 'tahapAwal', 'perusahaan'])->findOrFail($id);
+        return \App\Exports\PicaExport::downloadRingkasExcel($sesi);
+    }
+
+    /**
+     * Export compact PICA report to Word (.doc).
+     */
+    public function exportPicaRingkasWord(int|string $id): \Illuminate\Http\Response
+    {
+        $sesi = AuditSesi::with(['user', 'tahapAwal', 'perusahaan'])->findOrFail($id);
+        return \App\Exports\PicaExport::downloadRingkasWord($sesi);
+    }
+
+    /**
      * Export to Excel.
      */
     public function exportExcel(int|string $id): StreamedResponse

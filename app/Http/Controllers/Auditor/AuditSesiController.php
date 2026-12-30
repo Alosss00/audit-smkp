@@ -136,6 +136,35 @@ class AuditSesiController extends Controller
     }
 
     /**
+     * Display compact 3-column printable PICA report (No | Deskripsi | Kategori, merged per sub-elemen) for Auditor.
+     */
+    public function cetakPicaRingkas(int|string $id): View
+    {
+        $sesi = $this->findAuditorSession($id);
+        $groups = \App\Exports\PicaExport::getGroupedBySubElemen($sesi);
+
+        return view('laporan.cetak_pica_ringkas', compact('sesi', 'groups'));
+    }
+
+    /**
+     * Export compact PICA report to Excel (.xlsx) for Auditor.
+     */
+    public function exportPicaRingkasExcel(int|string $id): StreamedResponse
+    {
+        $sesi = $this->findAuditorSession($id);
+        return \App\Exports\PicaExport::downloadRingkasExcel($sesi);
+    }
+
+    /**
+     * Export compact PICA report to Word (.doc) for Auditor.
+     */
+    public function exportPicaRingkasWord(int|string $id): \Illuminate\Http\Response
+    {
+        $sesi = $this->findAuditorSession($id);
+        return \App\Exports\PicaExport::downloadRingkasWord($sesi);
+    }
+
+    /**
      * Export audit session rekap & criteria matrix to official Excel (.xlsx) file.
      */
     public function exportExcel(int|string $id): StreamedResponse

@@ -364,36 +364,36 @@ ob_start();
                                                                                     </button>
                                                                                 <?php endif; ?>
                                                                             </div>
-                                                                            <div class="plor-template-box mb-2 p-2 bg-white rounded-3 border border-warning border-opacity-50<?php echo $isFullScore ? ' d-none' : ''; ?>">
-                                                                                <div class="small text-warning-emphasis fw-semibold mb-2" style="font-size: 0.74rem;">
+                                                                            <div class="plor-template-box mb-2 p-3 bg-white rounded-3 border border-warning border-opacity-50<?php echo $isFullScore ? ' d-none' : ''; ?>">
+                                                                                <div class="small text-warning-emphasis fw-semibold mb-3" style="font-size: 0.78rem;">
                                                                                     <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>. Hal ini tidak sesuai dengan <strong>[Reference]</strong>.</em>
                                                                                 </div>
-                                                                                <div class="row g-2">
-                                                                                    <div class="col-md-6">
-                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Problem</label>
-                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-problem" placeholder="Masalah ketidaksesuaian yang ditemukan..." value="<?php echo e($pVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                <div class="row g-3">
+                                                                                    <div class="col-12">
+                                                                                        <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Problem</label>
+                                                                                        <textarea class="form-control plor-input plor-problem" rows="3" style="min-height: 82px; resize: vertical; line-height: 1.55;" placeholder="Masalah ketidaksesuaian yang ditemukan..." <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>><?php echo e($pVal); ?></textarea>
+                                                                                    </div>
+                                                                                    <div class="col-12">
+                                                                                        <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Objective Evidence</label>
+                                                                                        <textarea class="form-control plor-input plor-evidence" rows="3" style="min-height: 82px; resize: vertical; line-height: 1.55;" placeholder="Bukti objektif (dokumen, observasi, wawancara...)" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>><?php echo e($oVal); ?></textarea>
                                                                                     </div>
                                                                                     <div class="col-md-6">
-                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Location</label>
-                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-location" placeholder="Lokasi temuan (Pit, Workshop, Kantor...)" value="<?php echo e($lVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                        <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Location</label>
+                                                                                        <input type="text" class="form-control plor-input plor-location" placeholder="Lokasi temuan (Pit, Workshop, Kantor...)" value="<?php echo e($lVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
                                                                                     </div>
                                                                                     <div class="col-md-6">
-                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Objective Evidence</label>
-                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-evidence" placeholder="Bukti objektif (dokumen, observasi, wawancara...)" value="<?php echo e($oVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
-                                                                                    </div>
-                                                                                    <div class="col-md-6">
-                                                                                        <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Reference</label>
-                                                                                        <input type="text" class="form-control form-control-sm plor-input plor-reference" placeholder="Kriteria / regulasi acuan..." value="<?php echo e($rVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
+                                                                                        <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Reference</label>
+                                                                                        <input type="text" class="form-control plor-input plor-reference" placeholder="Kriteria / regulasi acuan..." value="<?php echo e($rVal); ?>" <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>>
                                                                                     </div>
                                                                                 </div>
                                                                             </div>
-                                                                            <div class="plor-preview-label small text-muted mb-1<?php echo $isFullScore ? ' d-none' : ''; ?>" style="font-size: 0.72rem;">
+                                                                            <div class="plor-preview-label small text-muted mb-1<?php echo $isFullScore ? ' d-none' : ''; ?>" style="font-size: 0.76rem;">
                                                                                 <i class="bi bi-text-paragraph me-1"></i>Hasil Kalimat Temuan (terisi otomatis dari template di atas, tetap dapat diedit):
                                                                             </div>
                                                                             <textarea name="details[<?php echo e($detailId); ?>][catatans][]" 
                                                                                 class="form-control bg-white catatan-textarea" 
                                                                                 rows="<?php echo $isFullScore ? '4' : '3'; ?>" 
-                                                                                style="min-height: <?php echo $isFullScore ? '110px' : '82px'; ?>; resize: vertical; line-height: 1.55;"
+                                                                                style="min-height: <?php echo $isFullScore ? '110px' : '96px'; ?>; resize: vertical; line-height: 1.55;"
                                                                                 placeholder="<?php echo $isFullScore ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...' : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence]. Hal ini tidak sesuai dengan [Reference].'; ?>"
                                                                                 <?php echo e($sesi->status === 'selesai' ? 'disabled' : ''); ?>><?php echo e($cItem); ?></textarea>
                                                                         </div>
@@ -657,7 +657,7 @@ ob_start();
                 });
                 catatanRow.querySelectorAll('.catatan-textarea').forEach(function (ta) {
                     ta.rows = isFullScore ? 4 : 3;
-                    ta.style.minHeight = isFullScore ? '110px' : '82px';
+                    ta.style.minHeight = isFullScore ? '110px' : '96px';
                     ta.placeholder = isFullScore
                         ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...'
                         : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence]. Hal ini tidak sesuai dengan [Reference].';
@@ -857,7 +857,7 @@ ob_start();
             const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const hiddenCls = isFullScore ? ' d-none' : '';
             const taRows = isFullScore ? 4 : 3;
-            const taMinH = isFullScore ? '110px' : '82px';
+            const taMinH = isFullScore ? '110px' : '96px';
             const taPh = isFullScore
                 ? 'Tulis uraian bukti pemenuhan kriteria / praktik terbaik secara lengkap...'
                 : 'Ditemukan [Problem] di [Location] berdasarkan [Objective Evidence]. Hal ini tidak sesuai dengan [Reference].';
@@ -871,30 +871,30 @@ ob_start();
                         <i class="bi bi-trash"></i>
                     </button>
                 </div>
-                <div class="plor-template-box mb-2 p-2 bg-white rounded-3 border border-warning border-opacity-50${hiddenCls}">
-                    <div class="small text-warning-emphasis fw-semibold mb-2" style="font-size: 0.74rem;">
+                <div class="plor-template-box mb-2 p-3 bg-white rounded-3 border border-warning border-opacity-50${hiddenCls}">
+                    <div class="small text-warning-emphasis fw-semibold mb-3" style="font-size: 0.78rem;">
                         <i class="bi bi-magic me-1"></i>Template Ketidaksesuaian: <em>Ditemukan <strong>[Problem]</strong> di <strong>[Location]</strong> berdasarkan <strong>[Objective Evidence]</strong>. Hal ini tidak sesuai dengan <strong>[Reference]</strong>.</em>
                     </div>
-                    <div class="row g-2">
-                        <div class="col-md-6">
-                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Problem</label>
-                            <input type="text" class="form-control form-control-sm plor-input plor-problem" placeholder="Masalah ketidaksesuaian yang ditemukan..." value="${esc(pVal)}">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Problem</label>
+                            <textarea class="form-control plor-input plor-problem" rows="3" style="min-height: 82px; resize: vertical; line-height: 1.55;" placeholder="Masalah ketidaksesuaian yang ditemukan...">${esc(pVal)}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Objective Evidence</label>
+                            <textarea class="form-control plor-input plor-evidence" rows="3" style="min-height: 82px; resize: vertical; line-height: 1.55;" placeholder="Bukti objektif (dokumen, observasi, wawancara...)">${esc(oVal)}</textarea>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Location</label>
-                            <input type="text" class="form-control form-control-sm plor-input plor-location" placeholder="Lokasi temuan (Pit, Workshop, Kantor...)" value="${esc(lVal)}">
+                            <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Location</label>
+                            <input type="text" class="form-control plor-input plor-location" placeholder="Lokasi temuan (Pit, Workshop, Kantor...)" value="${esc(lVal)}">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Objective Evidence</label>
-                            <input type="text" class="form-control form-control-sm plor-input plor-evidence" placeholder="Bukti objektif (dokumen, observasi, wawancara...)" value="${esc(oVal)}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label mb-0 text-muted fw-semibold" style="font-size: 0.72rem;">Reference</label>
-                            <input type="text" class="form-control form-control-sm plor-input plor-reference" placeholder="Kriteria / regulasi acuan..." value="${esc(rVal)}">
+                            <label class="form-label mb-1 text-slate-700 fw-semibold" style="font-size: 0.78rem;">Reference</label>
+                            <input type="text" class="form-control plor-input plor-reference" placeholder="Kriteria / regulasi acuan..." value="${esc(rVal)}">
                         </div>
                     </div>
                 </div>
-                <div class="plor-preview-label small text-muted mb-1${hiddenCls}" style="font-size: 0.72rem;">
+                <div class="plor-preview-label small text-muted mb-1${hiddenCls}" style="font-size: 0.76rem;">
                     <i class="bi bi-text-paragraph me-1"></i>Hasil Kalimat Temuan (terisi otomatis dari template di atas, tetap dapat diedit):
                 </div>
                 <textarea name="details[${detailId}][catatans][]" 

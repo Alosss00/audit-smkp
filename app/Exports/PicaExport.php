@@ -383,4 +383,196 @@ class PicaExport
             'Cache-Control'       => 'no-store, no-cache, must-revalidate',
         ]);
     }
+
+    /**
+     * Kelompokkan PICA per Sub-Elemen induk (1 nomor & 1 kategori untuk seluruh sub-sub elemen di bawahnya).
+     *
+     * @return array<int, array{no: int, sub_elemen_id: int, kode_sub: string, kategori: string, items: array<int, string>}>
+     */
+    public static function getGroupedBySubElemen(AuditSesi $sesi): array
+    {
+        $picas = self::getSortedPicas($sesi);
+        $rekapSubElemen = $sesi->getRekapPerSubElemen();
+
+        $rawGroups = [];
+        foreach ($picas as $pica) {
+            $subEl = $pica->auditDetail->kriteria->subElemen ?? null;
+            $subId = (int) ($subEl->id ?? 0);
+            $kodeSub = (string) ($subEl->kode_sub ?? ($pica->auditDetail->kriteria->kode_kriteria ?? '-'));
+            $groupKey = $subId > 0 ? 'sub_' . $subId : 'pica_' . $pica->id;
+
+            if (! isset($rawGroups[$groupKey])) {
+                $rawGroups[$groupKey] = [
+                    'sub_elemen_id' => $subId,
+                    'kode_sub'      => $kodeSub,
+                    'picas'         => [],
+                ];
+            }
+            $rawGroups[$groupKey]['picas'][] = $pica;
+        }
+
+        // Urutkan kelompok berdasarkan kode sub-elemen secara alami
+        uasort($rawGroups, fn ($a, $b) => strcmp(Pica::kodeSortKey($a['kode_sub']), Pica::kodeSortKey($b['kode_sub'])));
+
+        $result = [];
+        $no = 1;
+        foreach ($rawGroups as $grp) {
+            $subId = $grp['sub_elemen_id'];
+            $subPicas = collect($grp['picas']);
+
+            $hasKritikal = $subPicas->contains('kategori_temuan', 'kritikal');
+            $subData = $subId > 0 ? ($rekapSubElemen[$subId] ?? null) : null;
+            $isBelow50 = $subData && $subData['total_nilai_maks_efektif'] > 0
+                && ($subData['total_nilai_aktual'] / $subData['total_nilai_maks_efektif']) < 0.5;
+            $hasMayor = $subPicas->contains('kategori_temuan', 'mayor') || $isBelow50;
+
+            $kategori = $hasKritikal ? 'Kritikal' : ($hasMayor ? 'Mayor' : 'Minor');
+
+            $items = [];
+            foreach ($subPicas as $p) {
+                $items[] = self::resolveDeskripsi($p);
+            }
+
+            $result[] = [
+                'no'            => $no++,
+                'sub_elemen_id' => $subId,
+                'kode_sub'      => $grp['kode_sub'],
+                'kategori'      => $kategori,
+                'items'         => $items,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ekspor Cetak PICA Ringkas (No | Deskripsi | Kategori, merged per sub-elemen) ke Excel (.xlsx).
+     */
+    public static function downloadRingkasExcel(AuditSesi $sesi): StreamedResponse
+    {
+        $groups = self::getGroupedBySubElemen($sesi);
+        $namaPerusahaan = $sesi->perusahaan->nama_perusahaan ?? ($sesi->area_audit ?? 'Perusahaan');
+        $tanggalAudit = self::formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tanggal_selesai, $sesi->tahun_periode);
+        $tahun = $sesi->tahun_periode ?? date('Y');
+        $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', $namaPerusahaan);
+        $fileName = "PICA_Ringkas_{$safeNama}_{$tahun}.xlsx";
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Temuan PICA');
+
+        $sheet->getPageSetup()
+            ->setOrientation(PageSetup::ORIENTATION_PORTRAIT)
+            ->setPaperSize(PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+        $sheet->getPageMargins()->setTop(0.45)->setBottom(0.45)->setLeft(0.4)->setRight(0.4);
+
+        $sheet->getColumnDimension('A')->setWidth(6);
+        $sheet->getColumnDimension('B')->setWidth(78);
+        $sheet->getColumnDimension('C')->setWidth(14);
+
+        $borderStyle = [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['ARGB' => 'FF000000'],
+                ],
+            ],
+        ];
+
+        $sheet->mergeCells('A1:C1');
+        $sheet->setCellValue('A1', 'DAFTAR TEMUAN KETIDAKSESUAIAN AUDIT INTERNAL SMKP');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(12);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells('A2:C2');
+        $sheet->setCellValue('A2', 'Perusahaan: ' . $namaPerusahaan . ' | Tanggal Audit: ' . $tanggalAudit);
+        $sheet->getStyle('A2')->getFont()->setSize(10);
+        $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $row = 4;
+        $sheet->setCellValue("A{$row}", 'No');
+        $sheet->setCellValue("B{$row}", 'Deskripsi');
+        $sheet->setCellValue("C{$row}", 'Kategori');
+        $sheet->getStyle("A{$row}:C{$row}")->applyFromArray($borderStyle);
+        $sheet->getStyle("A{$row}:C{$row}")->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFD9D9D9');
+        $sheet->getStyle("A{$row}:C{$row}")->getFont()->setBold(true)->setSize(10);
+        $sheet->getStyle("A{$row}:C{$row}")->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setVertical(Alignment::VERTICAL_CENTER);
+        $sheet->getRowDimension($row)->setRowHeight(24);
+        $sheet->getPageSetup()->setRowsToRepeatAtTopByStartAndEnd($row, $row);
+        $row++;
+
+        if (empty($groups)) {
+            $sheet->mergeCells("A{$row}:C{$row}");
+            $sheet->setCellValue("A{$row}", 'Tidak ada temuan ketidaksesuaian yang tercatat untuk sesi audit ini.');
+            $sheet->getStyle("A{$row}:C{$row}")->applyFromArray($borderStyle);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        } else {
+            foreach ($groups as $grp) {
+                $startRow = $row;
+                foreach ($grp['items'] as $desc) {
+                    $sheet->setCellValueExplicit("B{$row}", $desc, DataType::TYPE_STRING);
+                    $sheet->getStyle("B{$row}")->getAlignment()
+                        ->setVertical(Alignment::VERTICAL_CENTER)
+                        ->setWrapText(true);
+                    $sheet->getStyle("A{$row}:C{$row}")->applyFromArray($borderStyle);
+                    $row++;
+                }
+                $endRow = $row - 1;
+
+                if ($endRow > $startRow) {
+                    $sheet->mergeCells("A{$startRow}:A{$endRow}");
+                    $sheet->mergeCells("C{$startRow}:C{$endRow}");
+                }
+
+                $sheet->setCellValueExplicit("A{$startRow}", $grp['no'] . '.', DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit("C{$startRow}", $grp['kategori'], DataType::TYPE_STRING);
+                $sheet->getStyle("A{$startRow}:A{$endRow}")->getAlignment()
+                    ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+                    ->setVertical(Alignment::VERTICAL_CENTER);
+                $sheet->getStyle("C{$startRow}:C{$endRow}")->getAlignment()
+                    ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+                    ->setVertical(Alignment::VERTICAL_CENTER);
+                $sheet->getStyle("A{$startRow}:C{$endRow}")->applyFromArray($borderStyle);
+            }
+        }
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = IOFactory::createWriter($spreadsheet, 'Xlsx');
+            $writer->save('php://output');
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /**
+     * Ekspor Cetak PICA Ringkas (No | Deskripsi | Kategori, merged per sub-elemen) ke Word (.doc).
+     */
+    public static function downloadRingkasWord(AuditSesi $sesi): Response
+    {
+        $groups = self::getGroupedBySubElemen($sesi);
+        $namaPerusahaan = $sesi->perusahaan->nama_perusahaan ?? ($sesi->area_audit ?? 'Perusahaan');
+        $tanggalAudit = self::formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tanggal_selesai, $sesi->tahun_periode);
+        $tahun = $sesi->tahun_periode ?? date('Y');
+        $safeNama = preg_replace('/[^A-Za-z0-9_\-]/', '_', $namaPerusahaan);
+        $fileName = "PICA_Ringkas_{$safeNama}_{$tahun}.doc";
+
+        $html = view('laporan.export_pica_ringkas_word', [
+            'sesi'           => $sesi,
+            'groups'         => $groups,
+            'namaPerusahaan' => $namaPerusahaan,
+            'tanggalAudit'   => $tanggalAudit,
+        ])->render();
+
+        return response($html, 200, [
+            'Content-Type'        => 'application/msword; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+            'Cache-Control'       => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
 }

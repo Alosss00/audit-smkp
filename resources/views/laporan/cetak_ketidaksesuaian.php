@@ -440,8 +440,12 @@ $tanggalAuditFormatted = formatTanggalAuditIndo($sesi->tanggal_mulai, $sesi->tan
                         'filter'        => request('filter'),
                     ]);
                     $picaExcelUrl = route($isAdminRoute ? 'admin.audit-sesi.cetak-ketidaksesuaian.excel' : 'auditor.audit-sesi.cetak-ketidaksesuaian.excel', array_merge(['id' => $sesi->id], $exportQuery));
-                    $picaWordUrl  = route($isAdminRoute ? 'admin.audit-sesi.cetak-ketidaksesuaian.word' : 'auditor.audit-sesi.cetak-ketidaksesuaian.word', array_merge(['id' => $sesi->id], $exportQuery));
+                    $picaWordUrl    = route($isAdminRoute ? 'admin.audit-sesi.cetak-ketidaksesuaian.word' : 'auditor.audit-sesi.cetak-ketidaksesuaian.word', array_merge(['id' => $sesi->id], $exportQuery));
+                    $picaRingkasUrl = route($isAdminRoute ? 'admin.audit-sesi.cetak-pica-ringkas' : 'auditor.audit-sesi.cetak-pica-ringkas', ['id' => $sesi->id]);
                 ?>
+                <a href="<?php echo e($picaRingkasUrl); ?>" target="_blank" class="btn btn-sm btn-warning text-dark fw-bold px-3 shadow-sm">
+                    <i class="bi bi-table me-1"></i> Format Ringkas
+                </a>
                 <a href="<?php echo e($picaWordUrl); ?>" class="btn btn-sm btn-primary fw-bold px-3 shadow-sm">
                     <i class="bi bi-file-earmark-word-fill me-1"></i> Unduh Word (.doc)
                 </a>

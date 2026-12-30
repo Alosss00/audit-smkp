@@ -98,6 +98,9 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian', [AuditSesiAdminController::class, 'cetakKetidaksesuaian'])->name('audit-sesi.cetak-ketidaksesuaian');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/excel', [AuditSesiAdminController::class, 'exportKetidaksesuaianExcel'])->name('audit-sesi.cetak-ketidaksesuaian.excel');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/word', [AuditSesiAdminController::class, 'exportKetidaksesuaianWord'])->name('audit-sesi.cetak-ketidaksesuaian.word');
+        Route::get('/audit-sesi/{id}/cetak-pica-ringkas', [AuditSesiAdminController::class, 'cetakPicaRingkas'])->name('audit-sesi.cetak-pica-ringkas');
+        Route::get('/audit-sesi/{id}/cetak-pica-ringkas/excel', [AuditSesiAdminController::class, 'exportPicaRingkasExcel'])->name('audit-sesi.cetak-pica-ringkas.excel');
+        Route::get('/audit-sesi/{id}/cetak-pica-ringkas/word', [AuditSesiAdminController::class, 'exportPicaRingkasWord'])->name('audit-sesi.cetak-pica-ringkas.word');
         Route::get('/audit-sesi/{id}/cetak-kesesuaian', [AuditSesiAdminController::class, 'cetakKesesuaian'])->name('audit-sesi.cetak-kesesuaian');
 
         // Profil & Informasi Umum Laporan Audit Internal SMKP (Fase L1)
@@ -247,6 +250,9 @@ Route::middleware(['auth', 'prevent-back-history', 'session.idle'])->group(funct
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian', [AuditSesiController::class, 'cetakKetidaksesuaian'])->name('audit-sesi.cetak-ketidaksesuaian');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/excel', [AuditSesiController::class, 'exportKetidaksesuaianExcel'])->name('audit-sesi.cetak-ketidaksesuaian.excel');
         Route::get('/audit-sesi/{id}/cetak-ketidaksesuaian/word', [AuditSesiController::class, 'exportKetidaksesuaianWord'])->name('audit-sesi.cetak-ketidaksesuaian.word');
+        Route::get('/audit-sesi/{id}/cetak-pica-ringkas', [AuditSesiController::class, 'cetakPicaRingkas'])->name('audit-sesi.cetak-pica-ringkas');
+        Route::get('/audit-sesi/{id}/cetak-pica-ringkas/excel', [AuditSesiController::class, 'exportPicaRingkasExcel'])->name('audit-sesi.cetak-pica-ringkas.excel');
+        Route::get('/audit-sesi/{id}/cetak-pica-ringkas/word', [AuditSesiController::class, 'exportPicaRingkasWord'])->name('audit-sesi.cetak-pica-ringkas.word');
         Route::get('/audit-sesi/{id}/cetak-kesesuaian', [AuditSesiController::class, 'cetakKesesuaian'])->name('audit-sesi.cetak-kesesuaian');
         Route::get('/audit-sesi/{id}/laporan/profil', [AuditLaporanProfilController::class, 'showForAuditor'])->name('audit-sesi.laporan.profil');
         Route::get('/audit-sesi/{id}/laporan', [AuditLaporanController::class, 'showForAuditor'])->name('audit-sesi.laporan.show');

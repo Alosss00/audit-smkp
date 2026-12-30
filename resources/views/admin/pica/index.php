@@ -276,6 +276,10 @@ ob_start();
                             </td>
                             <td class="pe-4 text-end">
                                 <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                                    <a href="<?php echo e(route('admin.audit-sesi.cetak-pica-ringkas', $sesi->id)); ?>" target="_blank"
+                                       class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" title="Cetak PICA Ringkas (No | Deskripsi | Kategori)">
+                                        <i class="bi bi-table me-1"></i> PICA Ringkas
+                                    </a>
                                     <a href="<?php echo e(route('admin.audit-sesi.cetak-ketidaksesuaian', $sesi->id)); ?>" target="_blank"
                                        class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" title="Cetak Formulir Temuan Ketidaksesuaian / PICA">
                                         <i class="bi bi-printer me-1"></i> Cetak PICA

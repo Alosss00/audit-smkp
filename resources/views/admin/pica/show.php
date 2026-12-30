@@ -15,6 +15,10 @@ ob_start();
         </a>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="<?php echo e(route('admin.audit-sesi.cetak-pica-ringkas', $sesi->id)); ?>" target="_blank"
+           class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" title="Cetak PICA Format Ringkas (No | Deskripsi | Kategori)">
+            <i class="bi bi-table me-1"></i> Cetak PICA Ringkas
+        </a>
         <a href="<?php echo e(route('admin.audit-sesi.cetak-ketidaksesuaian', $sesi->id)); ?>" target="_blank"
            class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">
             <i class="bi bi-printer-fill me-1"></i> Cetak PICA
